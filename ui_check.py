@@ -43,6 +43,10 @@ def exercise(browser, width, height, port):
     expect(page.locator('#cases')).to_contain_text('Blankets')
     expect(page.locator('#cases section')).to_have_count(1)
     assert 'publish' not in page.inner_text('#cases')
+    click('Hold for verification')
+    expect(page.locator('#cases')).to_contain_text('Checking')
+    expect(page.get_by_role('button',name='Match & reserve')).to_have_count(0)
+    click('Return to review')
     click('Match & reserve')
     try:
         expect(page.locator('#cases .proof')).to_contain_text('River Hub',timeout=115000 if app.SAM else 6000)

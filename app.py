@@ -22,6 +22,7 @@ def init():
         db.executescript("""
         CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY,name,area,kind,stock INTEGER CHECK(stock>=0));
         CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY,desk TEXT,engine TEXT,changed REAL);
+        CREATE TABLE IF NOT EXISTS pickups(id TEXT PRIMARY KEY, area TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS offers(id TEXT PRIMARY KEY, partner INTEGER, qty INTEGER, created REAL, status TEXT);
         CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY,area,kind,qty,created,status,partner,km,flag);
         """)
@@ -167,7 +168,7 @@ def reserve(db,ident):
     return dict(status='Reserved',engine=receipt(db,ident,desk))
 
 def action(op,d,key=''):
-    if op in ('desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
+    if op in ('hold','resume','desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
         raise ValueError('Enter the desk key printed in your terminal.')
     if op=='weather':return weather()
     if op=='suggest':
@@ -195,22 +196,27 @@ def action(op,d,key=''):
             if (type(qty)!=int or not 1<=qty<=100 or type(partner)!=int or
                 not any(p['id']==partner and p['kind'] in ('Blankets','Meals') for p in partners)):
                 raise ValueError('Choose a donation hub and 1 to 100 units.')
+            pickup=d.get('pickup','')
+            if pickup!='' and pickup not in AREAS:
+                raise ValueError('Select a pickup area or drop off at the hub.')
             ident='offer-'+secrets.token_urlsafe(16)
             db.execute("INSERT INTO offers VALUES(?,?,?,?,'Review')",(ident,partner,qty,time.time()))
-        offers_sql='''SELECT o.*,p.kind,p.area,1 AS offer FROM offers o
+            if pickup:db.execute('INSERT INTO pickups VALUES(?,?)',(ident,pickup))
+        offers_sql='''SELECT o.*,p.kind,p.area,1 AS offer,x.area AS pickup FROM offers o
+                      LEFT JOIN pickups x ON x.id=o.id
                       JOIN partners p ON p.id=o.partner'''
         if op=='history':
             return rows('SELECT c.status,c.kind,c.area,d.desk,d.engine,c.km,d.changed FROM decisions d JOIN cases c ON c.id=d.id ORDER BY d.changed DESC LIMIT 20')
         if op=='desk':
             pending=rows(offers_sql+" WHERE o.status='Review' ORDER BY o.created DESC")
-            return pending+rows("SELECT c.*,d.engine,d.desk FROM cases c LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Reserved','Published','Acknowledged') ORDER BY created DESC")
+            return pending+rows("SELECT c.*,d.engine,d.desk FROM cases c LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Checking','Reserved','Published','Acknowledged') ORDER BY created DESC")
         if op in ('track','offer','credit','decline') and str(ident).startswith('offer-'):
             found=rows(offers_sql+' WHERE o.id=?',(ident,))
             if not found:
                 raise ValueError('Check your tracking code.')
             offer=found[0]
             if op in ('track','offer'):
-                return {k:offer[k] for k in ('id','area','kind','qty','status','offer')}
+                return (dict(pickup=offer['pickup']) if offer['pickup'] else {}) | {k:offer[k] for k in ('id','area','kind','qty','status','offer')}
             if offer['status']!='Review':
                 raise ValueError('Offer already reviewed.')
             status='Accepted' if op=='credit' else 'Declined'
@@ -239,7 +245,11 @@ def action(op,d,key=''):
             return info
         if op=='resolve' and c['status']=='Reserved':
             status='Resolved'
-        elif c['status']=='Review' and op=='dismiss':
+        elif c['status']=='Review' and op=='hold':
+            status='Checking'
+        elif c['status']=='Checking' and op=='resume':
+            status='Review'
+        elif c['status'] in ('Checking','Review') and op=='dismiss':
             status='Dismissed'
         elif op=='ack' and c['status'] in ('Reserved','Published'):
             status='Acknowledged'
@@ -256,18 +266,20 @@ class Web(BaseHTTPRequestHandler):
         self.send_header('Content-Type',mime if mime=='image/png' else mime+'; charset=utf-8')
         self.send_header('Cache-Control','no-store')
         self.send_header('Referrer-Policy','no-referrer')
-        self.send_header('Permissions-Policy','geolocation=(), camera=(), microphone=(self)')
+        self.send_header('Permissions-Policy','geolocation=(self), camera=(), microphone=(self)')
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('X-Frame-Options','DENY')
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        if self.path=='/sample-street.png':
+        if self.path=='/roads.json':
+            self.reply(200,(ROOT/'roads.json').read_bytes())
+        elif self.path=='/sample-street.png':
             self.reply(200,(ROOT/'sample-street.png').read_bytes(),'image/png')
         elif self.path=='/favicon.ico':
             self.reply(204,b'')
-        elif self.path in ('/site.js','/theme.css','/patna.svg','/skyline.svg'):
-            mime={'/site.js':'text/javascript','/theme.css':'text/css','/patna.svg':'image/svg+xml','/skyline.svg':'image/svg+xml'}[self.path]
+        elif self.path in ('/site.js','/areas.js','/theme.css','/patna.svg','/skyline.svg'):
+            mime={'/areas.js':'text/javascript','/site.js':'text/javascript','/theme.css':'text/css','/patna.svg':'image/svg+xml','/skyline.svg':'image/svg+xml'}[self.path]
             self.reply(200,(ROOT/self.path[1:]).read_bytes(),mime)
         elif self.path=='/':
             self.reply(200,(ROOT/'home.html').read_bytes(),'text/html')
@@ -307,7 +319,19 @@ class Web(BaseHTTPRequestHandler):
         except Exception:
             self.reply(500,b'{"error":"Check your local setup and SAM configuration."}')
 
-def serve(port=8765):
+def open_window(port):
+    # Use an existing browser installation without installing extensions.
+    for base,exe in [('PROGRAMFILES',r'Google\Chrome\Application\chrome.exe'),
+                     ('PROGRAMFILES(X86)',r'Microsoft\Edge\Application\msedge.exe'),
+                     ('LOCALAPPDATA',r'Google\Chrome\Application\chrome.exe')]:
+        if not os.getenv(base):continue
+        path=Path(os.environ[base])/exe
+        if path.is_file():
+            subprocess.Popen([str(path),f'--app=http://127.0.0.1:{port}/','--window-size=1280,900'])
+            return
+    print('Open the local address in your browser.')
+
+def serve(port=8765,window=False):
     try:
         server=ThreadingHTTPServer(('127.0.0.1',port),Web)
         server.daemon_threads=False
@@ -317,6 +341,7 @@ def serve(port=8765):
         init()
         print('Simulation inventory:',[(p['name'],p['stock']) for p in action('public',{})['partners']])
         print(f'Open http://127.0.0.1:{port}   |   Desk key:',KEY,flush=True)
+        if window:open_window(port)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -328,12 +353,13 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--fresh',action='store_true',help='Use a temporary rehearsal database')
     parser.add_argument('--port',type=int,default=8765,help='Local port for a second isolated preview')
+    parser.add_argument('--window',action='store_true')
     args=parser.parse_args()
     if not 1024<=args.port<=65535:parser.error('Choose a port from 1024 to 65535.')
     if args.fresh:
         with tempfile.TemporaryDirectory() as folder:
             DB=Path(folder)/'rehearsal.sqlite'
             print('Temporary rehearsal. Changes expire on exit. Existing local.sqlite stays untouched.')
-            serve(args.port)
+            serve(args.port,args.window)
     else:
-        serve(args.port)
+        serve(args.port,args.window)

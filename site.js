@@ -9,7 +9,7 @@ const names={
  'Dense fog':'घना कोहरा','Road damage':'क्षतिग्रस्त सड़क','Street waste':'सड़क पर कचरा','Blocked road':'बंद सड़क','Closed facility':'बंद सुविधा केंद्र',
  'Sunrise Desk':'सनराइज़ डेस्क','River Hub':'रिवर हब','East House':'ईस्ट हाउस','West House':'वेस्ट हाउस','Community Kitchen':'सामुदायिक रसोई','Night Outreach':'रात्रि सहायता',
  'Travel advisory desk':'यात्रा सूचना केंद्र','Sanitation desk':'सफाई विभाग','Road access desk':'यातायात सहायता','Service directory desk':'सेवा सूचना केंद्र','Road maintenance desk':'सड़क रखरखाव विभाग',
- 'Review':'समीक्षा में','Reserved':'आरक्षित','Resolved':'पूर्ण','Acknowledged':'स्वीकृति मिली','Published':'प्रकाशित','Dismissed':'खारिज','Declined':'अस्वीकृत','Accepted':'स्वीकृत'
+ 'Checking':'जाँच जारी','Review':'समीक्षा में','Reserved':'आरक्षित','Resolved':'पूर्ण','Acknowledged':'स्वीकृति मिली','Published':'प्रकाशित','Dismissed':'खारिज','Declined':'अस्वीकृत','Accepted':'स्वीकृत'
 };
 const tr=v=>hi&&names[v]||v;
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -27,7 +27,7 @@ const paths={
  cloud:'M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 1 1 0 9z',check:'M4 12l5 5L20 6'};
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const pill=(txt,amber=false)=>`<span class="pill ${amber?'amber':''}">${txt}</span>`;
-const guarded=new Set(['desk','history','credit','decline','accept','publish','dismiss','resolve','ack','close']);
+const guarded=new Set(['hold','resume','desk','history','credit','decline','accept','publish','dismiss','resolve','ack','close']);
 function message(text='',ok=false){
  $('msg').textContent=text;$('msg').className=ok?'ok':'';
 }
@@ -200,6 +200,7 @@ function report(){
   if(/accident|ambulance|injured|crash|बेहोश|हादसा|दुर्घटना|घायल|एक्सीडेंट|खून|चोट|बेहोश|ghayal/i.test($('note').value))urgent()
  };
  $('read').onclick=()=>task($('read'),readDraft,t('Reading…','पढ़ रहे हैं…'));
+ attachPicker('area');
  $('kind').onchange=destination;
  $('submit').onclick=()=>task($('submit'),async()=>{
   const stamp=currentView,body={kind:$('kind').value,area:$('area').value,qty:civic?1:+$('qty').value};
@@ -214,6 +215,7 @@ function clearDraft(){
  message();
  $('review').hidden=false;
  for(const k of ['area','kind','qty'])if($(k))$(k).value='';
+ $('area').dispatchEvent(new Event('change'));
  $('hint').textContent='';$('destination').textContent=''
 }
 function urgent(){
@@ -236,7 +238,7 @@ async function readDraft(){
   $('hint').textContent=t('Check the report type above. No automatic change between private and public.','ऊपर रिपोर्ट का प्रकार जाँचें। निजी और सार्वजनिक के बीच बदलाव स्वयं करें।');
   $('review').hidden=true;return
  }
- $('kind').value=r.kind;$('area').value=r.area||'';
+ $('kind').value=r.kind;$('area').value=r.area||'';$('area').dispatchEvent(new Event('change'));
  if($('qty'))$('qty').value=r.qty||'';
  destination();
  $('hint').textContent=t('Suggestion only. Complete any missing fields and review each choice.','सिर्फ सुझाव। खाली जानकारी भरें और हर विकल्प जाँचें।')
@@ -261,8 +263,14 @@ function media(){
   }
   url=URL.createObjectURL(file);blob=file;
   preview=document.createElement(voice?'audio':file.type.startsWith('video')?'video':'img');
-  preview.controls=true;preview.muted=!voice;preview.src=url;
-  $('preview').append(preview);$('analyze').disabled=!enabled
+  if(!voice)preview.className='shield';preview.controls=voice;preview.muted=!voice;preview.src=url;
+  $('preview').append(preview);
+  if(!voice){
+   const safe=document.createElement('button');safe.className='outline';safe.id='reveal';
+   safe.textContent=t('I checked it contains no people or identifiers','मैंने जाँचा है कि कोई व्यक्ति या पहचान नहीं है');
+   safe.onclick=()=>{preview.className='';safe.remove();$('analyze').disabled=!enabled};
+   $('preview').append(safe)
+  }else $('analyze').disabled=!enabled
  }
  $('file').onchange=e=>load(e.target.files[0]);
  if(!voice){
@@ -274,9 +282,16 @@ function media(){
     if(!r.ok)throw Error(t('Sample unavailable','उदाहरण उपलब्ध नहीं'));
     const example=await r.blob();
     if(!box.isConnected)return;
-    $('file').value='';load(example)
+    $('file').value='';load(example);$('reveal')?.click()
   };
-  tools.append(sample);box.prepend(tools);
+  const alternative=document.createElement('button');
+  alternative.id='describe';alternative.className='outline';
+  alternative.textContent=t('Person involved? Use private voice','व्यक्ति दिख रहा है? निजी आवाज़ चुनें');
+  alternative.onclick=()=>{channel='private';mode='voice';report();$('record').focus()};
+  const write=document.createElement('button');write.className='outline';write.id='writeInstead';
+  write.textContent=t('Describe privately in text','निजी संदेश लिखें');
+  write.onclick=()=>{channel='private';mode='text';report();$('note').value='';clearDraft();$('note').focus()};
+  tools.append(sample,alternative,write);box.prepend(tools);
  }
 
  if(voice)$('record').onclick=async()=>{
@@ -362,7 +377,7 @@ async function track(){
  const civic=data.hazards.includes(c.kind);
  const path=c.offer?['Review','Accepted']:['Review',civic?'Published':'Reserved','Acknowledged','Resolved'];
  const position=path.indexOf(c.status);
- box.innerHTML=`<section style="margin-top:18px"><div class="line"><h3>${c.offer?t('Offer · ','दान · '):''}${civic?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>${pill(label(c.status))}</div>
+ box.innerHTML=`<section style="margin-top:18px"><div class="line"><h3>${c.offer?t('Offer · ','दान · '):''}${civic?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>${c.offer?`<p>${c.pickup?t('Pickup area · ','संग्रह क्षेत्र · ')+label(c.pickup):t('Drop off at hub','केंद्र पर दें')}</p>`:''}${pill(label(c.status))}</div>
  <div class="steps">${path.map((a,j)=>`<span class="${j<=position?'done':''}">${label(a)}</span>`).join('')}</div>
  ${c.desk?`<p>${t('Simulated destination','काल्पनिक संस्था')} · ${label(c.desk)}</p>`:''}
  <p>${c.status==='Review'?t('Waiting for a coordinator to review.','समन्वयक की समीक्षा का इंतज़ार है।'):t('Simulation only. No real assistance was sent.','केवल अभ्यास। वास्तविक सहायता नहीं भेजी गई।')}</p></section>`
@@ -373,10 +388,12 @@ function donate(){
  <p>${t('No names, contact details or pickup addresses. Only coordinator acceptance changes stock.','नाम, संपर्क या पता न दें। समन्वयक की स्वीकृति पर ही स्टॉक बढ़ता है।')}</p>
  <label>${t('Receiving hub','प्राप्त करने वाला केंद्र')}<select id="hub">${hubs.map(p=>`<option value="${p.id}">${label(p.name)} · ${label(p.kind)} · ${label(p.area)}</option>`).join('')}</select></label>
  <label>${t('Units','संख्या')}<input type="number" min="1" max="100" id="amount" value="1"></label>
+ <label>${t('Handoff','हस्तांतरण')}<select id="pickup"><option value="">${t('Drop off at the selected hub','चुने हुए केंद्र पर दें')}</option>${data.areas.map(a=>`<option value="${esc(a)}">${t('Pickup area','संग्रह क्षेत्र')} · ${label(a)}</option>`).join('')}</select></label>
  <button id="offer">${t('Offer for review','समीक्षा के लिए दान भेजें')}</button></article>`;
+ attachPicker('pickup');
  $('offer').onclick=()=>task($('offer'),async()=>{
   const stamp=currentView;
-  const d=await api('offer',{partner:+$('hub').value,qty:+$('amount').value});
+  const d=await api('offer',{partner:+$('hub').value,qty:+$('amount').value,pickup:$('pickup').value});
   if(currentView===stamp)await show(1,d.id)
  })
 }
@@ -408,9 +425,9 @@ async function desk(){
  catch(err){key='';throw err}
  if(stamp!==currentView)return;
  $('queue').hidden=false;
- const pending=rows.filter(c=>c.status==='Review'&&!c.offer);
+ const pending=rows.filter(c=>['Review','Checking'].includes(c.status)&&!c.offer);
  const shortage=c=>data.kinds.includes(c.kind)&&!c.offer&&c.status==='Review'&&!data.partners.some(p=>p.kind===c.kind&&p.stock>=c.qty);
- const stats=[[t('In review','समीक्षा'),pending.length],[t('Offers','दान'),rows.filter(c=>c.offer).length],[t('Assigned','आवंटित'),rows.filter(c=>c.status!=='Review').length],[t('Shortages','कमी'),pending.filter(shortage).length]];
+ const stats=[[t('In review','समीक्षा'),pending.length],[t('Offers','दान'),rows.filter(c=>c.offer).length],[t('Assigned','आवंटित'),rows.filter(c=>!['Checking','Review'].includes(c.status)).length],[t('Shortages','कमी'),pending.filter(shortage).length]];
  $('metrics').innerHTML=`<h2>${t('Open cases','खुले अनुरोध')}</h2><div class="metrics">${stats.map(([l,n])=>`<div><b>${n}</b>${l}</div>`).join('')}</div>`;
  $('rail').insertAdjacentHTML('afterbegin',`<article id="history"><small>${t('Decision log · Desk only','निर्णय रिकॉर्ड · निजी')}</small><h2>${t('Routing receipts','सेवा चयन रिकॉर्ड')}</h2>
  <p>${t('Last five decisions. A verified result records a local run, never a cloud deployment.','पिछले पाँच निर्णय। सत्यापन स्थानीय रन का है, क्लाउड पर तैनाती का नहीं।')}</p>
@@ -435,10 +452,11 @@ async function desk(){
   const outreach=night&&!c.offer&&['Shelter beds','Welfare check','Blankets'].includes(c.kind)&&c.status==='Review';
   const type=c.offer?t('Donation','दान'):civic?t('Public hazard','सार्वजनिक समस्या'):t('Private request','निजी अनुरोध');
   s.innerHTML=`<div class="line"><small>${type} · ${esc(c.id.replace(/^offer-/, '').slice(0,5))}</small>${pill(label(c.status),c.status==='Review')}</div>
-  <h3>${civic?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>
+  <h3>${civic?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>${c.offer?`<p>${c.pickup?t('Pickup area · ','संग्रह क्षेत्र · ')+label(c.pickup):t('Drop off at hub','केंद्र पर दें')}</p>`:''}
   ${c.engine?proof(c):''}
   ${outreach?pill(t('Nighttime · Check winter needs','रात्रि · सर्दी की ज़रूरत जाँचें'),true):''}
-  ${c.flag?`<p class="alertline">${t('Similar report within 30 minutes. Check before acting.','30 मिनट में मिलती-जुलती रिपोर्ट। पहले जाँचें।')}</p>`:''}
+  ${c.status==='Checking'?`<p class="alertline">${t('On hold. Check the details independently before returning to review.','रोक दिया है। समीक्षा से पहले जानकारी की स्वतंत्र जाँच करें।')}</p>`:''}
+  ${c.flag?`<p class="alertline">${t('Similar report within 30 minutes. This could be a separate need. Check before acting.','30 मिनट में मिलती-जुलती रिपोर्ट। पहले जाँचें।')}</p>`:''}
   ${c.offer?`<p>${label(partner.name)} · ${partner.stock} → ${partner.stock+c.qty} ${t('if accepted','स्वीकार होने पर')}</p>`:''}
   ${c.status==='Review'&&!c.offer?`<p>${civic?t('Simulate routing to ','काल्पनिक विभाग · ')+label(data.desks[c.kind]):capacity.map(p=>label(p.name)+' · '+p.stock).join(' / ')}</p>`:''}
   ${shortage(c)?pill(t('No single hub can cover this request','एक केंद्र में पर्याप्त स्टॉक नहीं'),true):''}
@@ -451,7 +469,8 @@ async function desk(){
    s.querySelector('.actions').before(explain)
   }
   const actions=c.offer?[['credit',t('Accept offer','दान स्वीकारें')],['decline',t('Decline','अस्वीकार')]]:
-   c.status==='Review'?[civic?['publish',t('Verify & publish','जाँचकर प्रकाशित करें')]:['accept',t('Match & reserve','चुनें और आरक्षित करें')],['dismiss',t('Dismiss','खारिज करें')]]:
+   c.status==='Checking'?[['resume',t('Return to review','समीक्षा में लौटाएँ')],['dismiss',t('Dismiss','खारिज करें')]]:
+   c.status==='Review'?[civic?['publish',t('Verify & publish','जाँचकर प्रकाशित करें')]:['accept',t('Match & reserve','चुनें और आरक्षित करें')],['hold',t('Hold for verification','जाँच के लिए रोकें')],['dismiss',t('Dismiss','खारिज करें')]]:
    c.status==='Acknowledged'?[['close',t('Mark resolved','पूर्ण करें')]]:
    [['ack',t('Simulate desk acknowledgement','काल्पनिक स्वीकृति')],...(c.status==='Reserved'?[['resolve',t('Mark resolved','पूर्ण करें')]]:[])];
   actions.forEach(([op,title],idx)=>{

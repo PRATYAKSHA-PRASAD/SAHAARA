@@ -33,6 +33,30 @@ class Flow(unittest.TestCase):
             raise
     def new(self,kind='Blankets',qty=3):
         return {'id':self.post('new',dict(kind=kind,area='Patna Junction',qty=qty))['id']}
+    def test_pickup_private(self):
+        for bad in ['Exact street 42',None,'25.6,85.1']:
+            with self.assertRaises(HTTPError):self.post('offer',dict(partner=1,qty=2,pickup=bad))
+        o=self.post('offer',dict(partner=1,qty=2,pickup='Danapur'))
+        self.assertEqual(self.post('desk',{},True)[0]['pickup'],'Danapur')
+        self.assertNotIn('pickup',json.dumps(self.post('public')))
+        self.assertEqual(self.post('track',dict(id=o['id']))['area'],'Patna Junction')
+        self.post('credit',dict(id=o['id']),True)
+        self.assertEqual(self.post('public')['partners'][0]['stock'],3)
+
+    def test_verification_hold(self):
+        for kind,op in [('Blankets','accept'),('Street waste','publish')]:
+            c=self.new(kind)
+            with self.assertRaises(HTTPError):self.post('hold',c)
+            self.post('hold',c,True)
+            with self.assertRaises(HTTPError):self.post(op,c,True)
+            self.assertEqual(self.post('track',c)['status'],'Checking')
+            self.post('resume',c,True)
+            self.post('hold',c,True)
+            self.post('dismiss',c,True)
+            self.assertEqual(self.post('track',c)['status'],'Dismissed')
+        self.assertFalse(self.post('public')['alerts'])
+        self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+
     def test_private(self):
         c=self.new()
         with self.assertRaises(HTTPError):self.post('desk')

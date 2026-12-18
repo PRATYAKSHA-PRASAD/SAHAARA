@@ -116,3 +116,9 @@ footer{padding:22px 0 30px;flex-wrap:wrap;font-size:13px;color:#526662}
 
 #preview{margin:10px 0}#preview img,#preview video{display:block;margin:auto}
 @media(max-width:380px){.place3{left:72%}.modes button{font-size:12px}.modes .icon{display:none}.samples{gap:4px}.samples button{padding:6px 8px}}
+
+.picker{margin:12px 0 18px;background:#f6f6ed;border:1px solid #cadad1;border-radius:14px;padding:12px}
+.picker summary{font-weight:650;cursor:pointer;color:#115750}
+.picker canvas{display:block;width:100%;height:clamp(208px,31vw,340px);border-radius:10px;cursor:crosshair}
+.credit{font-size:12px;margin:6px 0 12px}.credit a{color:#165350}
+#preview .shield{filter:blur(28px);pointer-events:none;visibility:hidden;height:1px}
