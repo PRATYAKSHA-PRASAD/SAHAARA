@@ -1,37 +1,67 @@
 # Sahaara · Winter assistance in Patna
-Local learning prototype for Winter Hacks. Use only fictional examples. It sends no requests to outside organisations. All partner names, stocks and availability are simulated. No deployment, authentication for real users or emergency service connection.
 
-## Windows quick start
-Extract the ZIP first. Open the folder containing app.py in VS Code. Open Terminal > New Terminal (PowerShell). Python 3.12 recommended, standard library only.
+A local Winter Hacks prototype for bystanders and coordinators. All reports, hubs, offers, stock and actions are fictional. No dispatch, public service integration, real partnerships, food handling or cloud deployment. Use sample data only.
 
-    py -m unittest -v
-    py app.py
+For immediate danger in Bihar call **112** directly ([Bihar Police](https://police.bihar.gov.in/public-grievance)). For a child in distress use **1098** ([Patna district](https://patna.nic.in/helpline/)). Checked December 18, 2026. No sign-in needed. Never test these numbers for a demo.
 
-If py is unavailable try python. Visit http://127.0.0.1:8765 in your browser. Copy the desk key from the terminal into Response desk. Keep it out of public recordings. Ctrl+C stops the server. To start a fresh simulation stop the app and rename local.sqlite to a backup name. The desk key changes on restart.
+## Windows walkthrough
 
-## First experiment
-1. Read the sample message. Confirm Patna Junction, Blankets and 3. Save your tracking code privately.
-2. Go to Find help. Which hub can cover all three units? Predict what happens if you request 13.
-3. In Response desk load cases, match and reserve. River Hub should have 9 left because the closer location has only one. Check Track. Resolve the case and check Track again.
-4. Send another similar report. The review flag means investigate, not fraud. No automatic punishment.
-5. Report dense fog. Check that it is hidden until reviewed, then verify and publish. Private requests cannot take this path. Alerts expire from the board after two hours from reporting on refresh.
+Open this folder in VS Code and select Terminal → New Terminal. Use PowerShell. The main app uses only standard-library Python. Tested with 3.14.6 on Windows, Lambda runtime target 3.12.
 
-## Architecture
-index.html uses browser fetch to send JSON to app.py, a Python loopback HTTP service. SQLite BEGIN IMMEDIATE serializes stock reservations and case transitions. Tracking codes are bearer secrets. A temporary desk key protects reviewer actions on this single local machine. Local users can read the database. Never deploy this demo server publicly. Only coarse area, category, quantity and case metadata are saved. The draft message itself is discarded. The duplicate flag compares area and category in a 30-minute window. It can flag unrelated cases. No photos or exact GPS positions.
+```powershell
+Remove-Item Env:SAHAARA_SAM -ErrorAction SilentlyContinue
+python -m unittest -v
+python benchmark.py
+python app.py
+```
 
-service/router.py rejects partners with inadequate supply, selects minimum approximate area-centre distance, then prefers higher stock and lower ID. One linear scan of partners with a list of eligible candidates. No splitting or road routing. Shortages stay under review. The sample text parser uses keywords and a single quantity. It can misinterpret negation. Always confirm fields. No trained model or generative AI is active.
+Open http://127.0.0.1:8765 and keep the terminal running. Keep the key in that terminal private. To stop, press Ctrl+C. To reset, stop first and run `Rename-Item local.sqlite "backup-$(Get-Date -Format yyyyMMdd-HHmmss).sqlite"` if the file exists. Restart to get fresh data and a new key.
 
-## AWS demonstration (unverified)
-The template sends only service/router.py to the SAM runtime. With Docker running and AWS SAM CLI installed, stop the local app, then from this directory run:
+1. On **Report**, read the sample. Predict which hub can cover three blankets before looking at **Find help**. Return to Report, click **Read sample message**, check all three fields and confirm. Track should show Review. Keep the tracking code private.
+2. In **Response desk**, enter your current terminal key and load cases. Match & reserve. Sunrise has only one. River Hub has twelve and should have nine left. Mark resolved, then revisit Track.
+3. Make one small edit in the message box. Replace 3 with 13. Predict whether stock will split across hubs. Read, confirm and try to reserve. No single hub can cover it, so Review remains. A possible repeat is a prompt to check, never proof of misuse.
+4. Try “दानापुर में एक बिस्तर” and then “Danapur no 2 meals”. Check that the latter requires manual entry. No draft submits automatically.
+5. Send dense fog for review. Verify the empty public board, then verify and publish from the desk. Check the schematic map. Alerts expire on refresh two hours after reporting.
+6. Offer two blankets to Sunrise. Its stock stays at one until a coordinator accepts. Now three are available. Try a fictional surplus meal offer and decline it. No contact, pickup or food distribution occurs.
 
-    sam --version
-    docker info
-    sam local invoke Match -e event.json
-    $env:SAHAARA_SAM="1"
-    py app.py
+## AWS SAM on this Windows machine
 
-The invocation should return partner 2. First run may download a runtime image. Confirm the footer and actually reserve a case. Compare with the local result. If unavailable, stop the server and run Remove-Item Env:SAHAARA_SAM to return to Python. Never claim AWS ran until verified. SAM local is local execution, not cloud deployment.
+The Windows app can invoke Linux SAM in the existing Ubuntu-20.04 WSL2 distribution, beside Docker Engine. This avoids exposing Docker over TCP. The WSL command runs with root privileges for Docker access. Use only this reviewed checkout and trusted local templates. For another system install [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) and Docker in the same environment. First invocation downloads a runtime image. No AWS credentials required for this handler.
 
-## Submission notes
-Review and adapt the implementation. Disclose ChatGPT and Codex assistance in the write-up. Built using the Python standard library, vanilla HTML/CSS/JavaScript and an original inline SVG. Official rules https://www.wemakedevs.org/aws/winter/rules
-Keep secrets and local data out of Git. Create a fresh repository in this extracted directory and commit your reviewed work with accurate timestamps. Check in separately. Prepare a short write-up and public repository. Show the AWS integration and actual working flows in a public or unlisted YouTube video under three minutes. Aim to submit by 9 PM IST December 20.
+Stop the app first. From this folder in PowerShell run
+
+```powershell
+wsl -d Ubuntu-20.04 -u root -- service docker start
+wsl -d Ubuntu-20.04 -u root -- docker version
+wsl -d Ubuntu-20.04 -u root -- sam --version
+wsl -d Ubuntu-20.04 -u root -- env SAM_CLI_TELEMETRY=0 AWS_EC2_METADATA_DISABLED=true sam local invoke Match -e event.json
+$env:SAHAARA_SAM='wsl'
+python app.py
+```
+
+Expect partner 2. Repeat steps 1–2 on fresh data. The footer describes configuration only. Check the successful reservation message and terminal Match result. For native SAM with a working native Docker connection use `$env:SAHAARA_SAM='1'` instead. If a timeout, Docker error or mismatch occurs, the server rolls back. Check the sample invocation, reload the desk and retry. To return to Python stop the app and use the first walkthrough command before restarting.
+
+### Browser checks
+
+Stop any server on 8765. Install Python Playwright in a test environment with Google Chrome. For a fresh checkout use `python -m pip install playwright==1.66.0`. Run `python ui_check.py` with the desired engine set above. The test uses fresh temporary SQLite files at 1366×768 and 390×844 with touch emulation. It never needs your desk key. The phone test is emulation only.
+
+## Architecture and limits
+
+Browser → loopback Python HTTP server → SQLite. The server sends only area, category, count and fictional inventory fields to Match. The function has no database access. It filters for a full single-hub match, then ranks by approximate area-centre distance, more stock and lower ID. Linear scan, linear worst-case candidate storage. No road routing. SAM mode checks the returned decision against local Python before applying it.
+
+SQLite BEGIN IMMEDIATE serializes state changes. The first valid reservation changes stock and status together. A second sees Reserved and cannot deduct again. Waiting for SAM inside that lock can block other requests. Offers have a separate table and only Review can become Accepted or Declined. Private cases cannot enter Published. The public view exposes directory stock and reviewed hazard kind and area only. Stock changes can still reveal aggregate activity.
+
+Tracking codes are bearer secrets. Local users can read the database. The key is temporary, not production authentication. No encryption at rest, rate limits or automatic deletion. Close the browser after a shared demo. Do not host this server publicly. Never enter personal data, exact locations or photographs.
+
+## Draft benchmark
+
+Run `python benchmark.py`. The same 26 hand-written examples at Git revision 2a87174 and now measure exact area, service and quantity together, plus appropriate deferral.
+
+| Synthetic check | Original | Revised |
+| --- | ---: | ---: |
+| Clear drafts exactly right | 4/10 | 10/10 |
+| Ambiguous or invalid inputs deferred | 6/16 | 16/16 |
+
+These are development fixtures used to refine the rules. They cannot establish real-world accuracy. The parser accepts a limited vocabulary and may reject ordinary phrasing or misunderstand intent. Review is always required. No external model receives a draft. A future LLM trial needs verified access, pricing, a spending limit and privacy review before any call.
+
+See [progress](PROGRESS.md) and [submission, credits and recording plan](SUBMISSION.md).
