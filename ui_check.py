@@ -64,17 +64,6 @@ def exercise(browser, width, height):
     expect(page.locator('#map')).to_contain_text('Dense fog')
     fits()
     print(width, 'offer, moderation and map passed')
-    browser=pw.chromium.launch(channel='chrome',headless=True)
-    with app.ThreadingHTTPServer(('127.0.0.1',8765),app.Web) as server:
-        threading.Thread(target=server.serve_forever,daemon=True).start()
-        try:
-            for width,height in [(1366,768),(390,844)]:
-                app.DB=Path(tmp)/str(width)
-                app.init()
-                exercise(browser,width,height)
-        finally:
-            server.shutdown()
-            browser.close()
     page.close()
 
 if __name__ == '__main__':
