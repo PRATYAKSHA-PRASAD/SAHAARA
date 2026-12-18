@@ -45,10 +45,13 @@ def voice(raw,lang):
     import numpy as np
     samples=np.frombuffer(raw,dtype='<i2').astype('float32')/32768
     if np.max(np.abs(samples))<.01:return dict(text='')
+    # Level quiet speech without amplifying silence. Preserve pauses and endings.
+    samples=np.pad(samples*min(6.,.9/float(np.max(np.abs(samples)))),(3200,6400))
     model=WhisperModel(str(HOME/'voice'),device='cpu',compute_type='int8',cpu_threads=3,local_files_only=True)
     segments,_=model.transcribe(samples,language=None if lang=='auto' else lang,
-        beam_size=3,condition_on_previous_text=False,without_timestamps=True)
-    return dict(text=' '.join(s.text.strip() for s in segments if s.no_speech_prob<.75)[:600])
+        beam_size=5,condition_on_previous_text=False,without_timestamps=True,
+        hotwords='Patna Junction, Gandhi Maidan, Danapur, Kankarbagh, Boring Road, Rajendra Nagar')
+    return dict(text=' '.join(s.text.strip() for s in segments)[:600])
 
 if __name__=='__main__':
     data=sys.stdin.buffer.read()

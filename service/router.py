@@ -3,6 +3,14 @@ import math
 
 AREAS = {'Patna Junction': (25.603,85.137), 'Gandhi Maidan': (25.620,85.145),
          'Kankarbagh': (25.594,85.161), 'Danapur': (25.620,85.050)}
+HUB_AREAS=tuple(AREAS)
+from pathlib import Path
+import json
+AREAS.update(json.loads(Path(__file__).with_name('districts.json').read_text()))
+# Coarse cells cover parts of the offline map without named localities.
+for row in range(6):
+    for col in range(10):
+        AREAS[f'Patna zone {chr(65+row)}{col+1}']=(25.655-(row+.5)/60,85.015+(col+.5)*.019)
 KINDS = ['Blankets','Shelter beds','Meals','Welfare check']
 
 def distance(a,b):

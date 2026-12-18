@@ -25,7 +25,7 @@ def check(browser,port):
     expect(p.locator('#kind')).to_have_value('Street waste',timeout=95000)
     p.click('.picker summary')
     p.wait_for_function("document.querySelector('#street').width>300")
-    p.click('#street',position={'x':55,'y':87})
+    p.click('#street',position={'x':50,'y':62})
     expect(p.locator('#area')).to_have_value('Danapur')
     assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
     if os.getenv('MAP_SCREEN'):p.locator('.picker').screenshot(path=os.environ['MAP_SCREEN'])

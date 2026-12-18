@@ -4,6 +4,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from service.router import handler, AREAS, KINDS
 from context_local import weather, capabilities, infer
+from service import referral
 from service.civic import handler as route, DESKS
 
 ROOT=Path(__file__).resolve().parent
@@ -22,6 +23,7 @@ def init():
         db.executescript("""
         CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY,name,area,kind,stock INTEGER CHECK(stock>=0));
         CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY,desk TEXT,engine TEXT,changed REAL);
+        CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY, band TEXT, consent INTEGER, question INTEGER DEFAULT 0, outcome TEXT DEFAULT '');
         CREATE TABLE IF NOT EXISTS pickups(id TEXT PRIMARY KEY, area TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS offers(id TEXT PRIMARY KEY, partner INTEGER, qty INTEGER, created REAL, status TEXT);
         CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY,area,kind,qty,created,status,partner,km,flag);
@@ -77,15 +79,39 @@ def suggest(message):
         pass
     if re.search(r'(?<!\S)(?:no|not|or|ya|या|nahi|nahin|नहीं|शायद|maybe)(?!\S)',text):
         return {}
+    if re.search(r'(?<!\w)(?:no|not|nahi|nahin|नहीं|without need)(?!\w)',text):return {}
     vocabulary={
         'Welfare check':['sleeping','outdoors','cold','thand','ठंड','सो रहा','बेघर','सो रहे','homeless'],
         'Shelter beds':['shelter','आश्रय','रैन बसेरा','rain basera'],
+        'Overflowing drain':['overflowing drain','blocked drain','नाली'],
+        'Waterlogging':['waterlogging','waterlogged','जलभराव'],
+        'Broken streetlight':['broken streetlight','streetlight out','खराब स्ट्रीट लाइट'],
+        'Unsafe footpath':['unsafe footpath','broken pavement','टूटा फुटपाथ'],
         'Street waste':['garbage','waste','rubbish','trash','kachra','kooda','कचरा','कूड़ा'],
         'Road damage':['pothole','damaged road','road damage','gaddha','गड्ढा','गड्ढे','सड़क टूटी','सड़क टूटी'],
         'Blocked road':['road blocked','blocked road','road band','सड़क बंद'],
         'Dense fog':['fog','kohra','कोहरा']}
+    vocabulary.update({
+        'Warm clothing':['clothing','winter wear','sweaters','sweater','clothes','kapde','kapda','kapdon','kapdey','kapre','कपड़े','कपड़े','कपड़ों','कपडे','स्वेटर'],
+        'Blankets':['blankets','blanket','kambal','कंबल','कम्बल'],
+        'Meals':['food','hungry','meals','meal','khana','bhookhe','bhookh','भूखे','भोजन','खाना'],
+        'Drinking water':['drinking water','paani','पानी'],
+        'Bullying':['bully','bullying','बदमाशी','धमका रहे'],
+        'Harassment':['harassment','harassing','छेड़छाड़'],
+        'Health support':['healthcare','unwell','sick','बीमार','bimar'],
+        'Mobility assistance':['wheelchair','व्हीलचेयर'],
+        'Animal in distress':['animal','dog','puppy','cat','cow','जानवर','कुत्ता','बिल्ली','गाय','kutta','billi'],
+        'Child safety':['child','children','बच्चे','बच्चा','बच्ची','bachcha','bachche']
+    })
     labels=[k for k,words in vocabulary.items() if any(re.search(r'(?<!\w)'+re.escape(w)+r'(?!\w)',text) for w in words)]
     areas=[a for a,h in AREA_NAMES.items() if a.casefold() in text or h in text]
+    areas.extend(a for a in AREAS if a not in AREA_NAMES and a.casefold() in text)
+    if 'Welfare check' in labels and len(labels)>1:labels.remove('Welfare check')
+    if set(labels)=={'Health support','Child safety'}:labels=['Child unwell']
+    if set(labels)=={'Health support','Animal in distress'}:labels=['Animal in distress']
+    for alias,place in [('बोरिंग रोड','Boring Road'),('राजेन्द्र नगर','Rajendra Nagar'),('राजेंद्र नगर','Rajendra Nagar'),('दीघा','Digha'),('खगौल','Khagaul'),('बेली रोड','Bailey Road')]:
+        if alias in text:areas.append(place)
+    if not labels and len(areas)==1:return dict(area=areas[0])
     if len(labels)!=1 or len(areas)>1:return {}
     return dict(kind=labels[0],area=areas[0] if areas else None,qty=None)
 
@@ -136,9 +162,22 @@ def publish(db,ident):
     db.execute("UPDATE cases SET status='Published' WHERE id=?",(ident,))
     return dict(status='Published',desk=desk,engine=receipt(db,ident,desk))
 
+def refer(db,ident):
+    def check():
+        row=db.execute("SELECT area,kind FROM cases WHERE id=? AND status='Review' AND qty IS NULL",(ident,)).fetchone()
+        if not row or row['kind'] not in referral.DESKS:
+            raise ValueError('Only a private assessment can be referred.')
+        return dict(row)
+    event=check()
+    desk=invoke('Refer',referral.handler,event)['desk']
+    db.execute('BEGIN IMMEDIATE')
+    if check()!=event or not desk:raise ValueError('Review changed. Please retry.')
+    db.execute("UPDATE cases SET status='Referred' WHERE id=?",(ident,))
+    return dict(status='Referred',desk=desk,engine=receipt(db,ident,desk))
+
 def match_input(db,ident):
     case=db.execute("SELECT area,kind,qty,status FROM cases WHERE id=?",(ident,)).fetchone()
-    if not case or case['status']!='Review' or case['kind'] not in KINDS:
+    if not case or case['qty'] is None or case['status']!='Review' or case['kind'] not in KINDS:
         raise ValueError('Action unavailable. Reload the desk.')
     return dict(area=case['area'],kind=case['kind'],qty=case['qty'],
                 partners=[dict(r) for r in db.execute('SELECT id,kind,stock,area FROM partners')])
@@ -168,7 +207,7 @@ def reserve(db,ident):
     return dict(status='Reserved',engine=receipt(db,ident,desk))
 
 def action(op,d,key=''):
-    if op in ('hold','resume','desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
+    if op in ('refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
         raise ValueError('Enter the desk key printed in your terminal.')
     if op=='weather':return weather()
     if op=='suggest':
@@ -177,6 +216,7 @@ def action(op,d,key=''):
         return draft(str(d.get('message','')))
     with closing(sqlite3.connect(DB,timeout=110)) as db, db:
         db.row_factory=sqlite3.Row
+        if op=='refer':return refer(db,d.get('id',''))
         if op=='publish':
             return publish(db,d.get('id',''))
         if op=='accept':
@@ -186,7 +226,7 @@ def action(op,d,key=''):
             return [dict(r) for r in db.execute(sql,args)]
         partners=rows('SELECT * FROM partners')
         if op=='public':
-            return dict(areas=list(AREAS),kinds=KINDS,hazards=HAZARDS,models=capabilities(),partners=partners,desks=DESKS,
+            return dict(areas=list(AREAS),points=AREAS,groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),partners=partners,desks=DESKS,
                         alerts=rows("SELECT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
                                     "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>?",(*HAZARDS,time.time()-7200,)),
                         engine='AWS SAM local (configured)' if SAM else 'Local Python')
@@ -206,10 +246,10 @@ def action(op,d,key=''):
                       LEFT JOIN pickups x ON x.id=o.id
                       JOIN partners p ON p.id=o.partner'''
         if op=='history':
-            return rows('SELECT c.status,c.kind,c.area,d.desk,d.engine,c.km,d.changed FROM decisions d JOIN cases c ON c.id=d.id ORDER BY d.changed DESC LIMIT 20')
+            return rows('SELECT c.status,c.kind,c.area,c.qty,d.desk,d.engine,c.km,d.changed FROM decisions d JOIN cases c ON c.id=d.id ORDER BY d.changed DESC LIMIT 20')
         if op=='desk':
             pending=rows(offers_sql+" WHERE o.status='Review' ORDER BY o.created DESC")
-            return pending+rows("SELECT c.*,d.engine,d.desk FROM cases c LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Checking','Reserved','Published','Acknowledged') ORDER BY created DESC")
+            return pending+rows("SELECT c.*,o.band,o.consent,o.question,o.outcome,d.engine,d.desk FROM cases c LEFT JOIN observations o ON o.id=c.id LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Checking','Reserved','Referred','Published','Acknowledged') ORDER BY created DESC")
         if op in ('track','offer','credit','decline') and str(ident).startswith('offer-'):
             found=rows(offers_sql+' WHERE o.id=?',(ident,))
             if not found:
@@ -226,19 +266,44 @@ def action(op,d,key=''):
             return dict(status=status)
         if op=='new':
             area,kind,qty=d.get('area'),d.get('kind'),d.get('qty')
-            if area not in AREAS or kind not in KINDS+HAZARDS or type(qty)!=int or not 1<=qty<=100:
+            assessment=qty is None and kind in list(referral.DESKS)
+            if (not isinstance(area,str) or area not in AREAS or
+                    (not assessment and (kind not in KINDS+HAZARDS or type(qty)!=int or not 1<=qty<=100))):
+
                 raise ValueError('Select an area, service and quantity from 1 to 100.')
             if kind in HAZARDS:
                 qty=1
+            band=d.get('band','Unsure')
+            consent=d.get('consent',False)
+            if band not in referral.BANDS or type(consent)!=bool:
+                raise ValueError('Select a group size or unsure.')
             duplicate=bool(rows("SELECT id FROM cases WHERE area=? AND kind=? AND created>? AND status!='Dismissed'",(area,kind,time.time()-1800)))
             ident=secrets.token_urlsafe(16)
             db.execute("INSERT INTO cases VALUES(?,?,?,?,?,'Review',NULL,NULL,?)",(ident,area,kind,qty,time.time(),duplicate))
+            if kind in referral.DESKS:
+                db.execute('INSERT INTO observations(id,band,consent) VALUES(?,?,?)',(ident,band,consent))
         found=rows('SELECT * FROM cases WHERE id=?',(ident,))
         if not found:
             raise ValueError('Check your tracking code.')
         c=found[0]
+        observation=rows('SELECT band,consent,question,outcome FROM observations WHERE id=?',(ident,))
+        if op in ('ask','answer','feedback'):
+            if not observation or not observation[0]['consent']:
+                raise ValueError('Private follow-up was not enabled.')
+            obs=observation[0]
+            if op=='feedback' and c['status']=='Resolved' and d.get('outcome') in ('Still needed','Help received','Unsure') and not obs['outcome']:
+                db.execute('UPDATE observations SET outcome=? WHERE id=?',(d['outcome'],ident))
+                if d['outcome']=='Still needed':
+                    db.execute("UPDATE cases SET status='Acknowledged' WHERE id=?",(ident,))
+            elif c['status'] in ('Review','Referred','Acknowledged','Reserved') and op=='ask' and not obs['question']:
+                db.execute('UPDATE observations SET question=1 WHERE id=?',(ident,))
+            elif c['status'] in ('Review','Referred','Acknowledged','Reserved') and op=='answer' and obs['question'] and d.get('band') in referral.BANDS:
+                db.execute('UPDATE observations SET question=0,band=? WHERE id=?',(d['band'],ident))
+            else:raise ValueError('Follow-up unavailable. Refresh status.')
+            return {'saved':True}
         if op in ('track','new'):
             info={k:c[k] for k in ('id','area','kind','qty','status')}
+            if observation:info.update(observation[0])
             decision=rows('SELECT desk,engine FROM decisions WHERE id=?',(ident,))
             if decision:
                 info.update(decision[0])
@@ -251,12 +316,14 @@ def action(op,d,key=''):
             status='Review'
         elif c['status'] in ('Checking','Review') and op=='dismiss':
             status='Dismissed'
-        elif op=='ack' and c['status'] in ('Reserved','Published'):
+        elif op=='ack' and c['status'] in ('Reserved','Referred','Published'):
             status='Acknowledged'
         elif op=='close' and c['status']=='Acknowledged':
             status='Resolved'
         else:
             raise ValueError('Action unavailable. Reload the desk.')
+        if status in ('Resolved','Dismissed'):
+            db.execute("UPDATE observations SET question=0,outcome='' WHERE id=?",(ident,))
         db.execute('UPDATE cases SET status=? WHERE id=?',(status,ident))
         return dict(status=status)
 
@@ -272,17 +339,19 @@ class Web(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        if self.path=='/roads.json':
+        if self.path=='/street-index.json':
+            self.reply(200,(ROOT/'street-index.json').read_bytes())
+        elif self.path=='/roads.json':
             self.reply(200,(ROOT/'roads.json').read_bytes())
         elif self.path=='/sample-street.png':
             self.reply(200,(ROOT/'sample-street.png').read_bytes(),'image/png')
         elif self.path=='/favicon.ico':
             self.reply(204,b'')
-        elif self.path in ('/site.js','/areas.js','/theme.css','/patna.svg','/skyline.svg'):
-            mime={'/areas.js':'text/javascript','/site.js':'text/javascript','/theme.css':'text/css','/patna.svg':'image/svg+xml','/skyline.svg':'image/svg+xml'}[self.path]
+        elif self.path in ('/reporting.js','/finder.js','/site.js','/areas.js','/theme.css','/patna.svg','/skyline.svg'):
+            mime={'/reporting.js':'text/javascript','/finder.js':'text/javascript','/areas.js':'text/javascript','/site.js':'text/javascript','/theme.css':'text/css','/patna.svg':'image/svg+xml','/skyline.svg':'image/svg+xml'}[self.path]
             self.reply(200,(ROOT/self.path[1:]).read_bytes(),mime)
         elif self.path=='/':
-            self.reply(200,(ROOT/'home.html').read_bytes(),'text/html')
+            self.reply(200,(ROOT/'application.html').read_bytes(),'text/html')
         else:
             self.send_error(404)
     def do_POST(self):
@@ -298,6 +367,15 @@ class Web(BaseHTTPRequestHandler):
                 kind=self.path[1:]
                 valid=(n in (150528,451584)) if kind=='vision' else (3200<=n<=640000 and n%2==0)
                 if not valid or self.headers.get_content_type()!='application/octet-stream':
+                    # Closing with unread bytes can reset the Windows socket before
+                    # the client receives the error. Drain only bounded local uploads.
+                    if n<=1024*1024:
+                        self.connection.settimeout(3)
+                        remaining=n
+                        while remaining:
+                            chunk=self.rfile.read(min(32768,remaining))
+                            if not chunk:break
+                            remaining-=len(chunk)
                     raise ValueError('Check the sample format or length.')
                 raw=self.rfile.read(n)
                 if len(raw)!=n:raise ValueError('Incomplete sample.')

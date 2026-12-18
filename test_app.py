@@ -57,6 +57,60 @@ class Flow(unittest.TestCase):
         self.assertFalse(self.post('public')['alerts'])
         self.assertEqual(self.post('public')['partners'][1]['stock'],12)
 
+    def test_observations(self):
+        for phrase,kind in [('Rajendra Nagar mein bahut logon ko kapde chahiye','Warm clothing'),
+                            ('कुछ लोगों को कपड़े चाहिए','Warm clothing'),
+                            ('a child is unwell','Child unwell'),('a dog is sick','Animal in distress'),
+                            ('someone is bullying him','Bullying'),('people need food','Meals')]:
+            draft=self.post('suggest',dict(message=phrase))
+            self.assertEqual(draft['kind'],kind)
+            self.assertIsNone(draft['qty'])
+        self.assertEqual(self.post('suggest',dict(message='बोरिंग रोड पर कुछ लोगों को गर्म कपड़े चाहिए।'))['area'],'Boring Road')
+        self.assertEqual(self.post('suggest',dict(message='I saw a group near Digha')),{'area':'Digha'})
+        self.assertFalse(self.post('suggest',dict(message='no clothes or food needed')))
+        self.assertFalse(self.post('suggest',dict(message='blankets or clothes')))
+
+    def test_referral_consent(self):
+        for kind in app.referral.DESKS:
+            c={'id':self.post('new',dict(kind=kind,area='Digha',qty=None))['id']}
+            for op in ['accept','publish','ask']:
+                with self.assertRaises(HTTPError):self.post(op,c,True)
+            with self.assertRaises(HTTPError):self.post('refer',c)
+            self.assertEqual(self.post('refer',c,True)['desk'],app.referral.DESKS[kind])
+            with self.assertRaises(HTTPError):self.post('refer',c,True)
+            self.post('ack',c,True)
+            with self.assertRaises(HTTPError):self.post('publish',c,True)
+            self.assertEqual(self.post('public')['alerts'],[])
+        self.assertIsNone(app.referral.handler(dict(kind='Child safety',area='Digha',phone='x'),None)['desk'])
+
+    def test_question_and_reopen(self):
+        case=dict(kind='Meals',area='Digha',qty=None,consent=True)
+        for bad in [dict(consent=1),dict(band='exact address'),dict(area='some home')]:
+            with self.assertRaises(HTTPError):self.post('new',case|bad)
+        c={'id':self.post('new',case)['id']}
+        with self.assertRaises(HTTPError):self.post('ask',c)
+        self.post('ask',c,True)
+        with self.assertRaises(HTTPError):self.post('answer',c|dict(band='phone'))
+        self.post('answer',c|dict(band='11+'))
+        self.assertEqual(self.post('desk',{},True)[0]['band'],'11+')
+        self.post('refer',c,True)
+        self.post('ack',c,True)
+        self.post('close',c,True)
+        self.post('feedback',c|dict(outcome='Still needed'))
+        self.assertEqual(self.post('track',c)['status'],'Acknowledged')
+        self.assertEqual(self.post('public')['partners'][4]['stock'],40)
+        self.assertNotIn('band',json.dumps(self.post('public')['alerts']))
+
+    def test_hold_during_referral(self):
+        c={'id':self.post('new',dict(kind='Warm clothing',area='Danapur'))['id']}
+        def delayed(fn,policy,event):
+            self.assertEqual(set(event),{'kind','area'})
+            self.post('hold',c,True)
+            return policy(event,None)
+        with patch('app.invoke',side_effect=delayed):
+            with self.assertRaises(HTTPError):self.post('refer',c,True)
+        self.assertEqual(self.post('track',c)['status'],'Checking')
+
     def test_private(self):
         c=self.new()
         with self.assertRaises(HTTPError):self.post('desk')

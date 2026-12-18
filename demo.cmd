@@ -8,5 +8,7 @@ if errorlevel 1 (
  exit /b 1
 )
 set "SAHAARA_SAM=wsl"
-python -B app.py --fresh --port 8766 --window
+set "PORT=8766"
+if /i "%~1"=="preview" set "PORT=8768"
+python -B app.py --fresh --port %PORT% --window
 if errorlevel 1 pause

@@ -1,7 +1,7 @@
 """Compare nearest-only and capacity-aware choices on deterministic synthetic data."""
 from itertools import product
 from collections import Counter
-from service.router import handler, distance, AREAS
+from service.router import handler, distance, HUB_AREAS as AREAS
 
 def evaluate():
     outcomes=Counter()

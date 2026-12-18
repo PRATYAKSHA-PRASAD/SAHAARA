@@ -122,3 +122,9 @@ footer{padding:22px 0 30px;flex-wrap:wrap;font-size:13px;color:#526662}
 .picker canvas{display:block;width:100%;height:clamp(208px,31vw,340px);border-radius:10px;cursor:crosshair}
 .credit{font-size:12px;margin:6px 0 12px}.credit a{color:#165350}
 #preview .shield{filter:blur(28px);pointer-events:none;visibility:hidden;height:1px}
+
+.estimate,.lookupArea{margin:14px 0}.estimate{background:#eff5ef;padding:14px;border-radius:14px}
+.estimate input[type=checkbox]{width:20px;min-height:20px;height:20px;display:inline;vertical-align:middle;accent-color:#105950}
+#hits,#outcome{display:flex;gap:6px;flex-wrap:wrap}#hits button{padding:7px 10px;min-height:40px}
+#intake .fields:has(#units[hidden]){grid-template-columns:1fr 1fr}
+@media(max-width:540px){#intake .fields:has(#units[hidden]){grid-template-columns:1fr}}

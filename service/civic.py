@@ -9,6 +9,10 @@ DESKS = {
     'Blocked road': 'Road access desk',
     'Closed facility': 'Service directory desk',
     'Street waste': 'Sanitation desk',
+    'Overflowing drain': 'Sanitation desk',
+    'Waterlogging': 'Drainage desk',
+    'Broken streetlight': 'Street lighting desk',
+    'Unsafe footpath': 'Road maintenance desk',
     'Road damage': 'Road maintenance desk'
 }
 
