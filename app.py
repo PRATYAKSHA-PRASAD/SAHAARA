@@ -21,14 +21,42 @@ def init():
         """)
         db.executemany("INSERT OR IGNORE INTO partners VALUES(?,?,?,?,?)",[(i,*r) for i,r in enumerate(SEED,1)])
 
+
+AREA_NAMES = dict(zip(AREAS, ['पटना जंक्शन','गांधी मैदान','कंकड़बाग','दानापुर']))
+SERVICES = {
+    'Blankets': 'blanket blankets kambal कंबल कम्बल',
+    'Meals': 'meal meals khana खाना भोजन',
+    'Shelter beds': 'bed beds shelter आश्रय बिस्तर',
+}
+NUMBERS = {w:i for i,group in enumerate(
+    ['','one एक ek','two दो do','three तीन teen','four चार chaar','five पांच पाँच paanch'])
+    for w in group.split()}
+
 def draft(message):
-    text=message.casefold()
-    choices=[k for k,words in zip(KINDS,[['blanket','kambal','कंबल'],['bed','shelter','आश्रय'],['meal','khana','खाना']]) if any(w in text for w in words)]
-    area=next((a for a in AREAS if a.lower() in text),None)
-    nums=re.findall(r'\b\d+\b',text)
-    if len(choices)!=1 or not area or len(nums)!=1:
-        raise ValueError('Please choose one service, area and quantity manually.')
-    return dict(kind=choices[0],area=area,qty=int(nums[0]))
+    text=' '.join(message.casefold().strip(' .!?।').split())
+    def manual():
+        raise ValueError('Choose one area, service and quantity manually. Check all fields.')
+    if re.search(r'[-−/.,+–]',text):
+        manual()
+    areas=[]
+    for area,hindi in AREA_NAMES.items():
+        for name in (area.lower(),hindi):
+            text,count=re.subn(r'(?<!\S)'+name+r'(?!\S)',' ',text)
+            areas.extend([area]*count)
+    tokens=text.split()
+    kinds=[k for k,words in SERVICES.items() if set(words.split()).intersection(tokens)]
+    allowed=set('par mein में पर needs need chahiye चाहिए please for at in'.split())
+    numbers=[]
+    for token in tokens:
+        if token.isdecimal():
+            numbers.append(int(token))
+        elif token in NUMBERS:
+            numbers.append(NUMBERS[token])
+        elif token not in allowed and not any(token in words.split() for words in SERVICES.values()):
+            manual()
+    if len(areas)!=1 or len(kinds)!=1 or len(numbers)!=1 or not 1<=numbers[0]<=100:
+        manual()
+    return dict(area=areas[0],kind=kinds[0],qty=numbers[0])
 
 def match(event):
     if not SAM:
