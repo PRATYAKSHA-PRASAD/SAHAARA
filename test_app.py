@@ -222,3 +222,12 @@ class Flow(unittest.TestCase):
                 with urlopen(req) as res:
                     self.assertEqual(res.headers['X-Frame-Options'],'DENY')
                     self.assertEqual(res.status,200)
+
+    def test_natural_drafts(self):
+        for phrase,qty in [('Patna Junction, 3 blankets',3),
+                           ('Patna Junction ke liye char kambal chaiye',4),
+                           ('पटना जंक्शन पर पांच कंबल चाहिए',5)]:
+            self.assertEqual(app.draft(phrase),dict(area='Patna Junction',kind='Blankets',qty=qty))
+        for phrase in ['Danapur, 2,5 meals','Danapur 2, 3 meals','Danapur: no 2 meals',
+                       'दानापुर में तीन या चार कंबल','Danapur, -3 meals']:
+            with self.assertRaises(ValueError):app.draft(phrase)

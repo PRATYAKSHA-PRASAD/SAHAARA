@@ -8,7 +8,7 @@ I’m Pratyaksha, a second-year AI & DS student at IIT Patna building this solo.
 
 The Match function uses the AWS SAM template to run a Python Lambda handler locally in Docker. It filters hubs by service and available stock before comparing approximate area distances. The app checks the result and commits the reservation once in SQLite. No cloud deployment, real dispatch, confirmed partnerships or impact claims.
 
-I used ChatGPT for planning and starter-code assistance and Codex for implementation, local setup, tests and documentation. The supplied project includes inline SVG, HTML, CSS, JavaScript and standard-library Python. Testing uses Playwright and Chrome. Local AWS tooling uses SAM CLI and Docker Engine.
+I used ChatGPT for planning and starter-code assistance, Codex for implementation, local setup, tests and documentation, and Google Antigravity for a read-only engineering review. The supplied project includes inline SVG, HTML, CSS, JavaScript and standard-library Python. Testing uses Playwright and Chrome. Local AWS tooling uses SAM CLI and Docker Engine.
 
 ## Recording plan · 160 seconds
 
@@ -17,11 +17,11 @@ Record only after a successful live local invocation and browser reservation. Us
 | Time | Screen and narration |
 | --- | --- |
 | 0:00–0:15 | Show Report and direct guidance. “Imagine someone needs three blankets on a winter evening. A bystander needs a next step without broadcasting a person’s identity. Sahaara is a local simulation.” |
-| 0:15–0:35 | Read the Hinglish sample, point to area, blankets and three. “These rules suggest fields. I check each one and confirm privately. The original message is discarded.” Cut past the private code. |
+| 0:15–0:35 | Read the Hinglish sample, point to area, blankets and three. “These rules suggest fields. I check each one and confirm privately. The original message is discarded.” Save the private code off camera. |
 | 0:35–0:50 | Find help. “Sunrise has one. River has twelve. A nearer desk cannot cover three. What should happen?” Point to the absence of welfare pins. |
 | 0:50–1:15 | Show template Match, router.handler and event.json. Run the README’s WSL invocation. Show the SAM CLI version, Docker runtime log and returned partner 2. “This runs locally using AWS SAM CLI. The handler receives coarse fields and inventory.” |
 | 1:15–1:40 | In the pre-authenticated desk click Match & reserve. Show the verification message, River Hub and nine remaining. “The browser just invoked that function through the server. SQLite protects against a second reservation.” |
-| 1:40–1:55 | Resolve, then show cropped Track. “The coordinator can close the loop. A shortage stays in Review.” |
+| 1:40–1:55 | Resolve, re-enter the saved code off camera and show cropped Track. “The coordinator can close the loop. A shortage stays in Review.” |
 | 1:55–2:15 | Submit dense fog, show empty board, publish from desk, show map. “Only reviewed hazards are public. They drop off on refresh after two hours from reporting.” |
 | 2:15–2:30 | Offer two blankets to Sunrise, accept and show three. “Only acceptance changes inventory. Meals are also simulation only.” |
 | 2:30–2:40 | End on project title and credits. “All data is fictional. Before real use we’d need validated partners, proper access controls and field evaluation.” |

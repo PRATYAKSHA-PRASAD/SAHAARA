@@ -31,23 +31,25 @@ SERVICES = {
     'Shelter beds': 'bed beds shelter आश्रय बिस्तर',
 }
 NUMBERS = {w:i for i,group in enumerate(
-    ['','one एक ek','two दो do','three तीन teen','four चार chaar','five पांच पाँच paanch'])
+    ['','one एक ek','two दो do','three तीन teen','four चार chaar char','five पांच पाँच paanch panch'])
     for w in group.split()}
 
 def draft(message):
     text=' '.join(message.casefold().strip(' .!?।').split())
     def manual():
         raise ValueError('Choose one area, service and quantity manually. Check all fields.')
+    # Preserve signed numbers, ranges and decimals as reasons to defer.
+    text=re.sub(r'(?<=[^\d\s])[,ः:](?=\s)', ' ', text)
     if re.search(r'[-−/.,+–]',text):
         manual()
     areas=[]
     for area,hindi in AREA_NAMES.items():
         for name in (area.lower(),hindi):
-            text,count=re.subn(r'(?<!\S)'+name+r'(?!\S)',' ',text)
+            text,count=re.subn(r'(?<!\S)'+re.escape(name)+r'(?!\S)',' ',text)
             areas.extend([area]*count)
     tokens=text.split()
     kinds=[k for k,words in SERVICES.items() if set(words.split()).intersection(tokens)]
-    allowed=set('par mein में पर needs need chahiye चाहिए please for at in'.split())
+    allowed=set('par mein me ko ke liye hai chaiye में पर है को के लिए near needs need chahiye चाहिए please for at in'.split())
     numbers=[]
     for token in tokens:
         if token.isdecimal():
@@ -222,7 +224,29 @@ class Web(BaseHTTPRequestHandler):
         except Exception:
             self.reply(500,b'{"error":"Check your local setup and SAM configuration."}')
 
+def serve():
+    try:
+        server=ThreadingHTTPServer(('127.0.0.1',8765),Web)
+    except OSError as err:
+        raise SystemExit('Cannot bind to 127.0.0.1:8765. Check for another running demo.') from err
+    with server:
+        init()
+        print('Simulation inventory:',[(p['name'],p['stock']) for p in action('public',{})['partners']])
+        print('Open http://127.0.0.1:8765   |   Desk key:',KEY,flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
 if __name__=='__main__':
-    init()
-    print('Open http://127.0.0.1:8765   |   Desk key:',KEY,flush=True)
-    ThreadingHTTPServer(('127.0.0.1',8765),Web).serve_forever()
+    import argparse
+    import tempfile
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--fresh',action='store_true',help='Use a temporary rehearsal database')
+    if parser.parse_args().fresh:
+        with tempfile.TemporaryDirectory() as folder:
+            DB=Path(folder)/'rehearsal.sqlite'
+            print('Temporary rehearsal. Changes expire on exit. Existing local.sqlite stays untouched.')
+            serve()
+    else:
+        serve()

@@ -9,7 +9,7 @@ def exercise(browser, width, height):
     page = browser.new_page(viewport=dict(width=width,height=height),
                             is_mobile=width<500, has_touch=width<500)
     page.set_default_timeout(6000)
-    page.goto('http://127.0.0.1:8765/')
+    page.goto('http://localhost:8765/' if width<500 else 'http://127.0.0.1:8765/')
     def click(name):
         page.get_by_role('button',name=name,exact=True).click()
         if name=='Response desk':
@@ -26,11 +26,12 @@ def exercise(browser, width, height):
     click('Read sample message')
     expect(page.locator('#qty')).to_have_value('3')
     fits()
-    click('Confirm private request →')
+    page.get_by_role('button',name='Confirm private request →').evaluate('(b)=>{b.click();b.click()}')
     ticket=page.input_value('#code')
     expect(page.locator('#progress')).to_contain_text('Review')
     click('Response desk')
     expect(page.locator('#cases')).to_contain_text('Blankets')
+    expect(page.locator('#cases section')).to_have_count(1)
     assert 'publish' not in page.inner_text('#cases')
     click('Match & reserve')
     try:
