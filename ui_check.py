@@ -1,0 +1,76 @@
+"""Run with Python Playwright and installed Chrome. Stop the demo first."""
+import tempfile
+import threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+import app
+
+def exercise(browser, width, height):
+    page = browser.new_page(viewport=dict(width=width,height=height),
+                            is_mobile=width<500, has_touch=width<500)
+    page.set_default_timeout(6000)
+    page.goto('http://127.0.0.1:8765/')
+    def click(name):
+        page.get_by_role('button',name=name,exact=True).click()
+    def fits():
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    expect(page.get_by_text('112',exact=True)).to_be_visible()
+    click('Read sample message')
+    expect(page.locator('#qty')).to_have_value('3')
+    fits()
+    click('Confirm private request →')
+    expect(page.locator('#progress')).to_contain_text('Review')
+    click('Response desk')
+    page.fill('#key',app.KEY)
+    click('Load cases')
+    expect(page.locator('#cases')).to_contain_text('Blankets')
+    assert 'publish' not in page.inner_text('#cases')
+    click('Match & reserve')
+    try:
+        expect(page.locator('#cases')).to_contain_text('River Hub',timeout=115000 if app.SAM else 6000)
+    except AssertionError:
+        print(page.inner_text('#msg'))
+        raise
+    fits()
+    click('Mark resolved')
+    expect(page.locator('#cases')).to_have_text('No open cases.')
+    click('Track')
+    expect(page.locator('#progress')).to_contain_text('Resolved')
+    click('Find help')
+    expect(page.locator('#panel')).to_contain_text('9 available')
+    print(width, 'SAM' if app.SAM else 'Python', 'River Hub 12 -> 9, Resolved',flush=True)
+    if page.get_by_text('Donate',exact=True).count():
+        click('Donate')
+        page.fill('#amount','2')
+        click('Offer for review')
+        expect(page.locator('#progress')).to_contain_text('Review')
+        click('Response desk')
+        click('Accept offer')
+        expect(page.locator('#cases')).to_have_text('No open cases.')
+        click('Find help')
+        expect(page.locator('#panel')).to_contain_text('3 available')
+        click('Report')
+        click('Send for review')
+        expect(page.locator('#alerts')).to_contain_text('No active')
+        click('Response desk')
+        click('Verify & publish')
+        expect(page.locator('#alerts')).to_contain_text('Dense fog')
+        click('Find help')
+        expect(page.locator('#map')).to_contain_text('Dense fog')
+        fits()
+        print(width, 'offer, moderation and map passed')
+    page.close()
+
+if __name__ == '__main__':
+    with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
+        browser=pw.chromium.launch(channel='chrome',headless=True)
+        with app.ThreadingHTTPServer(('127.0.0.1',8765),app.Web) as server:
+            threading.Thread(target=server.serve_forever,daemon=True).start()
+            try:
+                for width,height in [(1366,768),(390,844)]:
+                    app.DB=Path(tmp)/str(width)
+                    app.init()
+                    exercise(browser,width,height)
+            finally:
+                server.shutdown()
+                browser.close()
