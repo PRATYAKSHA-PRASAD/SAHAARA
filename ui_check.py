@@ -12,6 +12,14 @@ def exercise(browser, width, height):
     page.goto('http://127.0.0.1:8765/')
     def click(name):
         page.get_by_role('button',name=name,exact=True).click()
+        if name=='Response desk':
+            expect(page.locator('#key')).to_have_value('')
+            page.fill('#key',app.KEY)
+            click('Load cases')
+        if name=='Track':
+            expect(page.locator('#code')).to_have_value('')
+            page.fill('#code',ticket)
+            click('Check status')
     def fits():
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     expect(page.get_by_text('112',exact=True)).to_be_visible()
@@ -19,10 +27,9 @@ def exercise(browser, width, height):
     expect(page.locator('#qty')).to_have_value('3')
     fits()
     click('Confirm private request →')
+    ticket=page.input_value('#code')
     expect(page.locator('#progress')).to_contain_text('Review')
     click('Response desk')
-    page.fill('#key',app.KEY)
-    click('Load cases')
     expect(page.locator('#cases')).to_contain_text('Blankets')
     assert 'publish' not in page.inner_text('#cases')
     click('Match & reserve')
@@ -55,6 +62,11 @@ def exercise(browser, width, height):
     click('Read sample message')
     expect(page.locator('#qty')).to_have_value('')
     expect(page.locator('#msg')).to_contain_text('manually')
+    for field in ['#kind','#area']:
+        expect(page.locator(field)).to_have_value('')
+    page.fill('#qty','2')
+    click('Confirm private request →')
+    expect(page.locator('#hint')).to_contain_text('manually')
     click('Send for review')
     expect(page.locator('#alerts')).to_contain_text('No active')
     click('Response desk')
@@ -68,6 +80,7 @@ def exercise(browser, width, height):
     click('Report')
     page.fill('#qty','13')
     click('Confirm private request →')
+    ticket=page.input_value('#code')
     expect(page.locator('#progress')).to_contain_text('Review')
     click('Response desk')
     click('Match & reserve')
@@ -78,6 +91,11 @@ def exercise(browser, width, height):
     expect(page.locator('#map')).to_have_text(before,use_inner_text=True)
     expect(page.locator('#panel')).to_contain_text('9 available')
     print(width,'shortage in Review, unchanged map and stock')
+    click('Response desk')
+    expect(page.locator('#cases')).to_contain_text('Review')
+    click('Clear & lock')
+    page.get_by_role('button',name='Track',exact=True).click()
+    expect(page.locator('#code')).to_have_value('')
     page.close()
 
 if __name__ == '__main__':
