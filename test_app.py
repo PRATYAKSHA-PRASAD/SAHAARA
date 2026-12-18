@@ -25,7 +25,12 @@ class Flow(unittest.TestCase):
     def post(self,op,d=None,auth=False):
         req=Request('http://127.0.0.1:%d/%s'%(self.host.server_port,op),json.dumps(d or {}).encode(),
                     {'Content-Type':'application/json','X-Desk':app.KEY if auth else ''})
-        return json.load(urlopen(req))
+        try:
+            with urlopen(req,timeout=120) as response:
+                return json.load(response)
+        except HTTPError as error:
+            error.close()
+            raise
     def new(self,kind='Blankets',qty=3):
         return {'id':self.post('new',dict(kind=kind,area='Patna Junction',qty=qty))['id']}
     def test_private(self):

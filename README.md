@@ -41,6 +41,10 @@ python app.py
 
 Expect partner 2. Repeat steps 1–2 on fresh data. The footer describes configuration only. Check the successful reservation message and terminal Match result. For native SAM with a working native Docker connection use `$env:SAHAARA_SAM='1'` instead. If a timeout, Docker error or mismatch occurs, the server rolls back. Check the sample invocation, reload the desk and retry. To return to Python stop the app and use the first walkthrough command before restarting.
 
+### Repeatable SAM rehearsal
+
+With Docker running and the same SAHAARA_SAM setting, run `python sam_check.py`. It uses a temporary database and port. It exercises HTTP acceptance, tracking and a shortage through SAM without changing your demo inventory. HTTP 400 is expected only for the shortage in this rehearsal. Wait for the final OK.
+
 ### Browser checks
 
 Stop any server on 8765. Install Python Playwright in a test environment with Google Chrome. For a fresh checkout use `python -m pip install playwright==1.66.0`. Run `python ui_check.py` with the desired engine set above. The test uses fresh temporary SQLite files at 1366×768 and 390×844 with touch emulation. It never needs your desk key. The phone test is emulation only.
