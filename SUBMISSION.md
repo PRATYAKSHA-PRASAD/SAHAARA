@@ -6,7 +6,7 @@ On a cold evening in Patna, a bystander sees someone who may need help. How can 
 
 Sahaara is a local Windows web app. A bystander can review a Hindi, English or Hinglish draft, choose a broad service area and track a private request. A coordinator can pause questionable reports, route eligible cases and simulate acknowledgement and follow-up. Separately, a people-free street scene can suggest a public hazard. A person checks the suggestion and a coordinator reviews publication. Direct emergency guidance is accessible before sign-in.
 
-AWS SAM CLI runs two Python Lambda handlers locally in Docker. Match filters for enough stock before comparing distance. Route maps a reviewed civic category to a simulated department. Both decisions can be tested independently with small, repeatable events. The local server checks the decision before committing to SQLite. There is no cloud deployment, dispatch, verified NGO integration or measured community impact.
+AWS SAM CLI runs three Python Lambda handlers locally in Docker. Match filters for enough stock before comparing distance. Route maps a reviewed civic category to a simulated department. Refer sends an observation without a quantity to a simulated specialist desk. These decisions can be tested independently with small, repeatable events. The local server checks the decision before committing to SQLite. There is no cloud deployment, dispatch, verified NGO integration or measured community impact.
 
 ## Recording plan · 160 seconds
 
@@ -17,11 +17,11 @@ Start demo.cmd with fresh inventory. Keep keys, tracking codes, usernames and pa
 | 0:00–0:15 | Show the app and emergency strip. “On a winter evening in Patna, I see someone who may need help. How do I ask for it without posting their photo? This is Sahaara, a local simulation.” |
 | 0:15–0:35 | Switch language, read the Hinglish sample. “The message suggests Patna Junction, three blankets. I check all three fields. Voice can help too, but the model once heard Putna, so the person gets to correct it.” Confirm privately. |
 | 0:35–0:50 | Find help. “Sunrise has one blanket. River Hub has twelve. Which should get this request? Notice there is no pin for the person.” |
-| 0:50–1:12 | Show template.yaml, event.json, then the README Match invocation with Docker logs and partner 2. “AWS SAM CLI lets me run and test two Lambda functions locally. Match checks capacity first, then distance. It gets structured fields and inventory.” |
+| 0:50–1:12 | Show template.yaml, event.json, then the README Match invocation with Docker logs and partner 2. “AWS SAM CLI lets me run and test three Lambda functions locally. Match checks capacity first, then distance. It gets structured fields and inventory.” |
 | 1:12–1:36 | In the unlocked Response desk, hold, return to review, match and reserve. “A repeated report might be a second person, so I can pause it for a check. Here is the verified SAM decision. River Hub has nine left. SQLite prevents double reservation.” |
 | 1:36–1:52 | Select River Hub, acknowledge and resolve. Show cropped Track. “I can simulate the assigned desk’s response and follow up. If no desk has enough, the case stays open.” |
-| 1:52–2:20 | Photo / video → generated street scene → suggest → tap Danapur → send for review → verify and publish. “A separate public channel uses local CLIP to suggest street waste. The image stays on the laptop. After review, our second SAM function routes the issue to a fictional sanitation desk. Only the issue and area appear publicly.” |
-| 2:20–2:32 | Show Donate and pickup area. “A blanket donor can suggest an area privately. The coordinator accepts the fictional offer before stock changes.” |
+| 1:52–2:20 | Photo / video → generated street scene → suggest → tap Danapur → send for review → verify and publish. “A separate public channel uses local CLIP to suggest street waste. The image stays on the laptop. After review, the Route function routes the issue to a fictional sanitation desk. Only the issue and area appear publicly.” |
+| 2:20–2:32 | Show a pre-recorded Group in need referral and Track question. “If I see people needing warm clothing, I can leave the count unknown. Refer selects an outreach desk. I can answer a private question without giving my number.” |
 | 2:32–2:40 | Show credits. “Real use would need verified partners, stronger access controls and field testing. No real alerts were sent.” |
 
 ## Credits

@@ -1,5 +1,13 @@
 # Sahaara · December 18, 2026 IST
 
+## Dec 19 · bystander assessment and private follow-up
+
+- Pratyaksha reported missing words in a real microphone trial. Improved audio levels, padding, decoding and place-name hints. Synthetic English samples now returned “Patna Junction” with three blankets and “Boring Road” with warm clothing and no count. Two smoke tests cannot establish multilingual accuracy. Next test real microphone input with fictional Hindi, English and mixed speech, especially omissions, silence and place-name bias.
+- An oversized audio rejection intermittently reset the Windows socket. Bounded draining before rejection passed 20 repetitions of test_media_limits followed by all 38 tests. A second synthetic group voice example extracted Warm clothing and Boring Road without a quantity. Three separate local SAM policies now cover inventory, civic hazards and private referrals. On a mobile viewport, Refer selected Winter outreach with unknown quantity, no stock change or public alert. Opt-in question, band reply, acknowledgement, reopening and confirmation passed. Desktop and touch-emulated Match and Route passed. Simulated GPS and donation coverage passed in Python mode after changing the test click to the Danapur label. A tap near the original test point had selected a newly indexed nearby locality.
+- Search and map selection cover part of Patna, with 34 named reference areas and 60 coarse zones. 238 indexed road labels, potentially ambiguous or duplicated. No live geocoding, exact pins or contact details are submitted. The reporter must return to Track to see structured questions. No real organisations, calls or notifications.
+- Use demo.cmd preview to keep an older 8766 session running. Confirm the new flow before recording. Keep submission gated on permission and eligibility checks below.
+
+
 ## December 19 · current Windows rehearsal
 
 - Start Sahaara.cmd for persistent Python mode or demo.cmd for temporary WSL SAM mode. Tested the app-window argument in isolated headless Chrome. Keep terminal secrets off camera. This is a local browser app. No cloud deployment, outreach, publication or submission.
