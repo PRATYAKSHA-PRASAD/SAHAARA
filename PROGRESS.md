@@ -1,5 +1,18 @@
 # Sahaara · December 18, 2026 IST
 
+## December 19 · current Windows rehearsal
+
+- Start Sahaara.cmd for persistent Python mode or demo.cmd for temporary WSL SAM mode. Tested the app-window argument in isolated headless Chrome. Keep terminal secrets off camera. This is a local browser app. No cloud deployment, outreach, publication or submission.
+- 34 unittest cases passed, including concurrent acceptance, shortages, protected publication, private pickup and holds. Python and WSL SAM UI checks passed at desktop 1366×768 and touch-emulated 390×844. SAM Match returned River Hub 2.05 km, 12 → 9. A shortage stayed in Review. Route returned Travel advisory desk for fog. Hold, resume, acknowledgement, resolution, donation and language checks passed. No physical phone test.
+- map_check.py passed through SAM with a generated scene. Street waste in Danapur stayed private until moderation, then Route returned Sanitation desk. Simulated geolocation selected a pickup area, rejected a distant fix and sent only area, partner and quantity. No real GPS or pickup test. An initial narrow layout was corrected. The offline picker uses OpenFreeMap data and the public service diagram stays schematic.
+- Offline models verified after retrying an interrupted download. Synthetic speech misheard Patna as Putna. Correcting the transcript restored all three fields. CLIP suggested Street waste on one generated image and a clip repeating it. No automatic case. These are smoke tests. Microphone capture, real-world accuracy and Hindi/Hinglish speech remain unverified. Browser confirmation cannot prove a file is safe. Keep people out of images. Optional city weather responded in a local test and has a simulated fallback.
+- Draft fixtures now 10/10 clear and 16/16 deferred. Synthetic routing comparison 724 feasible vs 460 nearest-only across 1,500 scenarios, 776 unfillable. No impact claims.
+- Next rehearse SUBMISSION.md, verify eligibility and AWS Builder Center, review credits and Git history. Check-in confirmed by Pratyaksha. Target 9 PM IST Dec 20. Publish only after permission. Preserve the actual submitted SHA before Dec 24 résumé improvements.
+- Backlog includes independent multilingual and matching evaluation, weather freshness, fraud review and appeals, accessible mobile testing, verified NGO onboarding, volunteer permissions, consent, secure retention and food safety. No identity inference, medical triage, automated press notices or real dispatch.
+
+## Earlier work log
+
+
 ## Verified locally
 
 - Read supplied ZIP, README and code. No Git history in archive or matching separate checkout found. Started local Git history with neutral local author Sahaara local. Original ZIP untouched. Task brief ignored. No remote or submission.

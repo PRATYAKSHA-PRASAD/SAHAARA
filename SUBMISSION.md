@@ -2,29 +2,33 @@
 
 ## Short write-up
 
-A bystander near Patna Junction sees a need for three blankets. A public post could identify someone in distress, and the closest desk may have only one blanket. Sahaara separates that private request from public winter hazards. Direct emergency guidance remains visible without signing in.
+On a cold evening in Patna, a bystander sees someone who may need help. How can they ask for a blanket or a welfare check without turning that person into a public post? I’m Pratyaksha, a second-year AI & DS student at IIT Patna. I chose this problem and tested the simulated coordinator workflow as a solo builder.
 
-I’m Pratyaksha, a second-year AI & DS student at IIT Patna building this solo. The local prototype drafts fields from short Hindi, English and Hinglish phrases. The reporter checks the fields before saving and gets a private tracking code. A coordinator reviews requests, reserves supplies and records follow-up. Only reviewed hazards reach the schematic area map. Blanket and surplus meal offers change fictional inventory after review.
+Sahaara is a local Windows web app. A bystander can review a Hindi, English or Hinglish draft, choose a broad service area and track a private request. A coordinator can pause questionable reports, route eligible cases and simulate acknowledgement and follow-up. Separately, a people-free street scene can suggest a public hazard. A person checks the suggestion and a coordinator reviews publication. Direct emergency guidance is accessible before sign-in.
 
-The Match function uses the AWS SAM template to run a Python Lambda handler locally in Docker. It filters hubs by service and available stock before comparing approximate area distances. The app checks the result and commits the reservation once in SQLite. No cloud deployment, real dispatch, confirmed partnerships or impact claims.
-
-I used ChatGPT for planning and starter-code assistance, Codex for implementation, local setup, tests and documentation, and Google Antigravity for a read-only engineering review. The supplied project includes inline SVG, HTML, CSS, JavaScript and standard-library Python. Testing uses Playwright and Chrome. Local AWS tooling uses SAM CLI and Docker Engine.
+AWS SAM CLI runs two Python Lambda handlers locally in Docker. Match filters for enough stock before comparing distance. Route maps a reviewed civic category to a simulated department. Both decisions can be tested independently with small, repeatable events. The local server checks the decision before committing to SQLite. There is no cloud deployment, dispatch, verified NGO integration or measured community impact.
 
 ## Recording plan · 160 seconds
 
-Record only after a successful live local invocation and browser reservation. Use a clean simulation. Crop usernames, paths, credentials, tracking codes and desk key. Record the real result, trimming idle wait time with a visible cut if necessary.
+Start demo.cmd with fresh inventory. Keep keys, tracking codes, usernames and paths off camera. Never film a person in distress or call a helpline. Use visible cuts for waits. Keep the map credits visible.
 
 | Time | Screen and narration |
 | --- | --- |
-| 0:00–0:15 | Show Report and direct guidance. “Imagine someone needs three blankets on a winter evening. A bystander needs a next step without broadcasting a person’s identity. Sahaara is a local simulation.” |
-| 0:15–0:35 | Read the Hinglish sample, point to area, blankets and three. “These rules suggest fields. I check each one and confirm privately. The original message is discarded.” Save the private code off camera. |
-| 0:35–0:50 | Find help. “Sunrise has one. River has twelve. A nearer desk cannot cover three. What should happen?” Point to the absence of welfare pins. |
-| 0:50–1:15 | Show template Match, router.handler and event.json. Run the README’s WSL invocation. Show the SAM CLI version, Docker runtime log and returned partner 2. “This runs locally using AWS SAM CLI. The handler receives coarse fields and inventory.” |
-| 1:15–1:40 | In the pre-authenticated desk click Match & reserve. Show the verification message, River Hub and nine remaining. “The browser just invoked that function through the server. SQLite protects against a second reservation.” |
-| 1:40–1:55 | Resolve, re-enter the saved code off camera and show cropped Track. “The coordinator can close the loop. A shortage stays in Review.” |
-| 1:55–2:15 | Submit dense fog, show empty board, publish from desk, show map. “Only reviewed hazards are public. They drop off on refresh after two hours from reporting.” |
-| 2:15–2:30 | Offer two blankets to Sunrise, accept and show three. “Only acceptance changes inventory. Meals are also simulation only.” |
-| 2:30–2:40 | End on project title and credits. “All data is fictional. Before real use we’d need validated partners, proper access controls and field evaluation.” |
+| 0:00–0:15 | Show the app and emergency strip. “On a winter evening in Patna, I see someone who may need help. How do I ask for it without posting their photo? This is Sahaara, a local simulation.” |
+| 0:15–0:35 | Switch language, read the Hinglish sample. “The message suggests Patna Junction, three blankets. I check all three fields. Voice can help too, but the model once heard Putna, so the person gets to correct it.” Confirm privately. |
+| 0:35–0:50 | Find help. “Sunrise has one blanket. River Hub has twelve. Which should get this request? Notice there is no pin for the person.” |
+| 0:50–1:12 | Show template.yaml, event.json, then the README Match invocation with Docker logs and partner 2. “AWS SAM CLI lets me run and test two Lambda functions locally. Match checks capacity first, then distance. It gets structured fields and inventory.” |
+| 1:12–1:36 | In the unlocked Response desk, hold, return to review, match and reserve. “A repeated report might be a second person, so I can pause it for a check. Here is the verified SAM decision. River Hub has nine left. SQLite prevents double reservation.” |
+| 1:36–1:52 | Select River Hub, acknowledge and resolve. Show cropped Track. “I can simulate the assigned desk’s response and follow up. If no desk has enough, the case stays open.” |
+| 1:52–2:20 | Photo / video → generated street scene → suggest → tap Danapur → send for review → verify and publish. “A separate public channel uses local CLIP to suggest street waste. The image stays on the laptop. After review, our second SAM function routes the issue to a fictional sanitation desk. Only the issue and area appear publicly.” |
+| 2:20–2:32 | Show Donate and pickup area. “A blanket donor can suggest an area privately. The coordinator accepts the fictional offer before stock changes.” |
+| 2:32–2:40 | Show credits. “Real use would need verified partners, stronger access controls and field testing. No real alerts were sent.” |
+
+## Credits
+
+I used ChatGPT for planning and starter-code assistance, Codex for implementation, UI, tooling, testing and documentation, and Google Antigravity for a read-only review. The generated street example uses OpenAI image generation. The interface uses HTML, CSS, JavaScript and custom SVG. Python and SQLite run locally. AWS SAM CLI and Docker run the handlers. Playwright and Chrome exercise the UI.
+
+Speech uses [faster-whisper base](https://huggingface.co/Systran/faster-whisper-base) with CTranslate2. Visual suggestions use [quantized CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) with ONNX Runtime. These are pretrained models. Model weights are separate. Optional city conditions come from [Open-Meteo](https://open-meteo.com/). Offline map data from [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Release checklist
 
