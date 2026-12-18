@@ -45,13 +45,16 @@ def exercise(browser, width, height, port):
     assert 'publish' not in page.inner_text('#cases')
     click('Match & reserve')
     try:
-        expect(page.locator('#cases')).to_contain_text('River Hub',timeout=115000 if app.SAM else 6000)
+        expect(page.locator('#cases .proof')).to_contain_text('River Hub',timeout=115000 if app.SAM else 6000)
     except AssertionError:
         print(page.inner_text('#msg'))
         raise
     fits()
     if app.SAM:
         expect(page.locator('#msg')).to_have_text('Reserved via SAM local verified')
+    page.select_option('#inbox','River Hub')
+    click('Simulate desk acknowledgement')
+    expect(page.locator('#cases')).to_contain_text('Acknowledged')
     click('Mark resolved')
     expect(page.locator('#cases')).to_have_text('No open cases.')
     click('Track')
@@ -78,10 +81,15 @@ def exercise(browser, width, height, port):
     page.fill('#qty','2')
     click('Confirm private request →')
     expect(page.locator('#hint')).to_contain_text('manually')
+    click('Public hazard')
+    page.select_option('#area','Gandhi Maidan')
+    page.select_option('#kind','Dense fog')
     click('Send for review')
+    expect(page.locator('#progress')).to_contain_text('Review')
     expect(page.locator('#alerts')).to_contain_text('No active')
     click('Response desk')
     click('Verify & publish')
+    expect(page.locator('#cases')).to_contain_text('Published',timeout=115000 if app.SAM else 6000)
     expect(page.locator('#alerts')).to_contain_text('Dense fog')
     click('Find help')
     expect(page.locator('#map')).to_contain_text('Dense fog')
@@ -89,6 +97,7 @@ def exercise(browser, width, height, port):
     print(width, 'offer, moderation and map passed')
     before=page.inner_text('#map')
     click('Report')
+    click('Private assistance')
     click('Read sample message')
     expect(page.locator('#qty')).to_have_value('3')
     page.fill('#qty','13')
@@ -109,12 +118,23 @@ def exercise(browser, width, height, port):
     click('Clear & lock')
     page.get_by_role('button',name='Track',exact=True).click()
     expect(page.locator('#code')).to_have_value('')
+    click('Report')
+    click('Private assistance')
+    page.fill('#note','accident near Patna Junction')
+    expect(page.locator('#hint')).to_contain_text('112')
+    expect(page.locator('#submit')).to_be_hidden()
+    page.locator('#language').click()
+    expect(page.locator('#private')).to_contain_text('निजी')
+    page.locator('#read').click()
+    expect(page.locator('#qty')).to_have_value('5')
+    fits()
     page.close()
 
 if __name__ == '__main__':
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         browser=pw.chromium.launch(channel='chrome',headless=True)
         with app.ThreadingHTTPServer(('127.0.0.1',0),app.Web) as server:
+            server.daemon_threads=False
             threading.Thread(target=server.serve_forever,daemon=True).start()
             try:
                 for width,height in [(1366,768),(390,844)]:

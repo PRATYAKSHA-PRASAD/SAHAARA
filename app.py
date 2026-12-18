@@ -3,21 +3,25 @@ from contextlib import closing
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from service.router import handler, AREAS, KINDS
+from context_local import weather, capabilities, infer
+from service.civic import handler as route, DESKS
 
 ROOT=Path(__file__).resolve().parent
 DB=ROOT/'local.sqlite'
 KEY=secrets.token_urlsafe(12)
 SAM=os.getenv('SAHAARA_SAM') in ('1','wsl')
 WSL=os.getenv('SAHAARA_SAM')=='wsl'
-HAZARDS=['Dense fog','Blocked road','Closed facility']
+HAZARDS=list(DESKS)
 SEED=[('Sunrise Desk','Patna Junction','Blankets',1),('River Hub','Gandhi Maidan','Blankets',12),
       ('East House','Kankarbagh','Shelter beds',6),('West House','Danapur','Shelter beds',10),
-      ('Community Kitchen','Patna Junction','Meals',40)]
+      ('Community Kitchen','Patna Junction','Meals',40),
+      ('Night Outreach','Gandhi Maidan','Welfare check',4)]
 
 def init():
     with closing(sqlite3.connect(DB)) as db, db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY,name,area,kind,stock INTEGER CHECK(stock>=0));
+        CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY,desk TEXT,engine TEXT,changed REAL);
         CREATE TABLE IF NOT EXISTS offers(id TEXT PRIMARY KEY, partner INTEGER, qty INTEGER, created REAL, status TEXT);
         CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY,area,kind,qty,created,status,partner,km,flag);
         """)
@@ -49,7 +53,7 @@ def draft(message):
             areas.extend([area]*count)
     tokens=text.split()
     kinds=[k for k,words in SERVICES.items() if set(words.split()).intersection(tokens)]
-    allowed=set('par mein me ko ke liye hai chaiye में पर है को के लिए near needs need chahiye चाहिए please for at in'.split())
+    allowed=set('par mein me ko ke liye hai chaiye में पर है को के लिए near send to needs need chahiye चाहिए please for at in'.split())
     numbers=[]
     for token in tokens:
         if token.isdecimal():
@@ -62,11 +66,36 @@ def draft(message):
         manual()
     return dict(area=areas[0],kind=kinds[0],qty=numbers[0])
 
+def suggest(message):
+    text=' '+message.casefold().strip(' .!?।')+' '
+    if re.search(r'ambulance|accident|crash|bleeding|injured|unconscious|emergency|दुर्घटना|हादसा|घायल|बेहोश|एम्बुलेंस|एक्सीडेंट|खून|चोट|behosh|hadsa|ghayal',text):
+        return {'urgent':True}
+    try:
+        return draft(message)
+    except ValueError:
+        pass
+    if re.search(r'(?<!\S)(?:no|not|or|ya|या|nahi|nahin|नहीं|शायद|maybe)(?!\S)',text):
+        return {}
+    vocabulary={
+        'Welfare check':['sleeping','outdoors','cold','thand','ठंड','सो रहा','बेघर','सो रहे','homeless'],
+        'Shelter beds':['shelter','आश्रय','रैन बसेरा','rain basera'],
+        'Street waste':['garbage','waste','rubbish','trash','kachra','kooda','कचरा','कूड़ा'],
+        'Road damage':['pothole','damaged road','road damage','gaddha','गड्ढा','गड्ढे','सड़क टूटी','सड़क टूटी'],
+        'Blocked road':['road blocked','blocked road','road band','सड़क बंद'],
+        'Dense fog':['fog','kohra','कोहरा']}
+    labels=[k for k,words in vocabulary.items() if any(re.search(r'(?<!\w)'+re.escape(w)+r'(?!\w)',text) for w in words)]
+    areas=[a for a,h in AREA_NAMES.items() if a.casefold() in text or h in text]
+    if len(labels)!=1 or len(areas)>1:return {}
+    return dict(kind=labels[0],area=areas[0] if areas else None,qty=None)
+
 def match(event):
+    return invoke('Match',handler,event)
+
+def invoke(function,policy,event):
     if not SAM:
-        return handler(event,None)
+        return policy(event,None)
     # A Windows SAM process cannot see the Linux daemon's Unix socket.
-    cmd=['sam','local','invoke','Match','-e','-']
+    cmd=['sam','local','invoke',function,'-e','-']
     env=dict(os.environ,SAM_CLI_TELEMETRY='0',AWS_EC2_METADATA_DISABLED='true')
     if WSL:
         distro=os.getenv('SAHAARA_WSL_DISTRO','Ubuntu-20.04')
@@ -82,10 +111,29 @@ def match(event):
         result=json.loads(run.stdout)
     except (OSError, subprocess.SubprocessError, ValueError) as err:
         raise ValueError('SAM failed. Check Docker and run the sample invocation. Case stays open.') from err
-    if result!=handler(event,None):
+    if result!=policy(event,None):
         raise ValueError('Unexpected SAM result. Case stays open.')
-    print('SAM local Match verified',result,flush=True)
+    print('SAM local',function,'verified',result,flush=True)
     return result
+
+def receipt(db,ident,desk):
+    engine='SAM local verified' if SAM else 'Local Python'
+    db.execute('INSERT INTO decisions VALUES(?,?,?,?)',(ident,desk,engine,time.time()))
+    return engine
+
+def publish(db,ident):
+    def check():
+        row=db.execute("SELECT area,kind FROM cases WHERE id=? AND status='Review'",(ident,)).fetchone()
+        if not row or row['kind'] not in DESKS:
+            raise ValueError('Only an open public hazard can be published.')
+        return dict(row)
+    event=check()
+    desk=invoke('Route',route,event)['desk']
+    db.execute('BEGIN IMMEDIATE')
+    if check()!=event or not desk:
+        raise ValueError('Issue changed. Reload the desk.')
+    db.execute("UPDATE cases SET status='Published' WHERE id=?",(ident,))
+    return dict(status='Published',desk=desk,engine=receipt(db,ident,desk))
 
 def match_input(db,ident):
     case=db.execute("SELECT area,kind,qty,status FROM cases WHERE id=?",(ident,)).fetchone()
@@ -115,24 +163,31 @@ def reserve(db,ident):
         raise ValueError('Stock changed. Reload the desk.')
     db.execute("UPDATE cases SET partner=?,km=?,status='Reserved' WHERE id=?",
                (result['partner'],result['km'],ident))
-    return dict(status='Reserved',engine='SAM local verified' if SAM else 'Local Python')
+    desk=db.execute('SELECT name FROM partners WHERE id=?',(result['partner'],)).fetchone()[0]
+    return dict(status='Reserved',engine=receipt(db,ident,desk))
 
 def action(op,d,key=''):
-    if op in ('desk','accept','resolve','publish','dismiss','credit','decline') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
+    if op in ('desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
         raise ValueError('Enter the desk key printed in your terminal.')
+    if op=='weather':return weather()
+    if op=='suggest':
+        return suggest(str(d.get('message','')))
     if op=='draft':
         return draft(str(d.get('message','')))
     with closing(sqlite3.connect(DB,timeout=110)) as db, db:
         db.row_factory=sqlite3.Row
+        if op=='publish':
+            return publish(db,d.get('id',''))
         if op=='accept':
             return reserve(db,d.get('id',''))
-        db.execute('BEGIN' if op in ('public','desk','track') else 'BEGIN IMMEDIATE')
+        db.execute('BEGIN' if op in ('public','desk','track','history') else 'BEGIN IMMEDIATE')
         def rows(sql,args=()):
             return [dict(r) for r in db.execute(sql,args)]
         partners=rows('SELECT * FROM partners')
         if op=='public':
-            return dict(areas=list(AREAS),kinds=KINDS,hazards=HAZARDS,partners=partners,
-                        alerts=rows("SELECT area,kind FROM cases WHERE status='Published' AND created>?",(time.time()-7200,)),
+            return dict(areas=list(AREAS),kinds=KINDS,hazards=HAZARDS,models=capabilities(),partners=partners,desks=DESKS,
+                        alerts=rows("SELECT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
+                                    "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>?",(*HAZARDS,time.time()-7200,)),
                         engine='AWS SAM local (configured)' if SAM else 'Local Python')
         ident=d.get('id','')
         if op=='offer':
@@ -144,9 +199,11 @@ def action(op,d,key=''):
             db.execute("INSERT INTO offers VALUES(?,?,?,?,'Review')",(ident,partner,qty,time.time()))
         offers_sql='''SELECT o.*,p.kind,p.area,1 AS offer FROM offers o
                       JOIN partners p ON p.id=o.partner'''
+        if op=='history':
+            return rows('SELECT c.status,c.kind,c.area,d.desk,d.engine,c.km,d.changed FROM decisions d JOIN cases c ON c.id=d.id ORDER BY d.changed DESC LIMIT 20')
         if op=='desk':
             pending=rows(offers_sql+" WHERE o.status='Review' ORDER BY o.created DESC")
-            return pending+rows("SELECT * FROM cases WHERE status IN ('Review','Reserved') ORDER BY created DESC")
+            return pending+rows("SELECT c.*,d.engine,d.desk FROM cases c LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Reserved','Published','Acknowledged') ORDER BY created DESC")
         if op in ('track','offer','credit','decline') and str(ident).startswith('offer-'):
             found=rows(offers_sql+' WHERE o.id=?',(ident,))
             if not found:
@@ -175,13 +232,19 @@ def action(op,d,key=''):
             raise ValueError('Check your tracking code.')
         c=found[0]
         if op in ('track','new'):
-            return {k:c[k] for k in ('id','area','kind','qty','status')}
+            info={k:c[k] for k in ('id','area','kind','qty','status')}
+            decision=rows('SELECT desk,engine FROM decisions WHERE id=?',(ident,))
+            if decision:
+                info.update(decision[0])
+            return info
         if op=='resolve' and c['status']=='Reserved':
             status='Resolved'
         elif c['status']=='Review' and op=='dismiss':
             status='Dismissed'
-        elif c['status']=='Review' and op=='publish' and c['kind'] in HAZARDS:
-            status='Published'
+        elif op=='ack' and c['status'] in ('Reserved','Published'):
+            status='Acknowledged'
+        elif op=='close' and c['status']=='Acknowledged':
+            status='Resolved'
         else:
             raise ValueError('Action unavailable. Reload the desk.')
         db.execute('UPDATE cases SET status=? WHERE id=?',(status,ident))
@@ -190,27 +253,46 @@ def action(op,d,key=''):
 class Web(BaseHTTPRequestHandler):
     def reply(self,code,body,mime='application/json'):
         self.send_response(code)
-        self.send_header('Content-Type',mime+'; charset=utf-8')
+        self.send_header('Content-Type',mime if mime=='image/png' else mime+'; charset=utf-8')
         self.send_header('Cache-Control','no-store')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Permissions-Policy','geolocation=(), camera=(), microphone=(self)')
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('X-Frame-Options','DENY')
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        if self.path=='/favicon.ico':
+        if self.path=='/sample-street.png':
+            self.reply(200,(ROOT/'sample-street.png').read_bytes(),'image/png')
+        elif self.path=='/favicon.ico':
             self.reply(204,b'')
+        elif self.path in ('/site.js','/theme.css','/patna.svg','/skyline.svg'):
+            mime={'/site.js':'text/javascript','/theme.css':'text/css','/patna.svg':'image/svg+xml','/skyline.svg':'image/svg+xml'}[self.path]
+            self.reply(200,(ROOT/self.path[1:]).read_bytes(),mime)
         elif self.path=='/':
-            self.reply(200,(ROOT/'index.html').read_bytes(),'text/html')
+            self.reply(200,(ROOT/'home.html').read_bytes(),'text/html')
         else:
             self.send_error(404)
     def do_POST(self):
         try:
             length=self.headers.get('Content-Length','')
-            if not length.isascii() or not length.isdigit() or len(length)>4:
+            if not length.isascii() or not length.isdigit() or len(length)>7:
                 raise ValueError('Invalid request.')
             n=int(length)
             origins=(None, f'http://127.0.0.1:{self.server.server_port}', f'http://localhost:{self.server.server_port}')
-            if self.headers.get_content_type()!='application/json' or not 0<n<=4096 or self.headers.get('Origin') not in origins:
+            if self.headers.get('Origin') not in origins:
+                raise ValueError('Use the local app.')
+            if self.path in ('/vision','/voice'):
+                kind=self.path[1:]
+                valid=(n in (150528,451584)) if kind=='vision' else (3200<=n<=640000 and n%2==0)
+                if not valid or self.headers.get_content_type()!='application/octet-stream':
+                    raise ValueError('Check the sample format or length.')
+                raw=self.rfile.read(n)
+                if len(raw)!=n:raise ValueError('Incomplete sample.')
+                result=infer(kind,raw,self.headers.get('X-Language','auto'))
+                self.reply(200,json.dumps(result).encode())
+                return
+            if self.headers.get_content_type()!='application/json' or not 0<n<=4096:
                 raise ValueError('Use the local app.')
             try:
                 d=json.loads(self.rfile.read(n))
@@ -225,15 +307,16 @@ class Web(BaseHTTPRequestHandler):
         except Exception:
             self.reply(500,b'{"error":"Check your local setup and SAM configuration."}')
 
-def serve():
+def serve(port=8765):
     try:
-        server=ThreadingHTTPServer(('127.0.0.1',8765),Web)
+        server=ThreadingHTTPServer(('127.0.0.1',port),Web)
+        server.daemon_threads=False
     except OSError as err:
-        raise SystemExit('Cannot bind to 127.0.0.1:8765. Check for another running demo.') from err
+        raise SystemExit(f'Cannot bind to 127.0.0.1:{port}. Check for another running demo.') from err
     with server:
         init()
         print('Simulation inventory:',[(p['name'],p['stock']) for p in action('public',{})['partners']])
-        print('Open http://127.0.0.1:8765   |   Desk key:',KEY,flush=True)
+        print(f'Open http://127.0.0.1:{port}   |   Desk key:',KEY,flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -244,10 +327,13 @@ if __name__=='__main__':
     import tempfile
     parser=argparse.ArgumentParser()
     parser.add_argument('--fresh',action='store_true',help='Use a temporary rehearsal database')
-    if parser.parse_args().fresh:
+    parser.add_argument('--port',type=int,default=8765,help='Local port for a second isolated preview')
+    args=parser.parse_args()
+    if not 1024<=args.port<=65535:parser.error('Choose a port from 1024 to 65535.')
+    if args.fresh:
         with tempfile.TemporaryDirectory() as folder:
             DB=Path(folder)/'rehearsal.sqlite'
             print('Temporary rehearsal. Changes expire on exit. Existing local.sqlite stays untouched.')
-            serve()
+            serve(args.port)
     else:
-        serve()
+        serve(args.port)

@@ -232,3 +232,83 @@ class Flow(unittest.TestCase):
         for phrase in ['Danapur, 2,5 meals','Danapur 2, 3 meals','Danapur: no 2 meals',
                        'दानापुर में तीन या चार कंबल','Danapur, -3 meals']:
             with self.assertRaises(ValueError):app.draft(phrase)
+
+    def test_civic_routing(self):
+        for issue,desk in app.DESKS.items():
+            with self.subTest(issue=issue):
+                case=self.new(issue,1)
+                self.assertEqual(self.post('public')['alerts'],[])
+                with self.assertRaises(HTTPError):self.post('publish',case)
+                self.assertEqual(self.post('publish',case,True)['desk'],desk)
+                self.assertEqual(self.post('track',case)['desk'],desk)
+                self.assertEqual(self.post('ack',case,True)['status'],'Acknowledged')
+                self.assertEqual(self.post('public')['alerts'],[dict(kind=issue,area='Patna Junction')])
+                self.assertEqual(self.post('close',case,True)['status'],'Resolved')
+                self.assertEqual(self.post('public')['alerts'],[])
+
+    def test_no_private_publication_after_ack(self):
+        case=self.new('Welfare check',1)
+        self.post('accept',case,True)
+        for op in ['history','ack','close']:
+            with self.assertRaises(HTTPError):self.post(op,case)
+        self.post('ack',case,True)
+        with self.assertRaises(HTTPError):self.post('publish',case,True)
+        self.assertEqual(self.post('public')['alerts'],[])
+        self.assertEqual(self.post('history',{},True)[0]['desk'],'Night Outreach')
+        self.post('close',case,True)
+        self.assertNotIn(case['id'],json.dumps(self.post('public')))
+
+    def test_minimal_civic_payload(self):
+        event=dict(area='Danapur',kind='Road damage')
+        self.assertEqual(app.route(event,None)['desk'],'Road maintenance desk')
+        for extra in [dict(kind='Blankets'),dict(media='data'),dict(name='sample'),dict(area='Elsewhere')]:
+            self.assertIsNone(app.route(event|extra,None)['desk'])
+
+    def test_civic_failure(self):
+        case=self.new('Street waste')
+        with patch.object(app,'SAM',True),patch('app.subprocess.run',side_effect=OSError):
+            with self.assertRaises(HTTPError):self.post('publish',case,True)
+        self.assertEqual(self.post('track',case)['status'],'Review')
+        self.assertEqual(self.post('public')['alerts'],[])
+
+    def test_civic_dismiss_race(self):
+        case=self.new('Road damage')
+        def external(fn,policy,event):
+            self.assertEqual(set(event),{'area','kind'})
+            self.post('dismiss',case,True)
+            return policy(event,None)
+        with patch('app.invoke',side_effect=external):
+            with self.assertRaises(HTTPError):self.post('publish',case,True)
+        self.assertEqual(self.post('track',case)['status'],'Dismissed')
+        self.assertEqual(self.post('public')['alerts'],[])
+
+    def test_suggestions(self):
+        for message,kind in [('Danapur mein kachra hai','Street waste'),
+                             ('गांधी मैदान में घना कोहरा','Dense fog'),
+                             ('Road damage near Patna Junction','Road damage'),
+                             ('they are sleeping outdoors in Danapur','Welfare check')]:
+            self.assertEqual(self.post('suggest',dict(message=message))['kind'],kind)
+        for phrase in ['accident on road','घायल','ambulance chahiye']:
+            self.assertEqual(self.post('suggest',dict(message=phrase)),dict(urgent=True))
+        for phrase in ['no garbage','no road damage','road damage or waste']:
+            self.assertFalse(self.post('suggest',dict(message=phrase)))
+        self.assertEqual(self.post('desk',{},True),[])
+
+    def test_media_limits(self):
+        for mode,n in [('vision',12),('voice',700000),('voice',3201)]:
+            req=Request('http://127.0.0.1:%d/%s'%(self.host.server_port,mode),b'a'*n,
+                        {'Content-Type':'application/octet-stream'})
+            with patch('app.infer') as process, self.assertRaises(HTTPError) as err:
+                urlopen(req,timeout=5)
+            process.assert_not_called()
+            self.assertEqual(err.exception.code,400)
+            err.exception.close()
+
+    def test_weather_opt_in(self):
+        import context_local
+        with patch.dict(context_local._cache,{},clear=True),patch('context_local.urlopen',side_effect=OSError) as get:
+            self.post('public')
+            self.post('suggest',dict(message='cold night'))
+            get.assert_not_called()
+            self.assertEqual(self.post('weather',dict(area='fictional')),{'unavailable':True})
+            get.assert_called_once_with(context_local.URL,timeout=6)

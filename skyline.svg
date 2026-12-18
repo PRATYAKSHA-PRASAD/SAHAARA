@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 250">
+<defs><linearGradient id="mist" x2="0%" y2="100%"><stop stop-color="#39736c"/><stop offset="1" stop-color="#bcd0b2"/></linearGradient><linearGradient id="sun" x2="0%" y2="100%"><stop stop-color="#ffd78b"/><stop offset="1" stop-color="#ef8d56"/></linearGradient>
+<pattern id="city" width="116" height="86" patternUnits="userSpaceOnUse"><path fill="#537d72" d="M0 86V44H18V63H28V24H52V67H70V47H91V33H116V86"/><path stroke="#ffe5a5" stroke-width="4" stroke-dasharray="3 6" d="M32 35h17M32 47h17M98 51h16M3 55h14"/></pattern></defs>
+<path fill="url(#mist)" d="M0 241 Q120 115 298 97T700 1V250H0Z"/>
+<circle cx="465" cy="114" r="87" fill="url(#sun)"/>
+<g fill="none" stroke="#fff8d7" stroke-width="2" opacity=".8"><path d="M284 49q9-4 17 5 4-10 15-9m11-15q8-2 14 5 3-9 12-8m237 22q8-3 15 4 5-10 13-7"/></g>
+<path fill="#82a28d" d="M0 228Q128 130 241 131T474 152 715 93V250H0"/>
+<path fill="url(#city)" d="M167 172v-60h533v60z"/>
+<path fill="#284e4c" d="M559 181v-25h13v-23h13c0-31 14-28 22-48 8 20 23 19 23 48h10v23h12v25z"/>
+<path stroke="#284e4c" stroke-width="3" d="M607 80v25"/>
+<path stroke="#ffd592" stroke-width="6" stroke-dasharray="4 7" d="M584 147h47"/>
+<path fill="#376e66" d="M0 170h700v80H0z"/>
+<path fill="#71968a" d="M0 204L700 174v6zm402 46 298-61v9zm-168-11 392-50-285 49z"/>
+<path d="M413 182h102m-81 8h62m-51 8h81m-65 9h33m-53 10h53m-87 8h59" stroke="#ffc181" stroke-width="4" stroke-linecap="round"/>
+<g stroke="#183e40" fill="none">
+<path stroke-width="8" d="M251 202l16-153 19 149m264-19 10-87 12 86M0 204l710-52"/>
+<path stroke-width="2" d="M95 196L267 52 448 172 560 92 680 154M141 193L267 57 393 177M190 190L267 64 350 182M483 168L560 93 642 155M521 165L560 93 603 160"/>
+<path d="M73 209l5 27m98-36 5 21m209-37 3 16m116-26v12m114-19v14" stroke-width="9"/>
+</g>
+<path fill="#112f34" d="M0 205L166 228 333 250H0M700 191q-81 11-115 38l-110 21h225z"/>
+<path d="M649 216V116l-26 2m26 16 23-2" fill="none" stroke="#122f34" stroke-width="5"/>
+<g fill="#ffcb78"><circle cx="624" cy="120" r="5"/><circle cx="671" cy="134" r="5"/></g>
+</svg>

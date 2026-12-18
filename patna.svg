@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 418" preserveAspectRatio="none">
+<defs>
+ <pattern id="blocks" width="76" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+  <rect width="76" height="48" fill="#edeade"/><path d="M0 0H76V48H0ZM32 0V48M0 18H76M54 18V48" fill="none" stroke="#fafaf5" stroke-width="4"/>
+ </pattern>
+ <path id="roads" d="M-10 242C80 197 104 172 184 171S350 218 404 212 580 168 676 196M-10 350Q121 253 190 262T340 292Q400 296 458 274T670 239M67 63L114 184 281 426M257 428L318 202 369 98M409 422Q446 307 449 256T477 66M663 376L550 313 444 304 316 179 153 48M547 419L533 290 574 150 630 0"/>
+</defs>
+<rect width="660" height="418" fill="url(#blocks)"/>
+<g fill="#cddfc9"><path d="M0 94l98 29-12 50-86 41M0 345l79-31 42 104H0M226 127l47 21-19 41-57-34M477 380l60-12 19 50h-85M597 209l63-26v47l-56 19M325 309l-20 68 65 8 14-57M413 142h53v39h-53z"/></g>
+<path fill="#a1d4d4" d="M0 0H660V133C568 85 464 86 355 112S126 135 0 72Z"/>
+<path fill="#d9e7cb" d="M-2 33Q61 54 126 69T311 60Q214 111 87 70ZM384 49Q537 1 622 64Q550 29 384 49"/>
+<path fill="none" stroke="#daf2eb" stroke-width="3" d="M17 7Q200 82 338 37T637 42M343 91Q530 42 650 110"/>
+<use href="#roads" fill="none" stroke="#d9cdb0" stroke-width="11"/><use href="#roads" fill="none" stroke="#fffdf8" stroke-width="8"/>
+<path d="M75 418Q92 290 232 285T440 251 665 225" fill="none" stroke="#a4ada6" stroke-width="4" stroke-dasharray="6 4"/>
+<text x="280" y="83" font-family="Georgia" font-style="italic" font-size="21" letter-spacing="5" fill="#29676a">Ganga</text>
+<path d="M31 370l8-24 8 24-8-5z" fill="#37645c"/><text x="33" y="391" fill="#29514a" font-size="16" font-family="sans-serif">N</text>
+</svg>

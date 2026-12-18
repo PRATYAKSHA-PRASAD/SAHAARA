@@ -17,6 +17,11 @@ class Rehearsal(test_app.Flow):
         self.assertEqual(self.post('track', case)['status'], 'Resolved')
         self.test_shortage()
         self.assertEqual(self.post('public')['partners'][1]['stock'], 9)
+        issue=self.new('Street waste',1)
+        routed=self.post('publish',issue,True)
+        self.assertEqual(routed['engine'],'SAM local verified')
+        self.assertEqual(routed['desk'],'Sanitation desk')
+        print('Route verified. Street waste to fictional Sanitation desk.')
         print('Resolved. Shortage in Review. River Hub has 9 left.')
 
 
