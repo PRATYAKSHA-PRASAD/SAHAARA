@@ -67,7 +67,10 @@ def match(event):
     cmd=['sam','local','invoke','Match','-e','-']
     env=dict(os.environ,SAM_CLI_TELEMETRY='0',AWS_EC2_METADATA_DISABLED='true')
     if WSL:
-        cmd=['wsl.exe','-d','Ubuntu-20.04','-u','root','--','env',
+        distro=os.getenv('SAHAARA_WSL_DISTRO','Ubuntu-20.04')
+        user=os.getenv('SAHAARA_WSL_USER','root')
+        identity=['-u',user] if user else []
+        cmd=['wsl.exe','-d',distro,*identity,'--','env',
              'SAM_CLI_TELEMETRY=0','AWS_EC2_METADATA_DISABLED=true']+cmd
     else:
         cmd[0]=shutil.which('sam') or 'sam'
@@ -82,14 +85,46 @@ def match(event):
     print('SAM local Match verified',result,flush=True)
     return result
 
+def match_input(db,ident):
+    case=db.execute("SELECT area,kind,qty,status FROM cases WHERE id=?",(ident,)).fetchone()
+    if not case or case['status']!='Review' or case['kind'] not in KINDS:
+        raise ValueError('Action unavailable. Reload the desk.')
+    return dict(area=case['area'],kind=case['kind'],qty=case['qty'],
+                partners=[dict(r) for r in db.execute('SELECT id,kind,stock,area FROM partners')])
+
+def reserve(db,ident):
+    # Release the read snapshot before starting the potentially slow container.
+    db.execute('BEGIN')
+    snapshot=match_input(db,ident)
+    db.commit()
+    result=match(snapshot)
+
+    # A dismissal, competing reservation or closer donation may have won the race.
+    db.execute('BEGIN IMMEDIATE')
+    current=match_input(db,ident)
+    if handler(current,None)!=result:
+        raise ValueError('Availability changed. Reload the desk and retry matching.')
+    if result['partner'] is None:
+        raise ValueError('No single partner has enough capacity. Case stays open for review.')
+    qty=current['qty']
+    changed=db.execute('UPDATE partners SET stock=stock-? WHERE id=? AND kind=? AND stock>=?',
+                       (qty,result['partner'],current['kind'],qty))
+    if changed.rowcount!=1:
+        raise ValueError('Stock changed. Reload the desk.')
+    db.execute("UPDATE cases SET partner=?,km=?,status='Reserved' WHERE id=?",
+               (result['partner'],result['km'],ident))
+    return dict(status='Reserved',engine='SAM local verified' if SAM else 'Local Python')
+
 def action(op,d,key=''):
-    if op in ('desk','accept','resolve','publish','dismiss','credit','decline') and key!=KEY:
+    if op in ('desk','accept','resolve','publish','dismiss','credit','decline') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
         raise ValueError('Enter the desk key printed in your terminal.')
     if op=='draft':
         return draft(str(d.get('message','')))
     with closing(sqlite3.connect(DB,timeout=110)) as db, db:
         db.row_factory=sqlite3.Row
-        db.execute('BEGIN IMMEDIATE')
+        if op=='accept':
+            return reserve(db,d.get('id',''))
+        db.execute('BEGIN' if op in ('public','desk','track') else 'BEGIN IMMEDIATE')
         def rows(sql,args=()):
             return [dict(r) for r in db.execute(sql,args)]
         partners=rows('SELECT * FROM partners')
@@ -116,7 +151,7 @@ def action(op,d,key=''):
                 raise ValueError('Check your tracking code.')
             offer=found[0]
             if op in ('track','offer'):
-                return offer
+                return {k:offer[k] for k in ('id','area','kind','qty','status','offer')}
             if offer['status']!='Review':
                 raise ValueError('Offer already reviewed.')
             status='Accepted' if op=='credit' else 'Declined'
@@ -145,36 +180,39 @@ def action(op,d,key=''):
             status='Dismissed'
         elif c['status']=='Review' and op=='publish' and c['kind'] in HAZARDS:
             status='Published'
-        elif c['status']=='Review' and op=='accept' and c['kind'] in KINDS:
-            result=match(dict(area=c['area'],kind=c['kind'],qty=c['qty'],partners=[{k:p[k] for k in ('id','kind','stock','area')} for p in partners]))
-            if not result['partner']:
-                raise ValueError('No single partner has enough capacity. Case stays open for review.')
-            db.execute('UPDATE partners SET stock=stock-? WHERE id=?',(c['qty'],result['partner']))
-            db.execute('UPDATE cases SET partner=?,km=? WHERE id=?',(result['partner'],result['km'],ident))
-            status='Reserved'
         else:
             raise ValueError('Action unavailable. Reload the desk.')
         db.execute('UPDATE cases SET status=? WHERE id=?',(status,ident))
-        return dict(status=status,engine=('SAM local verified' if SAM else 'Local Python') if op=='accept' else None)
+        return dict(status=status)
 
 class Web(BaseHTTPRequestHandler):
     def reply(self,code,body,mime='application/json'):
         self.send_response(code)
         self.send_header('Content-Type',mime+'; charset=utf-8')
         self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('X-Frame-Options','DENY')
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        if self.path=='/':
+        if self.path=='/favicon.ico':
+            self.reply(204,b'')
+        elif self.path=='/':
             self.reply(200,(ROOT/'index.html').read_bytes(),'text/html')
         else:
             self.send_error(404)
     def do_POST(self):
         try:
-            n=int(self.headers.get('Content-Length',0))
-            if self.headers.get_content_type()!='application/json' or not 0<n<=4096 or self.headers.get('Origin') not in (None,'http://127.0.0.1:8765'):
+            length=self.headers.get('Content-Length','')
+            if not length.isascii() or not length.isdigit() or len(length)>4:
+                raise ValueError('Invalid request.')
+            n=int(length)
+            if self.headers.get_content_type()!='application/json' or not 0<n<=4096 or self.headers.get('Origin') not in (None,'http://127.0.0.1:8765','http://localhost:8765'):
                 raise ValueError('Use the local app.')
-            d=json.loads(self.rfile.read(n))
+            try:
+                d=json.loads(self.rfile.read(n))
+            except ValueError as err:
+                raise ValueError('Invalid request.') from err
             if not isinstance(d,dict):
                 raise ValueError('Invalid data.')
             result=action(self.path[1:],d,self.headers.get('X-Desk',''))

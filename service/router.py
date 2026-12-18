@@ -8,15 +8,24 @@ KINDS = ['Blankets','Shelter beds','Meals']
 def distance(a,b):
     x,y = AREAS[a]
     i,j = AREAS[b]
-    return round(111*math.hypot(x-i,(y-j)*math.cos(math.radians((x+i)/2))),2)
+    return 111*math.hypot(x-i,(y-j)*math.cos(math.radians((x+i)/2)))
 
 def handler(event, context):
     """Closest partner that can serve the full request. Break ties by stock."""
+    none={'partner':None,'km':None}
+    if (not isinstance(event,dict) or not isinstance(event.get('area'),str)
+            or event['area'] not in AREAS or event.get('kind') not in KINDS
+            or type(event.get('qty')) is not int or not 1<=event['qty']<=100
+            or not isinstance(event.get('partners'),list)):
+        return none
     choices=[]
     for p in event['partners']:
-        if p['kind']==event['kind'] and p['stock']>=event['qty']:
+        if (isinstance(p,dict) and p.get('kind')==event['kind']
+                and isinstance(p.get('area'),str) and p['area'] in AREAS
+                and type(p.get('id')) is int and p['id']>0
+                and type(p.get('stock')) is int and p['stock']>=event['qty']):
             choices.append((distance(event['area'],p['area']),-p['stock'],p['id']))
     if not choices:
-        return {'partner':None,'km':None}
+        return none
     km,_,partner=min(choices)
-    return {'partner':partner,'km':km}
+    return {'partner':partner,'km':round(km,2)}

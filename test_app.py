@@ -134,3 +134,91 @@ class Flow(unittest.TestCase):
             with self.assertRaises(HTTPError):self.post('accept',c,True)
         self.assertEqual(self.post('track',c)['status'],'Review')
         self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+
+    def test_pending_match_does_not_block(self):
+        case=self.new()
+        started,release=threading.Event(),threading.Event()
+        def slow(event):
+            started.set()
+            if not release.wait(8):
+                raise TimeoutError()
+            return app.handler(event,None)
+        with patch.object(app,'match',side_effect=slow), ThreadPoolExecutor(4) as pool:
+            reserve=pool.submit(self.post,'accept',case,True)
+            try:
+                self.assertTrue(started.wait(3))
+                self.assertEqual(pool.submit(self.post,'track',case).result(2)['status'],'Review')
+                self.assertEqual(pool.submit(self.post,'public').result(2)['partners'][1]['stock'],12)
+                pool.submit(self.post,'dismiss',case,True).result(2)
+            finally:
+                release.set()
+            with self.assertRaises(HTTPError):
+                reserve.result()
+        self.assertEqual(self.post('track',case)['status'],'Dismissed')
+        self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+
+    def test_competing_cases(self):
+        cases=[self.new(qty=8) for _ in range(2)]
+        barrier=threading.Barrier(2,timeout=5)
+        def concurrent(event):
+            barrier.wait()
+            return app.handler(event,None)
+        def reserve(case):
+            try:
+                self.post('accept',case,True)
+                return 200
+            except HTTPError as exc:
+                return exc.code
+        with patch.object(app,'match',side_effect=concurrent), ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(reserve,cases)),[200,400])
+        self.assertEqual(sorted(self.post('track',c)['status'] for c in cases),['Reserved','Review'])
+        self.assertEqual(self.post('public')['partners'][1]['stock'],4)
+
+    def test_new_nearer_stock(self):
+        case=self.new()
+        def donate(event):
+            offer=app.action('offer',dict(partner=1,qty=2))
+            app.action('credit',offer,app.KEY)
+            return app.handler(event,None)
+        with patch.object(app,'match',side_effect=donate):
+            with self.assertRaises(HTTPError):self.post('accept',case,True)
+        self.assertEqual(self.post('track',case)['status'],'Review')
+        self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+        self.post('accept',case,True)
+        self.assertEqual(self.post('desk',{},True)[0]['partner'],1)
+
+    def test_bad_events(self):
+        event=json.loads((app.ROOT/'event.json').read_text())
+        for bad in [dict(qty=0),dict(qty=True),dict(qty=101),dict(area='unknown'),
+                    dict(kind='Dense fog'),dict(partners=[{},None])]:
+            self.assertIsNone(app.handler(event|bad,None)['partner'])
+
+    def test_sam_errors(self):
+        from subprocess import CalledProcessError,TimeoutExpired,CompletedProcess
+        case=self.new()
+        for effect in [CalledProcessError(1,'sam'),TimeoutExpired('sam',100),
+                       CompletedProcess([],0,'bad JSON'),CompletedProcess([],0,'{}')]:
+            with self.subTest(effect=effect), patch.object(app,'SAM',True), patch(
+                    'app.subprocess.run',side_effect=[effect]):
+                with self.assertRaises(HTTPError) as err:self.post('accept',case,True)
+                self.assertEqual(err.exception.code,400)
+                self.assertEqual(self.post('track',case)['status'],'Review')
+                self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+
+    def test_offer_fields(self):
+        offer=self.post('offer',dict(partner=1,qty=2))
+        for record in (offer,self.post('track',offer)):
+            self.assertEqual(set(record),{'offer','id','area','kind','qty','status'})
+
+    def test_origins(self):
+        for origin in ['http://localhost:8765','http://127.0.0.1:8765','https://example.org']:
+            req=Request('http://127.0.0.1:%d/public'%self.host.server_port,b'{}',
+                        {'Content-Type':'application/json','Origin':origin})
+            if origin.startswith('https'):
+                with self.assertRaises(HTTPError) as err:urlopen(req)
+                err.exception.close()
+                self.assertEqual(err.exception.code,400)
+            else:
+                with urlopen(req) as res:
+                    self.assertEqual(res.headers['X-Frame-Options'],'DENY')
+                    self.assertEqual(res.status,200)
