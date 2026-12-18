@@ -1,0 +1,7 @@
+*.sqlite*
+__pycache__/
+.aws-sam/
+.env*
+.venv/
+
+Sahaara-Codex.txt
