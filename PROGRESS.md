@@ -21,8 +21,14 @@
 - Two fresh starts returned stock 12 and left persistent data unchanged. Browser tools on this machine are outside the repository in D:/Sahaara-UI-Tools. Set $env:PYTHONPATH='D:/Sahaara-UI-Tools' for browser tests.
 - Remaining limits include slow cold starts, no automated Docker startup, no authentication throttling or idle expiry, and rendering trusted labels via innerHTML. Keep labels fixed until rendering is hardened. No physical phone test. Use Clear & lock before handing over a device.
 
+## Manual rehearsal and reporting screen
+
+- Pratyaksha confirmed the Hinglish and Hindi samples, a verified SAM reservation for River Hub at 2.05 km, the shortage workflow, and a Reserved status after the donation exercise. Pratyaksha confirmed the reviewed dense fog alert on both map and board. The final donation stock count was not independently checked in that session.
+- The Report screen now separates private assistance from public hazards and keeps direct emergency numbers above both. Three sample languages share the same manual review form. The full interface remains in English.
+- The UI check now uses a temporary server port so the running demo can stay open. The origin check follows the actual server port and still restricts browser origins to loopback. The 24 tests and desktop and touch-emulated runs passed with Python and WSL SAM. Both SAM runs returned partner 2 at 2.05 km and deferred a 13-unit shortage. Both emergency numbers were visible in the initial viewport.
+
 ## Next actions
 
-1. Run README Windows walkthrough on fresh data, then rehearse the WSL demo. Review privacy, factual wording, code and attribution.
+1. Rehearse the 160-second recording with fresh inventory. Review privacy, factual wording, code and attribution.
 2. Confirm student verification, eligibility and project start. Record 2:40 script, review links signed out after authorizing publication, submit by 9 PM IST Dec 20. Preserve actual submitted SHA and assets then. No submission tag exists yet.
 3. After event, evaluate routing on held-out scenarios including ties, shortages, capacity fairness and travel times. Validate bilingual drafts independently. Explore weather data with source freshness and human review. Design consent-based volunteer roles, safe handoffs and verified NGO onboarding before real operations. Review retention, permissions, audit logging and food safety with appropriate experts. No real outreach or external model calls in this prototype.

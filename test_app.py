@@ -211,10 +211,11 @@ class Flow(unittest.TestCase):
             self.assertEqual(set(record),{'offer','id','area','kind','qty','status'})
 
     def test_origins(self):
-        for origin in ['http://localhost:8765','http://127.0.0.1:8765','https://example.org']:
+        port=self.host.server_port
+        for origin in [f'http://localhost:{port}',f'http://127.0.0.1:{port}','https://example.org','http://localhost:1']:
             req=Request('http://127.0.0.1:%d/public'%self.host.server_port,b'{}',
                         {'Content-Type':'application/json','Origin':origin})
-            if origin.startswith('https'):
+            if origin.startswith('https') or origin.endswith(':1'):
                 with self.assertRaises(HTTPError) as err:urlopen(req)
                 err.exception.close()
                 self.assertEqual(err.exception.code,400)

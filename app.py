@@ -209,7 +209,8 @@ class Web(BaseHTTPRequestHandler):
             if not length.isascii() or not length.isdigit() or len(length)>4:
                 raise ValueError('Invalid request.')
             n=int(length)
-            if self.headers.get_content_type()!='application/json' or not 0<n<=4096 or self.headers.get('Origin') not in (None,'http://127.0.0.1:8765','http://localhost:8765'):
+            origins=(None, f'http://127.0.0.1:{self.server.server_port}', f'http://localhost:{self.server.server_port}')
+            if self.headers.get_content_type()!='application/json' or not 0<n<=4096 or self.headers.get('Origin') not in origins:
                 raise ValueError('Use the local app.')
             try:
                 d=json.loads(self.rfile.read(n))

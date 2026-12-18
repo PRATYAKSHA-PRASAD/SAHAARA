@@ -17,7 +17,7 @@ python app.py
 
 Open http://127.0.0.1:8765 and keep the terminal running. Keep the key in that terminal private. To stop, press Ctrl+C. To reset, stop first and run `Rename-Item local.sqlite "backup-$(Get-Date -Format yyyyMMdd-HHmmss).sqlite"` if the file exists. Restart to get fresh data and a new key.
 
-1. On **Report**, read the sample. Predict which hub can cover three blankets before looking at **Find help**. Return to Report, click **Read sample message**, check all three fields and confirm. Track should show Review. Copy the code privately before leaving Track. The app clears it on navigation.
+1. On **Report**, choose a Hinglish, Hindi or English sample. These controls change the sample text only. Editing the text clears the previous fields. Start with Hinglish. Predict which hub can cover three blankets before looking at **Find help**. Return to Report, click **Read sample message**, check all three fields and confirm. Track should show Review. Copy the code privately before leaving Track. The app clears it on navigation.
 2. In **Response desk**, enter your current terminal key and load cases. Match & reserve. Sunrise has only one. River Hub has twelve and should have nine left. Mark resolved, then revisit Track and enter the saved code. Leaving Response desk clears the desk key. Use **Clear & lock** before handing the device to someone else.
 3. Make one small edit in the message box. Replace 3 with 13. Predict whether stock will split across hubs. Read, confirm and try to reserve. No single hub can cover it, so Review remains. A possible repeat is a prompt to check, never proof of misuse.
 4. Try “दानापुर में एक बिस्तर” and then “Danapur no 2 meals”. Check that the latter requires manual entry. No draft submits automatically.
@@ -51,7 +51,7 @@ With Docker running and the same SAHAARA_SAM setting, run `python sam_check.py`.
 
 ### Browser checks
 
-Stop any server on 8765. Install Python Playwright in a test environment with Google Chrome. For a fresh checkout use `python -m pip install playwright==1.66.0`. Run `python ui_check.py` with the desired engine set above. The test uses fresh temporary SQLite files at 1366×768 and 390×844 with touch emulation. It never needs your desk key. The phone test is emulation only.
+The browser check uses a separate temporary loopback port. Your running demo can stay open. Install Python Playwright in a test environment with Google Chrome. For a fresh checkout use `python -m pip install playwright==1.66.0`. Run `python ui_check.py` with the desired engine set above. The test uses fresh temporary SQLite files at 1366×768 and 390×844 with touch emulation. It never needs your desk key. The phone test is emulation only.
 
 ## Architecture and limits
 

@@ -1,15 +1,16 @@
-"""Run with Python Playwright and installed Chrome. Stop the demo first."""
+"""Run with Python Playwright and installed Chrome. Uses a separate loopback port."""
 import tempfile
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 import app
 
-def exercise(browser, width, height):
+def exercise(browser, width, height, port):
     page = browser.new_page(viewport=dict(width=width,height=height),
                             is_mobile=width<500, has_touch=width<500)
     page.set_default_timeout(6000)
-    page.goto('http://localhost:8765/' if width<500 else 'http://127.0.0.1:8765/')
+    host='localhost' if width<500 else '127.0.0.1'
+    page.goto(f'http://{host}:{port}/')
     def click(name):
         page.get_by_role('button',name=name,exact=True).click()
         if name=='Response desk':
@@ -22,7 +23,16 @@ def exercise(browser, width, height):
             click('Check status')
     def fits():
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    expect(page.get_by_text('112',exact=True)).to_be_visible()
+    for number in ['112','1098']:
+        expect(page.get_by_text(number,exact=True)).to_be_in_viewport()
+    for sample,area,kind,qty in [('हिन्दी','Gandhi Maidan','Blankets','5'),
+                                 ('English','Danapur','Meals','2')]:
+        click(sample)
+        expect(page.locator('#qty')).to_have_value('')
+        click('Read sample message')
+        for field,expected in [('area',area),('kind',kind),('qty',qty)]:
+            expect(page.locator('#'+field)).to_have_value(expected)
+    click('Hinglish')
     click('Read sample message')
     expect(page.locator('#qty')).to_have_value('3')
     fits()
@@ -79,6 +89,8 @@ def exercise(browser, width, height):
     print(width, 'offer, moderation and map passed')
     before=page.inner_text('#map')
     click('Report')
+    click('Read sample message')
+    expect(page.locator('#qty')).to_have_value('3')
     page.fill('#qty','13')
     click('Confirm private request →')
     ticket=page.input_value('#code')
@@ -102,13 +114,13 @@ def exercise(browser, width, height):
 if __name__ == '__main__':
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         browser=pw.chromium.launch(channel='chrome',headless=True)
-        with app.ThreadingHTTPServer(('127.0.0.1',8765),app.Web) as server:
+        with app.ThreadingHTTPServer(('127.0.0.1',0),app.Web) as server:
             threading.Thread(target=server.serve_forever,daemon=True).start()
             try:
                 for width,height in [(1366,768),(390,844)]:
                     app.DB=Path(tmp)/str(width)
                     app.init()
-                    exercise(browser,width,height)
+                    exercise(browser,width,height,server.server_port)
             finally:
                 server.shutdown()
                 browser.close()
