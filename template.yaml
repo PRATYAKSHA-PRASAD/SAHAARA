@@ -8,3 +8,10 @@ Resources:
       Runtime: python3.12
       Handler: router.handler
       Timeout: 10
+  Route:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: service/
+      Runtime: python3.12
+      Handler: civic.handler
+      Timeout: 10

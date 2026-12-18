@@ -3,7 +3,7 @@ import math
 
 AREAS = {'Patna Junction': (25.603,85.137), 'Gandhi Maidan': (25.620,85.145),
          'Kankarbagh': (25.594,85.161), 'Danapur': (25.620,85.050)}
-KINDS = ['Blankets','Shelter beds','Meals']
+KINDS = ['Blankets','Shelter beds','Meals','Welfare check']
 
 def distance(a,b):
     x,y = AREAS[a]
