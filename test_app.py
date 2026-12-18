@@ -67,3 +67,65 @@ class Flow(unittest.TestCase):
         with self.assertRaises(HTTPError):self.new(qty=-1)
     def test_lambda_handler(self):
         self.assertEqual(app.handler(json.loads((app.ROOT/'event.json').read_text()),None)['partner'],2)
+
+    def test_extraction(self):
+        from benchmark import CLEAR,UNCLEAR,predict
+        for m,a,k,q in CLEAR:
+            self.assertEqual(predict(m),dict(area=a,kind=k,qty=q),m)
+        for m in UNCLEAR:
+            self.assertIsNone(predict(m),m)
+
+    def test_offer(self):
+        for partner,stock in [(1,1),(5,40)]:
+            item={'id':self.post('offer',dict(partner=partner,qty=5))['id']}
+            def inventory():
+                return self.post('public')['partners'][partner-1]['stock']
+            self.assertEqual(inventory(),stock)
+            self.assertNotIn(item['id'],json.dumps(self.post('public')))
+            with self.assertRaises(HTTPError):self.post('credit',item)
+            with self.assertRaises(HTTPError):self.post('publish',item,True)
+            def accept(_):
+                try:
+                    self.post('credit',item,True)
+                    return 1
+                except HTTPError:
+                    return 0
+            with ThreadPoolExecutor(2) as pool:
+                self.assertEqual(sum(pool.map(accept,range(2))),1)
+            self.assertEqual(inventory(),stock+5)
+            self.assertEqual(self.post('track',item)['status'],'Accepted')
+
+    def test_decline(self):
+        item=self.post('offer',dict(partner=5,qty=10))
+        self.post('decline',item,True)
+        with self.assertRaises(HTTPError):self.post('credit',item,True)
+        self.assertEqual(self.post('public')['partners'][4]['stock'],40)
+
+    def test_invalid_offer(self):
+        for p,q in [(3,2),(99,1),(1,0),(5,-1),(1,True),(1,101)]:
+            with self.assertRaises(HTTPError):self.post('offer',dict(partner=p,qty=q))
+
+    def test_nearest(self):
+        c=self.new(qty=1)
+        self.post('accept',c,True)
+        self.assertEqual(self.post('desk',{},True)[0]['partner'],1)
+
+    def test_all_private_kinds(self):
+        for kind in app.KINDS:
+            c=self.new(kind,1)
+            with self.assertRaises(HTTPError):self.post('publish',c,True)
+        self.assertFalse(self.post('public')['alerts'])
+
+    def test_expiry(self):
+        import time
+        c=self.new('Dense fog')
+        self.post('publish',c,True)
+        with patch('app.time.time',return_value=time.time()+7201):
+            self.assertFalse(self.post('public')['alerts'])
+
+    def test_sam_failure(self):
+        c=self.new()
+        with patch.object(app,'SAM',True),patch('app.subprocess.run',side_effect=OSError):
+            with self.assertRaises(HTTPError):self.post('accept',c,True)
+        self.assertEqual(self.post('track',c)['status'],'Review')
+        self.assertEqual(self.post('public')['partners'][1]['stock'],12)

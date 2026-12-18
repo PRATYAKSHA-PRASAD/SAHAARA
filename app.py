@@ -7,7 +7,8 @@ from service.router import handler, AREAS, KINDS
 ROOT=Path(__file__).resolve().parent
 DB=ROOT/'local.sqlite'
 KEY=secrets.token_urlsafe(12)
-SAM=os.getenv('SAHAARA_SAM')=='1'
+SAM=os.getenv('SAHAARA_SAM') in ('1','wsl')
+WSL=os.getenv('SAHAARA_SAM')=='wsl'
 HAZARDS=['Dense fog','Blocked road','Closed facility']
 SEED=[('Sunrise Desk','Patna Junction','Blankets',1),('River Hub','Gandhi Maidan','Blankets',12),
       ('East House','Kankarbagh','Shelter beds',6),('West House','Danapur','Shelter beds',10),
@@ -17,6 +18,7 @@ def init():
     with closing(sqlite3.connect(DB)) as db, db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY,name,area,kind,stock INTEGER CHECK(stock>=0));
+        CREATE TABLE IF NOT EXISTS offers(id TEXT PRIMARY KEY, partner INTEGER, qty INTEGER, created REAL, status TEXT);
         CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY,area,kind,qty,created,status,partner,km,flag);
         """)
         db.executemany("INSERT OR IGNORE INTO partners VALUES(?,?,?,?,?)",[(i,*r) for i,r in enumerate(SEED,1)])
@@ -61,12 +63,27 @@ def draft(message):
 def match(event):
     if not SAM:
         return handler(event,None)
-    run=subprocess.run([shutil.which('sam') or 'sam','local','invoke','Match','-e','-'],
-        input=json.dumps(event),text=True,capture_output=True,timeout=100,check=True,cwd=ROOT)
-    return json.loads(run.stdout)
+    # A Windows SAM process cannot see the Linux daemon's Unix socket.
+    cmd=['sam','local','invoke','Match','-e','-']
+    env=dict(os.environ,SAM_CLI_TELEMETRY='0',AWS_EC2_METADATA_DISABLED='true')
+    if WSL:
+        cmd=['wsl.exe','-d','Ubuntu-20.04','-u','root','--','env',
+             'SAM_CLI_TELEMETRY=0','AWS_EC2_METADATA_DISABLED=true']+cmd
+    else:
+        cmd[0]=shutil.which('sam') or 'sam'
+    try:
+        run=subprocess.run(cmd,input=json.dumps(event),text=True,capture_output=True,
+                           timeout=100,check=True,cwd=ROOT,env=env)
+        result=json.loads(run.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError) as err:
+        raise ValueError('SAM failed. Check Docker and run the sample invocation. Case stays open.') from err
+    if result!=handler(event,None):
+        raise ValueError('Unexpected SAM result. Case stays open.')
+    print('SAM local Match verified',result,flush=True)
+    return result
 
 def action(op,d,key=''):
-    if op in ('desk','accept','resolve','publish','dismiss') and key!=KEY:
+    if op in ('desk','accept','resolve','publish','dismiss','credit','decline') and key!=KEY:
         raise ValueError('Enter the desk key printed in your terminal.')
     if op=='draft':
         return draft(str(d.get('message','')))
@@ -79,10 +96,34 @@ def action(op,d,key=''):
         if op=='public':
             return dict(areas=list(AREAS),kinds=KINDS,hazards=HAZARDS,partners=partners,
                         alerts=rows("SELECT area,kind FROM cases WHERE status='Published' AND created>?",(time.time()-7200,)),
-                        engine='AWS SAM local' if SAM else 'Local Python')
-        if op=='desk':
-            return rows("SELECT * FROM cases WHERE status IN ('Review','Reserved') ORDER BY created DESC")
+                        engine='AWS SAM local (configured)' if SAM else 'Local Python')
         ident=d.get('id','')
+        if op=='offer':
+            partner,qty=d.get('partner'),d.get('qty')
+            if (type(qty)!=int or not 1<=qty<=100 or type(partner)!=int or
+                not any(p['id']==partner and p['kind'] in ('Blankets','Meals') for p in partners)):
+                raise ValueError('Choose a donation hub and 1 to 100 units.')
+            ident='offer-'+secrets.token_urlsafe(16)
+            db.execute("INSERT INTO offers VALUES(?,?,?,?,'Review')",(ident,partner,qty,time.time()))
+        offers_sql='''SELECT o.*,p.kind,p.area,1 AS offer FROM offers o
+                      JOIN partners p ON p.id=o.partner'''
+        if op=='desk':
+            pending=rows(offers_sql+" WHERE o.status='Review' ORDER BY o.created DESC")
+            return pending+rows("SELECT * FROM cases WHERE status IN ('Review','Reserved') ORDER BY created DESC")
+        if op in ('track','offer','credit','decline') and str(ident).startswith('offer-'):
+            found=rows(offers_sql+' WHERE o.id=?',(ident,))
+            if not found:
+                raise ValueError('Check your tracking code.')
+            offer=found[0]
+            if op in ('track','offer'):
+                return offer
+            if offer['status']!='Review':
+                raise ValueError('Offer already reviewed.')
+            status='Accepted' if op=='credit' else 'Declined'
+            if op=='credit':
+                db.execute('UPDATE partners SET stock=stock+? WHERE id=?',(offer['qty'],offer['partner']))
+            db.execute('UPDATE offers SET status=? WHERE id=?',(status,ident))
+            return dict(status=status)
         if op=='new':
             area,kind,qty=d.get('area'),d.get('kind'),d.get('qty')
             if area not in AREAS or kind not in KINDS+HAZARDS or type(qty)!=int or not 1<=qty<=100:
@@ -105,7 +146,7 @@ def action(op,d,key=''):
         elif c['status']=='Review' and op=='publish' and c['kind'] in HAZARDS:
             status='Published'
         elif c['status']=='Review' and op=='accept' and c['kind'] in KINDS:
-            result=match(dict(area=c['area'],kind=c['kind'],qty=c['qty'],partners=partners))
+            result=match(dict(area=c['area'],kind=c['kind'],qty=c['qty'],partners=[{k:p[k] for k in ('id','kind','stock','area')} for p in partners]))
             if not result['partner']:
                 raise ValueError('No single partner has enough capacity. Case stays open for review.')
             db.execute('UPDATE partners SET stock=stock-? WHERE id=?',(c['qty'],result['partner']))
@@ -114,7 +155,7 @@ def action(op,d,key=''):
         else:
             raise ValueError('Action unavailable. Reload the desk.')
         db.execute('UPDATE cases SET status=? WHERE id=?',(status,ident))
-        return dict(status=status)
+        return dict(status=status,engine=('SAM local verified' if SAM else 'Local Python') if op=='accept' else None)
 
 class Web(BaseHTTPRequestHandler):
     def reply(self,code,body,mime='application/json'):
