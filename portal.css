@@ -1,0 +1,15 @@
+.modes{grid-template-columns:1fr 1fr!important}.placePicker{margin:16px 0;padding:16px;border-radius:16px;background:#f2f5ef;min-width:0}.placePicker .line{flex-wrap:wrap}
+.geo,#map.geo{position:relative;background:#e4ede8;isolation:isolate;height:286px;width:100%;border:1px solid #c8d7d1;border-radius:14px;overflow:hidden;z-index:0;color:#154945}
+#map.geo{border-radius:0}.geo .leaflet-tooltip{font:600 11px system-ui;color:#153d39;border:0;box-shadow:0 1px 4px #2342;padding:3px 5px}
+.geo .leaflet-control a,.geo .leaflet-control button{color:#135047}
+.geo svg{width:revert;height:revert}.geo .leaflet-control-attribution{font-size:10px}
+.streets{margin-top:10px}.tick{display:flex!important;align-items:flex-start;gap:8px;font-weight:500}.tick input{min-height:18px;width:18px;height:18px;flex:none;margin:2px;accent-color:#135047}
+#more{border:1px solid #c6d9cd;padding:14px;border-radius:12px;margin:14px 0}.needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:4px}
+.tick[hidden],button[hidden]{display:none!important}
+.chat{border:1px solid #c6d9cd;background:#f5f8f2;padding:14px;border-radius:16px;overflow-wrap:anywhere}.lines p{font-size:15px;background:white;border-radius:12px;padding:12px}
+#guide{width:min(720px,94vw);max-height:90vh;border:0;border-radius:18px;color:#163d39;padding:22px}
+#guide::backdrop{background:#102f33aa}#guide li{margin:10px 0;line-height:1.5}#guide video{display:block;width:100%;max-height:46vh;background:#113d34;border-radius:12px}
+#learn{padding:6px 14px;min-height:34px;margin-left:auto}
+#publicPlaces{display:flex;flex-wrap:wrap;gap:6px}.tags{display:flex;flex-wrap:wrap;gap:6px}
+#hits button{overflow-wrap:anywhere}#cases section,#progress section{overflow-wrap:anywhere}
+@media(max-width:550px){.placePicker{padding:10px}.geo,#map.geo{height:242px}#learn{margin-left:0}.urgent{flex-wrap:wrap}}

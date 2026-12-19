@@ -11,6 +11,9 @@ AREAS.update(json.loads(Path(__file__).with_name('districts.json').read_text()))
 for row in range(6):
     for col in range(10):
         AREAS[f'Patna zone {chr(65+row)}{col+1}']=(25.655-(row+.5)/60,85.015+(col+.5)*.019)
+LOCAL=tuple(AREAS)
+INDIA=json.loads(Path(__file__).with_name('india.json').read_text())
+AREAS.update({k:v for k,v in INDIA.items() if k not in AREAS})
 KINDS = ['Blankets','Shelter beds','Meals','Welfare check']
 
 def distance(a,b):
@@ -22,7 +25,7 @@ def handler(event, context):
     """Closest partner that can serve the full request. Break ties by stock."""
     none={'partner':None,'km':None}
     if (not isinstance(event,dict) or not isinstance(event.get('area'),str)
-            or event['area'] not in AREAS or event.get('kind') not in KINDS
+            or event['area'] not in LOCAL or event.get('kind') not in KINDS
             or type(event.get('qty')) is not int or not 1<=event['qty']<=100
             or not isinstance(event.get('partners'),list)):
         return none

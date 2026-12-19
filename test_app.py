@@ -111,6 +111,52 @@ class Flow(unittest.TestCase):
             with self.assertRaises(HTTPError):self.post('refer',c,True)
         self.assertEqual(self.post('track',c)['status'],'Checking')
 
+    def test_private_handoff(self):
+        case=dict(kind='Warm clothing',needs=['Warm clothing','Meals','Drinking water','Shelter beds'],
+                  area='Mumbai',description='Fictional late evening request',locality='Demo park',
+                  consent=True,sharePin=True,pin=[19.0721,72.8833])
+        c={'id':self.post('new',case)['id']}
+        for op,auth in [('pin',False),('pin',True),('publish',True),('accept',True),('question',True)]:
+            with self.assertRaises(HTTPError):self.post(op,c,auth)
+        with patch('app.invoke',wraps=app.invoke) as call:
+            self.assertEqual(self.post('refer',c,True)['desk'],'Joint support desk')
+            self.assertEqual(set(call.call_args.args[2]),{'area','kind','needs'})
+        self.assertNotIn('pin',self.post('track',c))
+        self.assertEqual(self.post('pin',c,True)['pin'],case['pin'])
+        self.post('revoke',c)
+        with self.assertRaises(HTTPError):self.post('pin',c,True)
+        self.post('ack',c,True)
+        for bad in ['5555555555','example@invalid','https://example.org','']:
+            with self.assertRaises(HTTPError):self.post('question',c|dict(text=bad),True)
+        with self.assertRaises(HTTPError):self.post('question',c|dict(text='Question'))
+        self.post('question',c|dict(text='What is needed first?'),True)
+        with self.assertRaises(HTTPError):self.post('close',c,True)
+        self.post('reply',c|dict(text='Water please'))
+        self.post('question',c|dict(text='How many people?'),True)
+        with self.assertRaises(HTTPError):self.post('verify',c)
+        self.post('verify',c,True)
+        self.assertEqual(self.post('track',c)['status'],'Acknowledged')
+        self.assertEqual([m['role'] for m in self.post('thread',c)],['Team','Reporter','Team','System'])
+        self.post('close',c,True)
+        for value in ['Water please',case['locality'],case['description'],c['id'],'19.0721']:
+            self.assertNotIn(value,json.dumps(self.post('public')))
+
+    def test_pin_expiry_and_consent(self):
+        import conversations
+        req=dict(kind='Meals',area='Mumbai',pin=[19.073,72.883])
+        for invalid in [dict(qty=3),dict(needs=['Meals','Street waste']),dict(needs=['Meals','Meals']),
+                        dict(sharePin=True,pin=[10,79]),dict(description='1234567890')]:
+            with self.assertRaises(HTTPError):self.post('new',req|invalid)
+        c={'id':self.post('new',req)['id']}
+        self.post('refer',c,True)
+        for op in ['thread','pin','question']:
+            with self.assertRaises(HTTPError):self.post(op,c,True)
+        with patch.object(conversations.time,'monotonic',return_value=5000):
+            item=app.action('new',req|dict(sharePin=True))
+            self.assertTrue(item['shared'])
+        with patch.object(conversations.time,'monotonic',return_value=6801):
+            self.assertFalse(app.action('track',dict(id=item['id']))['shared'])
+
     def test_private(self):
         c=self.new()
         with self.assertRaises(HTTPError):self.post('desk')

@@ -12,19 +12,21 @@ _cache={}
 _weather_lock=threading.Lock()
 _worker=threading.Lock()
 
-def weather():
+def weather(lat=25.61,lon=85.14):
     # Called only after the user chooses live conditions. No report or user location.
     with _weather_lock:
-        if _cache.get('until',0)>time.monotonic():return _cache['data']
+        point=(round(lat,2),round(lon,2))
+        if _cache.get('point')==point and _cache.get('until',0)>time.monotonic():return _cache['data']
+        url=URL.replace('25.61',str(point[0])).replace('85.14',str(point[1]))
         try:
-            with urlopen(URL,timeout=6) as response:
+            with urlopen(url,timeout=6) as response:
                 cur=json.load(response)['current']
             temp=float(cur['temperature_2m'])
             if not math.isfinite(temp):raise ValueError()
             result=dict(temperature=round(temp,1),code=int(cur['weather_code']),at=cur['time'])
         except (OSError,ValueError,KeyError,TypeError):
             return {'unavailable':True}
-        _cache.update(until=time.monotonic()+900,data=result)
+        _cache.update(point=point,until=time.monotonic()+900,data=result)
         return result
 
 def capabilities():
