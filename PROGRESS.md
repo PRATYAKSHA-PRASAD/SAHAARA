@@ -1,5 +1,15 @@
 # Sahaara · December 18, 2026 IST
 
+## Seasonal redesign · 19 December 2026
+
+- Run `.\\demo.cmd winter` in PowerShell, port 8772. The temporary demo uses the desk key in that terminal. Check-in confirmed by Pratyaksha. Target 20 December, 9 pm IST.
+- Three original illustrated headers, Gali, Patchwork and Postcard. Sahaara remains the default pending name and symbol selection. Preview only, no trademark clearance. Weather lookup is optional. A simulated fog response changed the motto. No claim of current weather verification.
+- Tested desktop and 390 px Chrome emulation. With WSL Docker and local SAM, ui_check.py verified Match at 2.05 km, River Hub 12 to 9, moderation, Route and shortages remaining open on both viewports. india_check.py verified Mumbai with four needs, chat, revocation and independent follow-up. referral_check.py verified reopening and unchanged stock. 42 backend tests passed. After changing the artwork, rechecked mobile width with a long Hindi name in each style.
+- Synthetic Hindi and English speech produced editable transcripts. Hindi missed words and choosing the wrong language produced incorrect English. Synthetic waste photo and clip both suggested Street waste. No automatic submission. Narrated cursor guides cover public hazards and need human pronunciation review.
+- Next choose identity, record the 160-second submission separately, check public files, history, licences and event eligibility before requesting permission to push. Preserve submitted commit with a tag. After the event evaluate matching, speech and moderation abuse, improve weather coverage, onboard verified NGOs and define volunteer roles. Never treat two sessions as two verified people.
+
+### Earlier milestones
+
 ## Dec 19 · India preview
 
 - In PowerShell run `.\demo.cmd india` on the prepared laptop. This opens a fresh temporary session at port 8770. The desk key belongs to that terminal only. Separate older sessions can keep running. The checkout retains their older static assets.

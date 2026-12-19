@@ -1,0 +1,113 @@
+function checkedNeeds(){return Array.from(document.querySelectorAll('#more input:checked'),b=>b.value)}
+function needChoices(){
+ return `<fieldset class="needset" id="more"><legend>${t('What would help? Select all that apply.','क्या मदद चाहिए? सभी ज़रूरतें चुनें।')}</legend>
+ ${Object.entries(data.groups).map(([group,[,items]])=>`<h4>${label(group)}</h4><div class="needs">${items.map(n=>`<label class="tick"><input type="checkbox" value="${esc(n)}">${label(n)}</label>`).join('')}</div>`).join('')}</fieldset>`
+}
+function moreNeeds(){
+ const selected=checkedNeeds();
+ if(selected.length>1||!data.areas.includes($('area').value)){
+  $('qty').value='';$('units').hidden=true
+ }
+ if(selected.length&&!$('qty').value)$('destination').textContent=t('Ask a nearby team to assess these needs. No stock count required.','पास की टीम ज़रूरतें जाँचेगी। मात्रा बताना ज़रूरी नहीं है।')
+}
+function privateFields(){
+ return `<label>${t('Private description · optional','निजी विवरण · वैकल्पिक')}<textarea id="description" rows="3" maxlength="480" placeholder="${t('Describe what you saw. No names, phone numbers or addresses.','स्थिति बताएँ। नाम, फोन, पता न दें।')}"></textarea></label>`
+}
+function extraSummary(c){
+ if(!c.needs)return '';
+ return `<div class="tags">${c.needs.slice(1).map(n=>pill(label(n))).join('')}</div>${c.locality?`<p>${esc(c.locality)}</p>`:''}${c.description?`<p class="note">${esc(c.description)}</p>`:''}
+ ${c.needs.length>1?`<p>${t('Teams for review','समीक्षा दल')} · ${[...new Set(c.needs.map(n=>Object.values(data.groups).find(([,a])=>a.includes(n))?.[0]))].map(label).join(' · ')}</p>`:''}`
+}
+function attachChat(root,c,staff){
+ if(!c.needs)return;
+ const area=document.createElement('div');root.append(area);
+ const active=['Referred','Reserved','Acknowledged'].includes(c.status);
+ if(c.shared&&(!staff||active)){
+  const b=document.createElement('button');b.className='outline';
+  b.textContent=staff?t('View consented pin','अनुमति वाला बिंदु देखें'):t('Stop sharing pin','स्थान साझा करना बंद करें');
+  area.append(b);
+  b.onclick=()=>task(b,async()=>{
+   const r=await api(staff?'pin':'revoke',{id:c.id});
+   if(!area.isConnected)return;
+   b.remove();
+   if(!staff){area.prepend(document.createTextNode(t('Pin removed','स्थान हटाया')));return}
+   const view=document.createElement('div');view.className='geo';area.append(view);
+   const m=baseMap(view,r.pin,16);dot(m,r.pin);
+   const coords=document.createElement('p');coords.textContent=t('Private demo pin · ','निजी बिंदु · ')+r.pin.map(v=>v.toFixed(5)).join(', ');
+   area.append(coords);
+   const hide=()=>{m.remove();view.remove();coords.remove();clearInterval(timer)};
+   const timer=setInterval(async()=>{
+    if(!area.isConnected)return hide();
+    try{await api('pin',{id:c.id})}catch{hide()}
+   },3500);
+   setTimeout(()=>{if(coords.isConnected)hide()},Math.min(30000,r.seconds*1000))
+  })
+ }
+ if(!c.consent)return;
+ const talk=document.createElement('section');talk.className='chat';area.append(talk);
+ talk.innerHTML=`<h3>${t('Private messages','निजी संदेश')}</h3><div class="lines" aria-live="polite"></div>
+ <p class="needed" role="status"></p>
+ ${active?`<label>${staff?t('Ask the reporter','रिपोर्टर से पूछें'):t('Optional reply','वैकल्पिक उत्तर')}<textarea maxlength="360" rows="2" placeholder="${t('No contact details, addresses or photos','संपर्क, पता या फोटो न दें')}"></textarea></label><button class="send">${staff?t('Send question','सवाल भेजें'):t('Send reply','जवाब भेजें')}</button>`:t('Messages open after assignment.','आवंटन के बाद संदेश भेजें।')}`;
+ const lines=talk.querySelector('.lines'),warning=talk.querySelector('.needed');
+ let last=-1;
+ async function read(){
+  const messages=await api('thread',{id:c.id});
+  if(!talk.isConnected||messages.length<=last)return;
+  last=messages.length;
+  if(!staff&&!active&&messages.length&&c.status==='Review'&&$('code')?.value.trim()===c.id){
+    const latest=await api('track',{id:c.id});
+    if(latest.status!=='Review'&&talk.isConnected){await track();return}
+  }
+  lines.innerHTML=messages.map(m=>`<p><b>${label(m.role)}</b> · ${new Date(m.stamp*1000).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})} IST<br>${esc(m.body)}</p>`).join('')||t('No messages yet.','अभी कोई संदेश नहीं।');
+  const pending=messages.at(-1)?.role==='Team'||c.question;
+  warning.textContent=pending?t('Reply optional. The team must verify independently if nobody replies. This stays open.','उत्तर वैकल्पिक है। उत्तर न मिले तो दल स्वयं जाँच करे। मामला खुला रहेगा।'):'';
+  if(staff){
+   for(const b of root.querySelectorAll('[data-case-action]')){
+    if(['close','resolve','dismiss'].includes(b.dataset.caseAction))b.hidden=!!pending;
+    if(b.dataset.caseAction==='verify')b.hidden=!pending
+   }
+  }
+ }
+ const refresh=()=>read().catch(()=>{warning.textContent=t('Reload to reconnect.','फिर लोड करें।')});
+ refresh();
+ const timer=setInterval(()=>{if(!talk.isConnected)clearInterval(timer);else if(!document.hidden)refresh()},4000);
+ const send=talk.querySelector('.send');
+ if(send)send.onclick=()=>task(send,async()=>{
+  const field=talk.querySelector('textarea');
+  await api(staff?'question':'reply',{id:c.id,text:field.value});
+  field.value='';await read()
+ })
+}
+function weather(){
+ if($('motto'))$('motto').textContent=headline();
+ const el=$('weather');if(!el)return;
+ const city=targetCity,now=live&&live.city===city&&Date.now()-live.loaded<900000?live:null;
+ el.innerHTML=`<div class="line"><b>${esc(city)}</b><span id="time">${ist()} IST</span></div>
+ ${now?`<strong class="temp">${esc(now.temperature)}°C</strong><p>${esc(now.at.replace('T',' '))} IST · ${climate(now.code,now.temperature)}</p>`:`<p>${t('Current weather has not been loaded.','वर्तमान मौसम लोड नहीं किया गया।')}</p>`}
+ <button id="lookup" class="outline">${t('Check current weather','वर्तमान मौसम देखें')}</button>
+ <p class="note">${t('Only the city centre goes to','सिर्फ शहर का केंद्र भेजा जाता है')} <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>. ${t('No report or precise pin.','रिपोर्ट या सटीक बिंदु नहीं।')}</p>`;
+ const btn=$('lookup');
+ btn.onclick=()=>task(btn,async()=>{
+  const r=await api('weather',{city});
+  if(!btn.isConnected)return;
+  if(r.unavailable){live=null;weather();el.querySelector('p').textContent=t('Weather unavailable. Try again later.','मौसम उपलब्ध नहीं।');return}
+  live={...r,city,loaded:Date.now()};weather();
+  setTimeout(()=>{if(targetCity===city)weather()},900100)
+ })
+}
+function tutorial(){
+ const dialog=$('guide');
+ dialog.innerHTML=`<div class="line"><h2>${t('How to use Sahaara','सहारा का उपयोग')}</h2><button class="outline" id="backGuide">${t('Close','बंद करें')}</button></div>
+ <video controls playsinline preload="none" aria-label="Walkthrough" src="/winter-${hi?'hi':'en'}.mp4"></video>
+ <p class="note">${t('English walkthrough · fictional examples','हिन्दी वीडियो · काल्पनिक उदाहरण')}</p>
+ <ol>${[
+ t('For immediate danger in India, call 112 directly. This simulation cannot send help.','भारत में तत्काल खतरे पर सीधे 112 पर कॉल करें। यह अभ्यास सहायता नहीं भेजता।'),
+ t('For a person or animal choose Private assistance. Type a fictional situation or use Group in need. Never photograph a vulnerable person.','व्यक्ति या पशु के लिए निजी सहायता चुनें। स्थिति लिखें। किसी असुरक्षित व्यक्ति का फोटो न लें।'),
+ t('Search your town, use the location button or tap the map. Zoom with + and −. Keep precise sharing off unless using a fictional meeting point.','शहर खोजें, स्थान चुनें या नक्शे पर दबाएँ। + और − से ज़ूम करें। सटीक स्थान के लिए सिर्फ काल्पनिक बिंदु लें।'),
+ t('Tick all relevant needs and add a private description. Leave quantities blank if unsure.','सभी ज़रूरतें और विवरण भरें। संख्या पता नहीं तो खाली छोड़ें।'),
+ t('Opt in to messaging and save your private code. Reopen Track to see questions. You can skip replies or report Still needed.','संदेश की अनुमति दें और निजी कोड रखें। ट्रैक में सवाल देखें। उत्तर वैकल्पिक है।'),
+ t('Use Public hazard for closures, construction, open manholes or fog. The desk reviews before publishing. Find help shows reviewed alerts.','सड़क बंद, निर्माण, खुले मैनहोल या कोहरे की रिपोर्ट सार्वजनिक खतरे में दें। जाँच के बाद ही यह प्रकाशित होती है।'),
+ t('Use Donate for a fictional offer. The Patna desk must accept it before stock changes.','दान में काल्पनिक प्रस्ताव दें। स्वीकृति पर ही स्टॉक बदलेगा।')
+ ].map(v=>`<li>${v}</li>`).join('')}</ol>`;
+ $('backGuide').onclick=()=>dialog.close();dialog.onclose=()=>dialog.querySelector('video').pause();dialog.showModal()
+}

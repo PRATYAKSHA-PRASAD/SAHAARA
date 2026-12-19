@@ -1,4 +1,4 @@
-"""Opt-in local browser tests. Use --vision. Speech input is retired."""
+"""Opt-in local browser tests. Use --vision or --audio with a synthetic WAV."""
 from pathlib import Path
 import argparse,threading,tempfile,subprocess
 from playwright.sync_api import sync_playwright,expect
@@ -8,6 +8,20 @@ def check(page,base,opts,tmp):
     page.on('pageerror',lambda exc:print(str(exc)))
     page.set_default_timeout(8000)
     page.goto(base)
+    if opts.audio:
+        page.click('#voice')
+        page.select_option('#spoken',opts.spoken)
+        page.set_input_files('#file',opts.audio)
+        expect(page.locator('#preview audio')).to_be_visible()
+        page.click('#analyze')
+        expect(page.locator('#analyze')).to_be_enabled(timeout=110000)
+        message=page.input_value('#note')
+        print('Synthetic audio',ascii(message))
+        assert message.strip()
+        page.fill('#note','Patna Junction par 3 kambal chahiye')
+        page.click('#read')
+        expect(page.locator('#area')).to_have_value('Patna Junction')
+        page.reload()
     if opts.vision:
         page.click('#vision')
         page.click('#sample')
@@ -44,9 +58,11 @@ with av.open(sys.argv[1],'w') as file:
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
+    parser.add_argument('--audio',type=Path)
+    parser.add_argument('--spoken',choices=['hi','en','auto'],default='en')
     parser.add_argument('--vision',action='store_true')
     opts=parser.parse_args()
-    if not opts.vision:parser.error('choose --vision')
+    if not (opts.audio or opts.vision):parser.error('choose --vision or --audio PATH')
     with tempfile.TemporaryDirectory() as folder,sync_playwright() as pw:
         tmp=Path(folder)
         app.DB=tmp/'test.sqlite'

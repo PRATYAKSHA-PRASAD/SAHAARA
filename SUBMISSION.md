@@ -10,7 +10,7 @@ AWS SAM CLI runs three Python Lambda handlers locally in Docker. Match filters f
 
 ## Recording plan · 160 seconds
 
-Start demo.cmd india with fresh inventory. Keep keys, tracking codes, usernames and paths off camera. Never film a person in distress or call a helpline. Use visible cuts for waits. Keep the map credits visible.
+Start demo.cmd winter with fresh inventory. Keep keys, tracking codes, usernames and paths off camera. Never film a person in distress or call a helpline. Use visible cuts for waits. Keep the map credits visible.
 
 | Time | Screen and narration |
 | --- | --- |
@@ -28,7 +28,7 @@ Start demo.cmd india with fresh inventory. Keep keys, tracking codes, usernames 
 
 I used ChatGPT for planning and starter-code assistance, Codex for implementation, UI, tooling, testing and documentation, and Google Antigravity for a read-only review. The generated street example uses OpenAI image generation. The interface uses HTML, CSS, JavaScript and custom SVG. Python and SQLite run locally. AWS SAM CLI and Docker run the handlers. Playwright and Chrome exercise the UI.
 
-The earlier speech experiment used faster-whisper and was removed from the UI after transcription errors. The in-app guide uses Microsoft Zira narration. The India edition uses Leaflet, OpenStreetMap and [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for GeoNames data. Visual suggestions use [quantized CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) with ONNX Runtime. These are pretrained models. Model weights are separate. Optional city conditions come from [Open-Meteo](https://open-meteo.com/). Offline map data from [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+Experimental voice typing uses faster-whisper. The guides use Microsoft Zira and Kokoro hf_alpha with eSpeak NG. The India edition uses Leaflet, OpenStreetMap and [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for GeoNames data. Visual suggestions use [quantized CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) with ONNX Runtime. These are pretrained models. Model weights are separate. Optional city conditions come from [Open-Meteo](https://open-meteo.com/). Offline map data from [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Release checklist
 

@@ -6,13 +6,19 @@ For immediate danger in Bihar call **112** directly ([Bihar Police](https://poli
 
 ## Start with an observation
 
-Run `.\demo.cmd india` in PowerShell from the prepared checkout. It opens an isolated Windows app window at port 8770, without stopping sessions at 8766 or 8768. The terminal contains your private desk key. Closing the terminal ends the temporary demo. Select **How to use** for the English narrated video and Hindi or English written guide. This is a local simulation, with no real NGO or public service integrations.
+Run `.\demo.cmd winter` in PowerShell from the prepared checkout. It opens an isolated Windows app window at port 8772, without stopping sessions at 8766 or 8768. The terminal contains your private desk key. Closing the terminal ends the temporary demo. Select **How to use** for the narrated video and written guide in the selected language. This is a local simulation, with no real NGO or public service integrations.
+
+Choose an optional city or skip location. City weather from Open-Meteo changes the headline only after a successful lookup. The seasonal setting uses November through February for winter. The artwork selector switches between Gali, Patchwork and Postcard. Try logos previews 32 alternative names and eight symbols in memory.
+
+Dense fog, thunderstorms and felt shaking require two reporting sessions in the same area within 30 minutes and coordinator review. Sessions do not establish independent witnesses. Weather alone never publishes a report.
+
+The English and Hindi cursor walkthroughs use local screen captures, synthetic Microsoft Zira and [Kokoro hf_alpha](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) narration with eSpeak NG, encoded using PyAV. These are in-app guides. See SUBMISSION.md for the separate pitch. ChatGPT and Codex assisted with design, SVG artwork, implementation and testing.
 
 ### Try a multi-need report
 
 1. Choose Private assistance → Group in need → Read sample message. Search Mumbai and select the matching entry. If needed add a fictional neighbourhood in the private locality field. The search runs locally. The public map shows only demo services and reviewed public hazards.
-2. Choose Warm clothing, then Add other needs → Meals, Drinking water and Shelter beds. Leave group size unsure. Add a short description and opt in to Track messages. Confirm and keep the code private. Never include real names, phone numbers, photographs of people, house numbers or precise personal details.
-3. Open the same local URL in another window. At Response desk enter the terminal key. Choose Refer for assessment. AWS SAM Refer returns a joint destination for needs spanning different teams. A single simulated coordinator handles this inbox. No stock is deducted. Confirm delivery and follow up within the demo only.
+2. Tick Warm clothing, Meals, Drinking water and Shelter beds. Leave group size unsure. Add a short description and opt in to Track messages. Confirm and keep the code private. Never include real names, phone numbers, photographs of people, house numbers or precise personal details.
+3. Open the same local URL in another window. At Response desk enter the terminal key. Choose Request nearest NGO. AWS SAM Refer returns a joint destination for needs spanning different teams. The app ranks eligible fictional teams by distance. Select NGO accepts or Decline & try next. No stock is deducted. Confirm delivery and follow up within the demo only.
 4. Send a question. A reporter with the case code can view the thread in Track and optionally reply. Messages refresh about every four seconds while the thread is open and visible. There are no background notifications. If unanswered, acknowledgement is allowed but closure requires an independent simulated check. Recording verification keeps the case open until an explicit resolution. A reporter can choose Still needed to reopen.
 5. Run `python india_check.py` in the UI test environment. It uses separate Chrome pages, a synthetic Mumbai location and no real outreach. The dedicated pin control is optional. Only the shared coordinator key can retrieve it after assignment. It is held in server memory for at most 30 minutes of access, expires on server exit, and is invalidated on closure or Track → Stop sharing pin. A displayed copy is rechecked every few seconds. No control can recall a screenshot. No individual NGO authentication exists. Use fictional meeting points only.
 6. Text, locality, selected needs, message history and status are stored locally in SQLite. Anyone with the tracking code can see the private conversation. Simple input validation cannot reliably detect sensitive text. Persistent mode has no retention policy. Do not use this demo for real cases.
@@ -21,9 +27,9 @@ Run `.\demo.cmd india` in PowerShell from the prepared checkout. It opens an iso
 
 1. In Report → Private assistance choose **Group in need** → **Read sample message**. Try deleting the place from the sentence, then read again. Search for Boring Road or tap the Patna map. Confirm the highlighted broad area. A map tap snaps to a reference area or zone.
 2. Choose Warm clothing. Leave group size as Unsure and enable private follow-up. Confirm and save your tracking code privately. A count of people never turns into a quantity of goods. Only known blanket, bed and meal requests use the stock matcher.
-3. In Response desk load cases with the new terminal key. Choose **Refer for assessment**. The Refer Lambda handler receives only the service and area. It selects a simulated specialist desk by category. No stock is deducted. Hold or dismiss questionable cases.
-4. Choose **Ask about group size**. In Track enter the code and reply with a range. Return to Response desk, check the reply, simulate acknowledgement and mark resolved. Return to Track and try **Still needed**. The case returns to the assigned inbox without another reservation. Check again after a second resolution. The code acts as a bearer secret.
-5. Use typed messages. The speech prototype was retired after missed words in microphone testing. The tutorial uses synthetic narration.
+3. In Response desk load cases with the new terminal key. Choose **Request nearest NGO**. The Refer Lambda handler receives only the service and area. It selects a simulated specialist desk by category. No stock is deducted. Hold or dismiss questionable cases.
+4. Choose **NGO accepts**, then **Ask about group size**. In Track enter the code and reply with a range. Return to Response desk, check the reply and mark resolved. Return to Track and try **Still needed**. The case returns to the assigned inbox without another reservation. Check again after a second resolution. The code acts as a bearer secret.
+5. Use typed messages. Voice typing is experimental. Select Hindi or English, then correct missed words before review. The tutorial uses synthetic narration.
 
 Run `python referral_check.py` with Playwright and Chrome to rehearse the new case. It uses a test server and simulated interactions. As with the other UI checks, set SAHAARA_SAM first for local Docker execution.
 
@@ -59,7 +65,7 @@ Open http://127.0.0.1:8765 and keep the terminal running. Keep the key in that t
 2. In **Response desk**, enter your current terminal key and load cases. Match & reserve. Sunrise has only one. River Hub has twelve and should have nine left. Select River Hub in the inbox, simulate desk acknowledgement, mark resolved, then revisit Track and enter the saved code. Leaving Response desk clears the desk key. Use **Clear & lock** before handing the device to someone else.
 3. Make one small edit in the message box. Replace 3 with 13. Predict whether stock will split across hubs. Read, confirm and try to reserve. No single hub can cover it, so Review remains. A possible repeat is a prompt to check, never proof of misuse.
 4. Try “दानापुर में एक बिस्तर” and then “Danapur no 2 meals”. Check that the latter requires manual entry. No draft submits automatically.
-5. Choose Public hazard and send dense fog for review. Verify the empty public board, then verify and publish from the desk. Check the public map. Alerts expire on refresh two hours after reporting.
+5. Choose Public hazard and send an open manhole for review. Verify the empty public board, then verify and publish from the desk. Check the public map. Alerts expire on refresh two hours after reporting.
 6. Offer two blankets to Sunrise. Its stock stays at one until a coordinator accepts. Now three are available. Try a fictional surplus meal offer and decline it. No contact, pickup or food distribution occurs.
 
 ## AWS SAM on this Windows machine
@@ -101,7 +107,7 @@ Tracking codes are bearer secrets. Local users can read the database. The key is
 
 ### Decisions and public data
 
-The browser loads portal.html, portal.js, india.js, support.js, theme.css and portal.css. Earlier assets are retained for existing demo sessions. The current map uses Leaflet, an offline Indian place index, offline Patna geometry and optional online street tiles. A coordinator simulates the assigned teams. No real organisation is authenticated or contacted.
+The browser loads winter.html, winter.js, season.js, near.js, tools.js, theme.css, portal.css and winter.css. Earlier assets are retained for existing demo sessions. The current map uses Leaflet, an offline Indian place index, offline Patna geometry and optional online street tiles. A coordinator simulates the assigned teams. No real organisation is authenticated or contacted.
 
 AWS SAM CLI runs three small Python Lambda handlers in Docker. Match answers “Which desk can cover the request?” Route answers “Which civic desk handles this reviewed category?” Try the same WSL invocation above with `Route -e civic.json`. Refer selects an assessment desk by category. These functions can be tested separately with fixed events and the same runtime definition as the UI. Python alone works for quick tests. In SAM mode the app requires a matching result from SAM before applying a decision. The local server holds the desk key, database and decision receipts. No handler receives pins, locality notes, private descriptions, chat messages, images or tracking codes. No AWS cloud resources are created.
 
@@ -119,7 +125,7 @@ py -3.12 fetch_models.py
 
 Keep the environment and weights outside Git. SAHAARA_MODELS can override the sibling Sahaara-ML directory for both scripts. Text and manual selection work without models.
 
-- Speech input is absent from the current interface. Earlier model dependencies and local experiments remain in the checkout for reproducibility.
+- Local speech recognition may mishear words or place names. Earlier model dependencies and local experiments remain in the checkout for reproducibility.
 - **Photo / video** switches to public hazards. Try a generated street scene → Suggest issue locally → check Street waste → choose Danapur → Send for review. Confirm the board remains empty. In Response desk verify and publish, then inspect Find help. Use only synthetic people-free scenes. No accident footage, faces or plates. CLIP compares a still or three silent frames with short labels. User-selected previews stay hidden until a people-free confirmation. The confirmation is a self-check, with no automatic anonymization. If a person is involved, switch to private text. A weak or divided result can leave the issue blank. This cannot reliably detect sensitive content, diagnose emergencies or identify who needs help.
 - Chrome decodes media up to 20 MB and sends resized scene pixels to a local worker. No images are stored. Type `python media_check.py --vision` to exercise the generated photo and repeated-frame clip.
 - Check current weather requests an [Open-Meteo](https://open-meteo.com/) city estimate and time in IST. The provider sees a public city reference point and network IP. Results cache for 15 minutes. Service failures show an unavailable state. There is no simulated fallback. See [terms](https://open-meteo.com/en/terms).
