@@ -28,11 +28,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw,app.ThreadingH
  assert calls==[{'city':'Mumbai'}],calls
  print('Location request',calls)
  assert p.input_value('#area')=='Mumbai'
+ hero=p.inner_text('#motto')
+ assert 'You noticed.' in hero
+ assert 'kindness' in p.inner_text('#seasonLine')
  for code,temp,theme in [(45,7,'fog'),(65,21,'rain'),(95,22,'storm'),(0,38,'heat'),(3,8,'winter')]:
   response.update(code=code,temperature=temp)
   p.click('#lookup')
   p.wait_for_selector('body[data-sky='+theme+']')
-  print(theme,p.inner_text('#motto').replace('\n',' '))
+  assert hero==p.inner_text('#motto')
+  sub=p.inner_text('#seasonLine')
+  assert {'fog':'unseen','rain':'shelter','storm':'shelter','heat':'shade','winter':'winter'}[theme] in sub
+  print(theme,ascii(sub))
  assert not app.action('public',{})['alerts']
  p.fill('#writeNeed','Help reading a timetable')
  assert p.is_checked('#more input[value="Other assistance"]')

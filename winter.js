@@ -79,6 +79,7 @@ function header(){
  $('urgent').insertAdjacentHTML('beforeend',`<button id="learn" class="outline">${t('How to use','कैसे उपयोग करें')}</button>`);
  $('learn').onclick=tutorial;
  $('askAI').textContent=t('Ask Sahaara · AI','सहारा से पूछें · AI');
+ $('askAI').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 31C10 3 61 3 61 31C61 46 48 51 31 50L18 57L19 46Q10 41 10 31Z"/><path d="M44 22C35 16 23 23 31 28L40 31C49 36 36 43 27 37"/></svg>');
  $('askAI').onclick=openAssistant;
  $('privacy').textContent=t('Fictional teams · Optional location · No dispatch','काल्पनिक संस्थाएँ · स्थान वैकल्पिक · कोई असली प्रेषण नहीं')
 }

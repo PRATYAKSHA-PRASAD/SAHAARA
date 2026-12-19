@@ -16,27 +16,62 @@ function outlook(){
   else theme=wintry()&&r.temperature<20?'winter':'neighbours';
  }
  const lines={
-  winter:[t('Winter care','सर्दी में साथ'),t('Let’s make winter','इस सर्दी में'),t('warm for everyone.','सबको गर्माहट दें।')],
-  sun:[t('Sunny skies','खिली धूप'),t('Share a little','थोड़ी धूप,'),t('sunshine today.','थोड़ी खुशी बाँटें।')],
-  heat:[t('Hot weather','गर्मी'),t('Share water.','पानी बाँटें।'),t('Share shade.','छाँव बाँटें।')],
-  storm:[t('Thunderstorms','आँधी'),t('When storms gather,','तूफ़ान में'),t('stay connected.','साथ रहें।')],
-  fog:[t('Foggy skies','कोहरा'),t('Through the fog,','कोहरे में'),t('look out for each other.','एक दूसरे का ख़याल रखें।')],
-  rain:[t('Rainy skies','बारिश'),t('A little shelter','बारिश में'),t('goes a long way.','थोड़ा आसरा दें।')],
-  neighbours:[t('Neighbourhood care','पड़ोस का साथ'),t('A little closer.','थोड़ा करीब।'),t('A little kinder.','थोड़ी परवाह।')]
- };
- const [title]=lines[theme];
- const [,first,second]=wintry()?lines.winter:[null,t('Sahaara','सहारा'),''];
- return {theme,title,first,second,r}
+ "winter": [
+  "Winter care",
+  "Let’s make winter warm for everyone.",
+  "सर्दी में साथ",
+  "आइए, इस सर्दी में सबको गर्माहट दें।"
+ ],
+ "heat": [
+  "Hot weather",
+  "When the sun is harsh, be someone’s shade.",
+  "गर्मी",
+  "तेज़ धूप में किसी की छाँव बनें।"
+ ],
+ "rain": [
+  "Rain",
+  "When it pours, let’s be the shelter.",
+  "बारिश",
+  "जब बारिश तेज़ हो, किसी का आसरा बनें।"
+ ],
+ "fog": [
+  "Fog",
+  "Even in this thick fog, let no one go unseen.",
+  "कोहरा",
+  "घने कोहरे में भी कोई नज़र से छूट न जाए।"
+ ],
+ "storm": [
+  "Thunderstorms",
+  "When it pours, let’s be the shelter.",
+  "आँधी और बारिश",
+  "जब बारिश तेज़ हो, किसी का आसरा बनें।"
+ ],
+ "sun": [
+  "Sunny skies",
+  "A good day to pass kindness forward.",
+  "खिली धूप",
+  "आज किसी के काम आएँ।"
+ ],
+ "neighbours": [
+  "Neighbourhood care",
+  "Sometimes, all someone needs is someone.",
+  "पड़ोस का साथ",
+  "कभी-कभी बस किसी का साथ चाहिए।"
+ ]
+};
+ const [title,subtitle,hnTitle,hnSubtitle]=lines[theme];
+ return {theme,title:t(title,hnTitle),subtitle:t(subtitle,hnSubtitle),r}
 }
 function paint(){
  if(!$('motto'))return;
- const {theme,title,first,second,r}=outlook();
+ const {theme,title,subtitle,r}=outlook();
  document.body.dataset.sky=theme;
  const picture='shawl';
  const src='/'+picture+'.png';
  if($('feature').getAttribute('src')!==src)$('feature').src=src;
  $('condition').textContent=r?targetCity+'  ·  '+r.temperature+'°C  /  '+title:title;
- $('motto').innerHTML=first+' <em>'+second+'</em>';
+ $('motto').innerHTML=t('You noticed. <em>That’s where it starts.</em>','आपने देखा। <em>यहीं से शुरुआत होती है।</em>');
+ $('seasonLine').textContent=subtitle;
 }
 function restyle(){
  $('word').innerHTML=stamp()+'<span>'+t('Sahaara','सहारा')+'</span>';
@@ -50,7 +85,7 @@ function campaign(){
  $('hero').hidden=page!==0;
  $('hero').innerHTML=`<img id="feature" alt="" fetchpriority="high"><div class="wrap cover">
  <div id="condition"></div><h1 id="motto"></h1>
- <p>${t('Spotted someone who could use a hand? Start a private request or flag a hazard for your neighbourhood.','किसी को मदद की ज़रूरत है? निजी अनुरोध करें या पड़ोस के खतरे की सूचना दें।')}</p>
+ <p id="seasonLine"></p>
  <div class="heroActions"><button id="begin">${t('Start a report','रिपोर्ट करें')} <span>↘</span></button>
  <button id="guideCTA"><span>▶</span> ${t('See how it works','कैसे काम करता है')}</button></div></div>`;
  $('begin').onclick=()=>{goStep(1)};
