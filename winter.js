@@ -79,7 +79,7 @@ function header(){
  $('urgent').insertAdjacentHTML('beforeend',`<button id="learn" class="outline">${t('How to use','कैसे उपयोग करें')}</button>`);
  $('learn').onclick=tutorial;
  $('askAI').textContent=t('Ask Sahaara · AI','सहारा से पूछें · AI');
- $('askAI').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 31C10 3 61 3 61 31C61 46 48 51 31 50L18 57L19 46Q10 41 10 31Z"/><path d="M44 22C35 16 23 23 31 28L40 31C49 36 36 43 27 37"/></svg>');
+ $('askAI').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" data-mark="dialogue" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 102 102" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.7"><path d="M24 46C21 22 41 12 71 15L80 12L75 25Q65 38 43 32Q28 28 24 46ZM39 32C45 47 75 39 78 56"/><g transform="rotate(180 51 51)"><path d="M24 46C21 22 41 12 71 15L80 12L75 25Q65 38 43 32Q28 28 24 46ZM39 32C45 47 75 39 78 56"/></g></svg>');
  $('askAI').onclick=openAssistant;
  $('privacy').textContent=t('Fictional teams · Optional location · No dispatch','काल्पनिक संस्थाएँ · स्थान वैकल्पिक · कोई असली प्रेषण नहीं')
 }
