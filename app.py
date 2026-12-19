@@ -7,6 +7,7 @@ from context_local import weather, capabilities, infer
 from service import referral
 from service.router import LOCAL, INDIA
 import conversations as chat
+import outreach
 from service.civic import handler as route, DESKS
 
 ROOT=Path(__file__).resolve().parent
@@ -22,7 +23,7 @@ SEED=[('Sunrise Desk','Patna Junction','Blankets',1),('River Hub','Gandhi Maidan
 
 def init():
     with closing(sqlite3.connect(DB)) as db, db:
-        db.executescript(chat.SCHEMA)
+        db.executescript(chat.SCHEMA+outreach.SCHEMA)
         db.executescript("""
         CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY,name,area,kind,stock INTEGER CHECK(stock>=0));
         CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY,desk TEXT,engine TEXT,changed REAL);
@@ -92,6 +93,11 @@ def suggest(message):
         'Unsafe footpath':['unsafe footpath','broken pavement','टूटा फुटपाथ'],
         'Street waste':['garbage','waste','rubbish','trash','kachra','kooda','कचरा','कूड़ा'],
         'Road damage':['pothole','damaged road','road damage','gaddha','गड्ढा','गड्ढे','सड़क टूटी','सड़क टूटी'],
+        'Road closure':['road closed','road closure','road is closed','रास्ता बंद'],
+        'Construction':['construction','निर्माण'],
+        'Open manhole':['open manhole','खुला मैनहोल'],
+        'Thunderstorm':['thunderstorm','storm','आंधी','आँधी'],
+        'Felt shaking':['earthquake','tremors','भूकंप'],
         'Blocked road':['road blocked','blocked road','road band','सड़क बंद'],
         'Dense fog':['fog','kohra','कोहरा']}
     vocabulary.update({
@@ -159,6 +165,9 @@ def publish(db,ident):
         row=db.execute("SELECT area,kind FROM cases WHERE id=? AND status='Review'",(ident,)).fetchone()
         if not row or row['kind'] not in DESKS:
             raise ValueError('Only an open public hazard can be published.')
+        if row['kind'] in ('Thunderstorm','Dense fog','Felt shaking'):
+            if outreach.confirmations(db,row['area'],row['kind'])<2:
+                raise ValueError('Wait for a second session to report this issue in the same area within 30 minutes.')
         return dict(row)
     event=check()
     desk=invoke('Route',route,event)['desk']
@@ -168,7 +177,7 @@ def publish(db,ident):
     db.execute("UPDATE cases SET status='Published' WHERE id=?",(ident,))
     return dict(status='Published',desk=desk,engine=receipt(db,ident,desk))
 
-def refer(db,ident):
+def refer(db,ident,invite=False):
     def check():
         row=db.execute("SELECT area,kind FROM cases WHERE id=? AND status='Review' AND qty IS NULL",(ident,)).fetchone()
         if not row or row['kind'] not in referral.DESKS:
@@ -181,6 +190,9 @@ def refer(db,ident):
     desk=invoke('Refer',referral.handler,event)['desk']
     db.execute('BEGIN IMMEDIATE')
     if check()!=event or not desk:raise ValueError('Review changed. Please retry.')
+    if invite:
+        state=outreach.send(db,ident,event['area'],desk)
+        return dict(status=state,desk=desk,engine=receipt(db,ident,desk))
     db.execute("UPDATE cases SET status='Referred' WHERE id=?",(ident,))
     return dict(status='Referred',desk=desk,engine=receipt(db,ident,desk))
 
@@ -216,7 +228,7 @@ def reserve(db,ident):
     return dict(status='Reserved',engine=receipt(db,ident,desk))
 
 def action(op,d,key=''):
-    if op in ('pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
+    if op in ('invite','take','pass','pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
         raise ValueError('Enter the desk key printed in your terminal.')
     if op=='weather':
         city=d.get('city','Patna')
@@ -228,6 +240,7 @@ def action(op,d,key=''):
         return draft(str(d.get('message','')))
     with closing(sqlite3.connect(DB,timeout=110)) as db, db:
         db.row_factory=sqlite3.Row
+        if op=='invite':return refer(db,d.get('id',''),True)
         if op=='refer':return refer(db,d.get('id',''))
         if op=='publish':
             return publish(db,d.get('id',''))
@@ -238,7 +251,7 @@ def action(op,d,key=''):
             return [dict(r) for r in db.execute(sql,args)]
         partners=rows('SELECT * FROM partners')
         if op=='public':
-            return dict(areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),partners=partners,desks=DESKS,
+            return dict(directory=outreach.DIRECTORY,areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),partners=partners,desks=DESKS,
                         alerts=rows("SELECT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
                                     "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>?",(*HAZARDS,time.time()-7200,)),
                         engine='AWS SAM local (configured)' if SAM else 'Local Python')
@@ -261,8 +274,12 @@ def action(op,d,key=''):
             return rows('SELECT c.status,c.kind,c.area,c.qty,d.desk,d.engine,c.km,d.changed FROM decisions d JOIN cases c ON c.id=d.id ORDER BY d.changed DESC LIMIT 20')
         if op=='desk':
             pending=rows(offers_sql+" WHERE o.status='Review' ORDER BY o.created DESC")
-            entries=rows("SELECT c.*,o.band,o.consent,o.question,o.outcome,d.engine,d.desk FROM cases c LEFT JOIN observations o ON o.id=c.id LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Checking','Reserved','Referred','Published','Acknowledged') ORDER BY created DESC")
-            for item in entries:item.update(chat.details(db,item['id']))
+            entries=rows("SELECT c.*,o.band,o.consent,o.question,o.outcome,d.engine,d.desk FROM cases c LEFT JOIN observations o ON o.id=c.id LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Checking','Invited','Needs coordinator','Reserved','Referred','Published','Acknowledged') ORDER BY created DESC")
+            for item in entries:
+                item.update(chat.details(db,item['id']))
+                item.update(outreach.details(db,item['id']))
+                if item['kind'] in ('Thunderstorm','Dense fog','Felt shaking'):
+                    item['sightings']=outreach.confirmations(db,item['area'],item['kind'])
             return pending+entries
         if op in ('track','offer','credit','decline') and str(ident).startswith('offer-'):
             found=rows(offers_sql+' WHERE o.id=?',(ident,))
@@ -296,6 +313,10 @@ def action(op,d,key=''):
             duplicate=bool(rows("SELECT id FROM cases WHERE area=? AND kind=? AND created>? AND status!='Dismissed'",(area,kind,time.time()-1800)))
             ident=secrets.token_urlsafe(16)
             db.execute("INSERT INTO cases VALUES(?,?,?,?,?,'Review',NULL,NULL,?)",(ident,area,kind,qty,time.time(),duplicate))
+            if kind in ('Dense fog','Thunderstorm','Felt shaking'):
+                source=d.get('source','')
+                if not isinstance(source,str) or not re.fullmatch(r'[a-zA-Z0-9-]{8,64}',source):source='anonymous'
+                db.execute('INSERT INTO sightings VALUES(?,?)',(ident,source))
             if kind in referral.DESKS:
                 chat.create(db,ident,d)
                 db.execute('INSERT INTO observations(id,band,consent) VALUES(?,?,?)',(ident,band,consent))
@@ -303,6 +324,7 @@ def action(op,d,key=''):
         if not found:
             raise ValueError('Check your tracking code.')
         c=found[0]
+        if op in ('take','pass'):return outreach.respond(db,c,d,op=='take')
         observation=rows('SELECT band,consent,question,outcome FROM observations WHERE id=?',(ident,))
         if op in ('pin','revoke','thread','question','reply','verify'):
             return chat.thread(db,c,op,d,observation)
@@ -322,7 +344,7 @@ def action(op,d,key=''):
             return {'saved':True}
         if op in ('track','new'):
             info={k:c[k] for k in ('id','area','kind','qty','status')}
-            if observation:info.update(observation[0]);info.update(chat.details(db,ident))
+            if observation:info.update(observation[0]);info.update(chat.details(db,ident));info.update(outreach.details(db,ident))
             decision=rows('SELECT desk,engine FROM decisions WHERE id=?',(ident,))
             if decision:
                 info.update(decision[0])
@@ -365,6 +387,8 @@ class Web(BaseHTTPRequestHandler):
         assets={'/india.json':('service/india.json','application/json'),'/tour.mp4':('tour.mp4','video/mp4')}
         for file in ('india.js','support.js','portal.js','leaflet.js','leaflet.css','portal.css'):
             assets['/'+file]=(file,'text/css' if file.endswith('css') else 'text/javascript')
+        for name in ('winter.js','season.js','near.js','winter.css','tools.js','winter-en.mp4','winter-hi.mp4'):
+            assets['/'+name]=(name,'video/mp4' if name.endswith('.mp4') else 'text/css' if name.endswith('.css') else 'text/javascript')
         if self.path in assets:
             name,mime=assets[self.path]
             if (ROOT/name).is_file():self.reply(200,(ROOT/name).read_bytes(),mime)
@@ -381,7 +405,7 @@ class Web(BaseHTTPRequestHandler):
             mime={'/reporting.js':'text/javascript','/finder.js':'text/javascript','/areas.js':'text/javascript','/site.js':'text/javascript','/theme.css':'text/css','/patna.svg':'image/svg+xml','/skyline.svg':'image/svg+xml'}[self.path]
             self.reply(200,(ROOT/self.path[1:]).read_bytes(),mime)
         elif self.path=='/':
-            self.reply(200,(ROOT/'portal.html').read_bytes(),'text/html')
+            self.reply(200,(ROOT/'winter.html').read_bytes(),'text/html')
         else:
             self.send_error(404)
     def do_POST(self):

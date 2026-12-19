@@ -157,6 +157,30 @@ class Flow(unittest.TestCase):
         with patch.object(conversations.time,'monotonic',return_value=6801):
             self.assertFalse(app.action('track',dict(id=item['id']))['shared'])
 
+    def test_invitation_rotation(self):
+        initial=self.post('public')['partners']
+        c={'id':self.post('new',dict(kind='Warm clothing',area='Patna Junction',consent=True))['id']}
+        self.post('invite',c,True)
+        a=self.post('track',c)
+        self.assertEqual(a['target'],'Aangan Circle')
+        with self.assertRaises(HTTPError):self.post('close',c,True)
+        with self.assertRaises(HTTPError):self.post('take',c|dict(target=a['target']))
+        self.post('pass',c|dict(target=a['target']),True)
+        with self.assertRaises(HTTPError):self.post('take',c|dict(target=a['target']),True)
+        b=self.post('track',c)
+        self.assertEqual(b['target'],'Dawn Collective')
+        self.post('take',c|dict(target=b['target']),True)
+        self.assertEqual(self.post('track',c)['status'],'Acknowledged')
+        self.assertEqual(initial,self.post('public')['partners'])
+
+    def test_fog_corroboration(self):
+        c=self.new('Dense fog')
+        self.new('Dense fog')
+        with self.assertRaises(HTTPError):self.post('publish',c,True)
+        self.post('new',dict(kind='Dense fog',area='Patna Junction',qty=1,source='another-session'))
+        self.assertFalse(self.post('public')['alerts'])
+        self.post('publish',c,True)
+
     def test_private(self):
         c=self.new()
         with self.assertRaises(HTTPError):self.post('desk')
@@ -165,6 +189,7 @@ class Flow(unittest.TestCase):
         self.assertEqual(self.post('public')['alerts'],[])
     def test_alert(self):
         c=self.new('Dense fog')
+        self.post('new',dict(kind='Dense fog',area='Patna Junction',qty=1,source='other-session'))
         self.assertEqual(self.post('public')['alerts'],[])
         self.post('publish',c,True)
         self.assertEqual(self.post('public')['alerts'],[dict(kind='Dense fog',area='Patna Junction')])
@@ -248,6 +273,7 @@ class Flow(unittest.TestCase):
     def test_expiry(self):
         import time
         c=self.new('Dense fog')
+        self.post('new',dict(kind='Dense fog',area='Patna Junction',qty=1,source='other-session'))
         self.post('publish',c,True)
         with patch('app.time.time',return_value=time.time()+7201):
             self.assertFalse(self.post('public')['alerts'])
@@ -361,6 +387,7 @@ class Flow(unittest.TestCase):
         for issue,desk in app.DESKS.items():
             with self.subTest(issue=issue):
                 case=self.new(issue,1)
+                if issue in ('Dense fog','Thunderstorm','Felt shaking'):self.post('new',dict(kind=issue,area='Patna Junction',qty=1,source='other-session'))
                 self.assertEqual(self.post('public')['alerts'],[])
                 with self.assertRaises(HTTPError):self.post('publish',case)
                 self.assertEqual(self.post('publish',case,True)['desk'],desk)
