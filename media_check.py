@@ -1,4 +1,4 @@
-"""Opt-in local browser tests. Pass a synthetic speech WAV with --audio and/or use --vision."""
+"""Opt-in local browser tests. Use --vision. Speech input is retired."""
 from pathlib import Path
 import argparse,threading,tempfile,subprocess
 from playwright.sync_api import sync_playwright,expect
@@ -8,27 +8,6 @@ def check(page,base,opts,tmp):
     page.on('pageerror',lambda exc:print(str(exc)))
     page.set_default_timeout(8000)
     page.goto(base)
-    if opts.audio:
-        page.click('#voice')
-        page.select_option('#spoken','en')
-        page.set_input_files('#file',opts.audio)
-        expect(page.locator('#preview audio')).to_be_visible()
-        page.click('#analyze')
-        expect(page.locator('#analyze')).to_be_enabled(timeout=100000)
-        message=page.input_value('#note')
-        assert message.strip(),page.inner_text('#msg')
-        print('Synthetic audio',ascii(message))
-        page.click('#read')
-        expect(page.locator('#read')).to_be_enabled()
-        print('Draft fields',page.input_value('#kind'),page.input_value('#area'),page.input_value('#qty'))
-        if 'Putna Junction' in message:
-            expect(page.locator('#area')).to_have_value('')
-            page.fill('#note',message.replace('Putna Junction','Patna Junction'))
-            page.click('#read')
-            expect(page.locator('#area')).to_have_value('Patna Junction')
-            expect(page.locator('#kind')).to_have_value('Blankets')
-            expect(page.locator('#qty')).to_have_value('3')
-            print('Simulated manual correction restored all three fields.')
     if opts.vision:
         page.click('#vision')
         page.click('#sample')
@@ -65,10 +44,9 @@ with av.open(sys.argv[1],'w') as file:
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--audio',type=Path)
     parser.add_argument('--vision',action='store_true')
     opts=parser.parse_args()
-    if not (opts.audio or opts.vision):parser.error('choose --vision or --audio PATH')
+    if not opts.vision:parser.error('choose --vision')
     with tempfile.TemporaryDirectory() as folder,sync_playwright() as pw:
         tmp=Path(folder)
         app.DB=tmp/'test.sqlite'

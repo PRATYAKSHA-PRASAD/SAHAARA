@@ -10,7 +10,9 @@ def exercise(browser, width, height, port):
                             is_mobile=width<500, has_touch=width<500)
     page.set_default_timeout(6000)
     host='localhost' if width<500 else '127.0.0.1'
+    page.on('pageerror',lambda e:print('Browser error',ascii(str(e))))
     page.goto(f'http://{host}:{port}/')
+    page.wait_for_selector('#note',timeout=20000)
     def click(name):
         page.get_by_role('button',name=name,exact=True).click()
         if name=='Response desk':
@@ -99,7 +101,7 @@ def exercise(browser, width, height, port):
     expect(page.locator('#map')).to_contain_text('Dense fog')
     fits()
     print(width, 'offer, moderation and map passed')
-    before=page.inner_text('#map')
+    before=page.inner_text('#publicPlaces')
     click('Report')
     click('Private assistance')
     click('Read sample message')
@@ -114,7 +116,7 @@ def exercise(browser, width, height, port):
     click('Track')
     expect(page.locator('#progress')).to_contain_text('Review')
     click('Find help')
-    expect(page.locator('#map')).to_have_text(before,use_inner_text=True)
+    expect(page.locator('#publicPlaces')).to_have_text(before,use_inner_text=True)
     expect(page.locator('#panel')).to_contain_text('9 available')
     print(width,'shortage in Review, unchanged map and stock')
     click('Response desk')

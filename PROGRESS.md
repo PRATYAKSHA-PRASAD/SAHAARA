@@ -1,5 +1,17 @@
 # Sahaara · December 18, 2026 IST
 
+## Dec 19 · India preview
+
+- In PowerShell run `.\demo.cmd india` on the prepared laptop. This opens a fresh temporary session at port 8770. The desk key belongs to that terminal only. Separate older sessions can keep running. The checkout retains their older static assets.
+- Search index contains 6,596 GeoNames entries. It does not guarantee a unique or complete match. Zoom, tap, device location, manual private neighbourhood, multiple needs and case descriptions are available. Patna is the only stock pilot. The new interface omits speech input after user-reported recognition failures. Use text or people-free public scene examples.
+- Real Open-Meteo responses were observed for Patna and Mumbai. The browser loaded Mumbai street tiles and a city reading at 12:00 IST on Dec 19. Weather requires a click and has no made-up fallback. External street tiles are optional and disclose the viewed vicinity. Exact meeting points are opt-in for private cases. The server keeps them in process memory for up to 30 minutes of access. Revoke through Track. A shared demo key represents all staff, so use only fictional points.
+- In-app How to use includes a written Hindi/English guide and a 92.4-second English screenshot walkthrough with synthetic narration. Verified browser playback and decoded 462 video frames and 3,980 audio frames. The guide is separate from the 160-second submission plan.
+- 40 backend tests passed including consent, expiry, revocation, no-publication, unanswered messages, stock and concurrency checks. The two-window Chrome test passed in Python and AWS SAM via WSL Docker. Four needs went to Joint support desk with Winter outreach and Food support desk. Revoking the mocked pin initially removed the chat panel as well. Fixed that bug, then verified question delivery, answer, second question left unanswered, independent verification and explicit closure. No real-world verification is performed. Media and mocked-location checks passed in Python. No physical phone, actual GPS or cloud test.
+- The first SAM regression run lost the form during the browser test. Added a wait for the form before pressing the language sample buttons. The rerun passed Match, Route, moderation, donation, resolution and shortage checks at 1366×768 and 390×844 touch emulation. River Hub at 2.05 km went from 12 blankets to 9.
+- Before publication check consent text, partner and AI disclosures, tutorial and screening of files and history. Check-in was confirmed by the builder. Verify eligibility and AWS Builder Center status separately. Record and submit only with permission. Preserve the submitted commit and video when submission actually happens.
+- Beyond the demo, separate partner accounts and assignment-based authorization, consent review, encrypted storage, retention, abuse protection, delivery receipts, real field protocols, map boundary validation and independent bilingual evaluation are still needed. Never enter real case data. No real outreach, publishing or deployment occurred.
+
+
 ## Dec 19 · bystander assessment and private follow-up
 
 - Pratyaksha reported missing words in a real microphone trial. Improved audio levels, padding, decoding and place-name hints. Synthetic English samples now returned “Patna Junction” with three blankets and “Boring Road” with warm clothing and no count. Two smoke tests cannot establish multilingual accuracy. Next test real microphone input with fictional Hindi, English and mixed speech, especially omissions, silence and place-name bias.
