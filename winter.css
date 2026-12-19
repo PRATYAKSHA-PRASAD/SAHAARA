@@ -193,3 +193,41 @@ footer{padding-bottom:92px}
 #stories .story img{object-position:62% center}
 
 #hero .cover #seasonLine{font-size:clamp(18px,1.6vw,25px);font-weight:500;max-width:min(500px,45vw)}@media(max-width:720px){#hero .cover #seasonLine{max-width:100%}#hero #motto{font-size:clamp(30px,8.5vw,47px)}}
+
+/* Sahaara winter story and location review */
+#hero #motto:lang(hi){font:700 clamp(42px,4.6vw,73px)/1.26 'Nirmala UI',Mangal,sans-serif;letter-spacing:-.035em;margin:14px 0}
+#hero #motto em{font-style:normal}
+#nightNote{margin:-13px 0 20px;color:white;font-size:14px}
+body[data-sky=night]{--forest:#193034;--accent:#ffd98d;--wash:#f2ecdc}
+#stories{margin:36px 0 0}
+#stories .journey{padding:50px 0 20px;border-top:1px solid #c7cebe}
+#stories .journey h2{max-width:900px;margin:12px auto 28px;font-size:clamp(31px,3.55vw,49px)}
+#stories .story{margin:0 0 32px;grid-template-columns:1fr 1fr}
+#stories .story img{min-height:100%;max-height:580px}
+#stories .story h2{font-size:clamp(33px,3.3vw,49px)}
+#stories .story>div{padding:clamp(28px,4vw,65px)}
+#stories :is(.gift,.story:has(#childAsk)) img{order:2}
+#stories .follow{background:#e5eee3}
+#stories .haze{background:#133c34;color:white}
+#stories .haze :is(h2,small){color:#ffdf97}
+#stories .haze button{background:#ffdf97;color:#153d30}
+#content:has(#intake[data-step="3"]){display:block;max-width:1040px;margin:24px auto}
+#content:has(#intake[data-step="3"]) #rail{display:none}
+#intake .placePicker,#panel .placePicker{padding:20px;background:#f5f5e9;border:1px solid #ced9c5;border-radius:16px}
+#panel .placePicker .line{flex-wrap:wrap}
+#panel .placePicker #street{height:clamp(310px,45vh,470px);width:100%;border-radius:14px;cursor:crosshair}
+#panel .placePicker .mapSelection{display:flex;align-items:center;gap:14px;font-weight:700;padding:12px 0}
+.mapSelection select{flex:1;min-width:0;margin:0}
+#panel .placePicker .streets{margin-top:4px}
+#openMap{margin-top:10px}
+#content:has(#intake[data-step="3"]) #rail:has(#alerts){display:grid;grid-template-columns:1fr 1fr;margin-top:24px}
+@media(max-width:720px){
+ #hero #motto:lang(hi){font-size:clamp(32px,9vw,45px)}
+ #stories .story{grid-template-columns:1fr}
+ #stories :is(.gift,.story:has(#childAsk)) img{order:0}
+ #stories .story img{height:230px;min-height:0}
+ #stories .story>div{padding:24px}
+ #panel .placePicker{padding:12px}
+ #panel .placePicker #street{height:310px}
+ #content:has(#intake[data-step="3"]) #rail:has(#alerts){grid-template-columns:1fr}
+}

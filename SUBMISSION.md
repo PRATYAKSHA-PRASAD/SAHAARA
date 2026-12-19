@@ -41,4 +41,4 @@ Experimental voice typing uses faster-whisper. The guides use Microsoft Zira and
 
 [Official overview](https://www.wemakedevs.org/aws/winter) · [Rules](https://www.wemakedevs.org/aws/winter/rules) checked Dec 18, 2026.
 
-The two campaign photographs are AI-generated illustrations of fictional volunteer activities created with OpenAI image generation. No photographs of beneficiaries or evidence of partnerships are presented.
+The five campaign photographs are AI-generated illustrations of fictional volunteer activities created with OpenAI image generation. No photographs of beneficiaries or evidence of partnerships are presented.

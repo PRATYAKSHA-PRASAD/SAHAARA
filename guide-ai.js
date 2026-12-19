@@ -100,11 +100,6 @@ function openAssistant(){
 let allSteps=false;
 function goStep(n,scroll=true){
  const root=$('intake');if(!root)return;
- const journey=document.querySelector('.journey');
- if(journey){
-  if(n===1&&!allSteps)$('panel').append(journey);
-  else $('stories').querySelector('.story').after(journey)
- }
  root.dataset.step=allSteps?'all':n;
  $('allSteps').textContent=allSteps?t('Step by step','एक-एक चरण'):t('Show all steps','सभी चरण');
  if(n===3||allSteps)requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));

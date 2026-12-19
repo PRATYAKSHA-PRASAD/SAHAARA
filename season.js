@@ -10,12 +10,14 @@ function outlook(){
   if([45,48].includes(c))theme='fog';
   else if(c>=95)theme='storm';
   else if((c>=51&&c<=67)||(c>=80&&c<=82))theme='rain';
+  else if(r.is_day===false)theme='night';
   else if(r.temperature>=32)theme='heat';
   else if(r.temperature<=15||c>=71)theme='winter';
   else if(c<=1&&r.is_day)theme='sun';
   else theme=wintry()&&r.temperature<20?'winter':'neighbours';
  }
  const lines={
+ "night":["Night · Demo only","The city sleeps. Sahaara doesn’t.","रात · केवल अभ्यास","शहर सोता है। सहारा जागता है।"],
  "winter": [
   "Winter care",
   "Let’s make winter warm for everyone.",
@@ -54,9 +56,9 @@ function outlook(){
  ],
  "neighbours": [
   "Neighbourhood care",
-  "Sometimes, all someone needs is someone.",
+  "A good day to pass kindness forward.",
   "पड़ोस का साथ",
-  "कभी-कभी बस किसी का साथ चाहिए।"
+  "आज किसी के काम आएँ।"
  ]
 };
  const [title,subtitle,hnTitle,hnSubtitle]=lines[theme];
@@ -70,7 +72,9 @@ function paint(){
  const src='/'+picture+'.png';
  if($('feature').getAttribute('src')!==src)$('feature').src=src;
  $('condition').textContent=r?targetCity+'  ·  '+r.temperature+'°C  /  '+title:title;
- $('motto').innerHTML=t('You noticed. <em>That’s where it starts.</em>','आपने देखा। <em>यहीं से शुरुआत होती है।</em>');
+ $('motto').lang='hi';
+ $('motto').innerHTML='फ़र्क पड़ता है, <em>जब कोई रुकता है।</em>';
+ $('nightNote').hidden=theme!=='night';
  $('seasonLine').textContent=subtitle;
 }
 function restyle(){
@@ -85,7 +89,7 @@ function campaign(){
  $('hero').hidden=page!==0;
  $('hero').innerHTML=`<img id="feature" alt="" fetchpriority="high"><div class="wrap cover">
  <div id="condition"></div><h1 id="motto"></h1>
- <p id="seasonLine"></p>
+ <p id="seasonLine"></p><div id="nightNote" hidden>${t('Demo only. No overnight monitoring or dispatch.','केवल अभ्यास। रात में कोई निगरानी या सहायता नहीं भेजी जाती।')}</div>
  <div class="heroActions"><button id="begin">${t('Start a report','रिपोर्ट करें')} <span>↘</span></button>
  <button id="guideCTA"><span>▶</span> ${t('See how it works','कैसे काम करता है')}</button></div></div>`;
  $('begin').onclick=()=>{goStep(1)};
@@ -99,19 +103,37 @@ function campaign(){
  $('checkWeather').hidden=page===3;
  $('checkWeather').onclick=()=>{const w=$('alerts')?.closest('article');if(w)w.scrollIntoView({block:'start'});else $('chooseCity').click()};
  $('stories').hidden=page!==0;
- $('stories').innerHTML=`<div class="story"><img src="/reunion.png" alt="${t('Fictional scene of a family reunion','परिवार के मिलन का काल्पनिक दृश्य')}" loading="lazy"><div>
+ $('stories').innerHTML=`<div class="journey"><small>${t('How Sahaara works','सहारा कैसे काम करता है')}</small>
+ <h2>${t('You spot the need. We help you find the right hands. You stay in the loop.','आप ज़रूरत पहचानते हैं। सहारा सही टीम खोजने में मदद करता है। आप जुड़े रहते हैं।')}</h2>
+ <div class="routeSteps">${[
+ [t('Notice','देखें'),t('Choose private help for a person or animal. Describe the need and mark the area on the map. A headcount is optional.','व्यक्ति या पशु के लिए निजी मदद चुनें। ज़रूरत लिखें और नक्शे पर क्षेत्र चुनें। संख्या बताना ज़रूरी नहीं है।')],
+ [t('Connect','जोड़ें'),t('A coordinator reviews the request and asks the nearest eligible demo team. If it declines, the next team can respond.','समन्वयक अनुरोध जाँचकर पास की उपयुक्त काल्पनिक टीम से पूछता है। मना करने पर अगली टीम को मौका मिलता है।')],
+ [t('Follow up','खबर लें'),t('Keep your tracking code. Reply to questions if you can. An unanswered question calls for a team check, not automatic closure.','कोड सँभालें। हो सके तो सवालों के जवाब दें। जवाब न मिले तो टीम जाँच करती है। अनुरोध अपने आप बंद नहीं होता।')]
+ ].map(([a,b],i)=>`<section><b>0${i+1}</b><h3>${a}</h3><p>${b}</p></section>`).join('')}</div>
+ </div>
+ <div class="story follow"><img src="/follow.png" alt="${t('A fictional coordinator reading a message','संदेश पढ़ती एक काल्पनिक समन्वयक')}" loading="lazy"><div>
+ <small>${t('Private follow-up','निजी बातचीत')}</small>
+ <h2>${t('Sometimes, all someone needs is someone.','कभी-कभी बस किसी का साथ चाहिए।')}</h2>
+ <p>${t('Imagine a group needs blankets, but you’re unsure how many. With your permission, a coordinator can ask in Track. You can answer without sharing your phone number. If help is still needed after a case is marked resolved, you can reopen it.','मान लीजिए कुछ लोगों को कंबल चाहिए पर संख्या पता नहीं। आपकी अनुमति से टीम स्थिति वाले भाग में सवाल पूछ सकती है। बिना फ़ोन नंबर दिए जवाब दें। मदद न मिली हो तो अनुरोध दोबारा खोलें।')}</p>
+ <button id="storyTrack">${t('Track a request','अनुरोध की स्थिति')} →</button></div></div>
+ <div class="story gift"><img src="/blankets.png" alt="${t('Folded blankets and a woollen scarf','तह किए कंबल और ऊनी मफ़लर')}" loading="lazy"><div>
+ <small>${t('Winter donations · Patna demo','सर्दी में दान · पटना अभ्यास')}</small>
+ <h2>${t('No one should face the cold alone.','ठंड में कोई अकेला न रहे।')}</h2>
+ <p>${t('Offer blankets or surplus meals. Choose a demo hub or a pickup area on the map. The coordinator checks your offer before adding it to the available supplies. No collection or delivery takes place.','कंबल या अतिरिक्त भोजन देने का प्रस्ताव रखें। केंद्र या नक्शे पर संग्रह क्षेत्र चुनें। टीम की मंज़ूरी पर ही सामान गिना जाता है। असली संग्रह या वितरण नहीं होता।')}</p>
+ <button id="storyGive">${t('Offer supplies','सामान दें')} →</button></div></div>
+ <div class="story haze"><img src="/fog.png" alt="${t('An auto rickshaw on a foggy road','कोहरे में सड़क पर एक ऑटो')}" loading="lazy"><div>
+ <small>${t('Public hazards','सार्वजनिक खतरे')}</small>
+ <h2>${t('Clearing the haze with care.','कोहरे में भी एक-दूसरे का ख़याल।')}</h2>
+ <p>${t('A weather reading can suggest fog. A public warning needs two reports from separate sessions in the same area within 30 minutes and a coordinator’s review. The public map never shows private cases.','मौसम से कोहरे का संकेत मिल सकता है। सार्वजनिक चेतावनी के लिए एक ही इलाके से 30 मिनट में दो अलग सत्रों की रिपोर्ट और समन्वयक की जाँच ज़रूरी है। निजी मामले सार्वजनिक नक्शे पर नहीं दिखते।')}</p>
+ <button id="storyMap">${t('See reviewed alerts','जाँची गई सूचनाएँ देखें')} →</button></div></div>
+ <div class="story"><img src="/reunion.png" alt="${t('Fictional scene of a family reunion','परिवार के मिलन का काल्पनिक दृश्य')}" loading="lazy"><div>
  <small>${t('Child Helpline · India','चाइल्ड हेल्पलाइन · भारत')}</small>
  <h2>${t('Child in distress?','बच्चा संकट में है?')}</h2>
  <p>${t('Call 1098 directly. For immediate danger, call 112. Do not post a child’s photo or location. Sahaara cannot contact emergency services.','सीधे 1098 पर कॉल करें। तत्काल खतरे में 112 पर कॉल करें। बच्चे की तस्वीर या स्थान पोस्ट न करें। सहारा सहायता नहीं भेज सकता।')}</p>
  <button id="childAsk">${t('Ask Sahaara','सहारा से पूछें')} →</button></div></div>
- <div class="journey"><small>${t('Inside a private request','निजी अनुरोध का सफर')}</small><h2>${t('Track a request','अनुरोध की स्थिति')}</h2>
- <div class="routeSteps">${[
- [t('Tell us what you saw','स्थिति बताएं'),t('Select several needs or write your own. A headcount is optional. Private cases stay off the public map.','कई ज़रूरतें चुनें या लिखें। गिनती ज़रूरी नहीं। निजी मामले नक्शे पर नहीं दिखते।')],
- [t('A team reviews it','टीम जाँचती है'),t('A coordinator can ask a nearby fictional NGO to respond. If it declines, another eligible team can take a look.','टीम पास की काल्पनिक संस्था से मदद माँग सकती है। मना करने पर दूसरी संस्था चुन सकते हैं।')],
- [t('Stay in the loop','स्थिति देखें'),t('Save your private code to read questions and follow progress. An unanswered question still needs a team check.','अपने कोड से सवाल और स्थिति देखें। जवाब न मिले तो भी टीम को जाँच करनी होगी।')]
- ].map(([a,b],i)=>`<section><b>0${i+1}</b><h3>${a}</h3><p>${b}</p></section>`).join('')}</div>
- <button id="storyTrack">${t('Track a request','स्थिति देखें')} →</button></div>
- <p class="note">${t('Local demonstration · AI-generated scenes · Fictional organisations and supplies','स्थानीय अभ्यास · एआई से बने दृश्य · काल्पनिक संस्थाएँ और सामान')}</p>`;
+  <p class="note">${t('Local demonstration · AI-generated scenes · Fictional organisations and supplies','स्थानीय अभ्यास · एआई से बने दृश्य · काल्पनिक संस्थाएँ और सामान')}</p>`;
+ $('storyGive').onclick=()=>show(4);
+ $('storyMap').onclick=()=>show(2);
  $('childAsk').onclick=()=>{openAssistant();$('assistant').querySelector('[data-q="0"]').click()};
  $('storyTrack').onclick=()=>show(1)
 }

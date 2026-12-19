@@ -12,8 +12,7 @@ def exercise(browser, width, height, port):
     host='localhost' if width<500 else '127.0.0.1'
     page.on('pageerror',lambda e:print('Browser error',ascii(str(e))))
     page.goto(f'http://{host}:{port}/')
-    page.click('#allSteps')
-    page.wait_for_selector('#note',timeout=20000)
+    page.wait_for_selector('#private',timeout=20000)
     def click(name):
         page.get_by_role('button',name=name,exact=True).click()
         if name=='Response desk':
@@ -28,6 +27,8 @@ def exercise(browser, width, height, port):
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     for number in ['112','1098']:
         expect(page.get_by_text(number,exact=True)).to_be_in_viewport()
+    page.click('#allSteps')
+    page.wait_for_selector('#note',timeout=20000)
     for sample,area,kind,qty in [('हिन्दी','Gandhi Maidan','Blankets','5'),
                                  ('English','Danapur','Meals','2')]:
         click(sample)

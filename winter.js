@@ -135,8 +135,10 @@ async function drawMap(){
  el.insertAdjacentHTML('beforeend','<span class="visually-hidden">'+data.alerts.map(h=>label(h.kind)).join(' ')+'</span>')
 }
 function side(){
- $('rail').innerHTML=board()+'<article class="weather" id="weather"></article>'+mapCard();
- drawMap();weather()
+ $('rail').innerHTML=board()+'<article class="weather" id="weather"></article>';
+ $('alerts').closest('article').insertAdjacentHTML('beforeend',`<button class="outline" id="openMap">${t('Open public map','सार्वजनिक नक्शा खोलें')} →</button>`);
+ $('openMap').onclick=()=>show(2);
+ weather()
 }
 function inventory(){
  return data.partners.map(p=>`<section><div class="line"><h3>${label(p.name)}</h3>${pill(esc(p.stock)+t(' available',' उपलब्ध'),p.stock<=2)}</div>
@@ -157,8 +159,6 @@ function bandInput(id,selected='Unsure'){
 }
 function isStock(k){return ['Meals','Blankets','Shelter beds'].includes(k)}
 function report(){
- const journey=document.querySelector('#panel .journey');
- if(journey)$('stories').querySelector('.story').after(journey);
  geoPin=null;release();release=()=>{};
  const civic=channel==='civic';
  $('panel').innerHTML=`<article id="intake">
@@ -189,10 +189,10 @@ function report(){
  </div><div id="review">
  <div id="needArea">
  ${civic?'':needChoices()}
- <button id="toPlace">${t('Next · Choose location','आगे · स्थान चुनें')} →</button>
+ <button id="toPlace">${t('Next · Choose on the map','आगे · नक्शे पर चुनें')} →</button>
  </div>
  <div class="placeStep"><button class="back" id="backDetails">← ${t('Edit details','जानकारी बदलें')}</button>
- <small>${t('Step 3 of 3','चरण 3 / 3')}</small><h2>${t('Location and review','स्थान और समीक्षा')}</h2><p id="recap"></p>
+ <small>${t('Step 3 of 3','चरण 3 / 3')}</small><h2>${t('Choose the area on the map','नक्शे पर क्षेत्र चुनें')}</h2><p id="recap"></p>
  <div class="${civic?'pair':'fields'}">
  <label>${t('Area','क्षेत्र')}<select id="area"><option value="">${t('Choose area','क्षेत्र चुनें')}</option>${opt(data.areas)}</select></label>
  <label ${civic?'':'hidden style="display:none"'}>${civic?t('Issue','समस्या'):t('Request','ज़रूरत')}<select id="kind"><option value="">${t('Choose one','चुनें')}</option>${civic?`<optgroup label="${t('Cleanliness','सफाई')}">${opt(['Street waste','Overflowing drain','Waterlogging'])}</optgroup><optgroup label="${t('Roads & services','सड़क और सेवाएँ')}">${opt(data.hazards.filter(v=>!['Street waste','Overflowing drain','Waterlogging'].includes(v)))}</optgroup>`:Object.entries(data.groups).map(([k,[,items]])=>`<optgroup label="${label(k)}">${opt(items)}</optgroup>`).join('')}</select></label>

@@ -91,3 +91,9 @@
 1. Rehearse the 160-second recording with fresh inventory. Review privacy, factual wording, code and attribution.
 2. Confirm student verification, eligibility and project start. Record 2:40 script, review links signed out after authorizing publication, submit by 9 PM IST Dec 20. Preserve actual submitted SHA and assets then. No submission tag exists yet.
 3. After event, evaluate routing on held-out scenarios including ties, shortages, capacity fairness and travel times. Validate bilingual drafts independently. Explore weather data with source freshness and human review. Design consent-based volunteer roles, safe handoffs and verified NGO onboarding before real operations. Review retention, permissions, audit logging and food safety with appropriate experts. No real outreach or external model calls in this prototype.
+
+## 20 December 2026 · Winter release
+
+Approved Hindi headline, weather subheadings, five fictional scenes and wider maps beside the report and pickup fields. The emergency visibility test now measures the initial viewport before opening all steps. Chrome passed at 1366 and 390 pixels in Python mode. 42 unit tests passed. Draft fixtures scored 10/10 exact and 16/16 deferred. Campaign, guide, India and map checks passed. The walkthrough videos show an earlier layout. No deployment or publication.
+
+Freeze features for recording. Check SAM and Docker again before filming. Review history for personal notes before public sharing. Record the pitch, add the video link, confirm repository and submission details with Pratyaksha, then preserve the submitted commit and ZIP separately. Keep optional logo studies outside the release.

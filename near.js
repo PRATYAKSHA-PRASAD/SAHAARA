@@ -33,7 +33,7 @@ async function attachPicker(id){
  geoPin=null;
  const el=document.createElement('section');
  el.className='placePicker';
- el.innerHTML=`<div class="line"><h3>${id==='pickup'?t('Pickup area','संग्रह क्षेत्र'):t('Where is this happening?','यह कहाँ हो रहा है?')}</h3>
+ el.innerHTML=`<div class="line"><h3>${id==='pickup'?t('Pickup area','संग्रह क्षेत्र'):t('Tap the map or search below','नक्शे पर दबाएँ या खोजें')}</h3>
  <button id="locate" class="soft">${locateIcon}${t('Use my location','मेरा स्थान')}</button></div>
  <label>${t('Search India by city, town or locality','शहर, कस्बा या क्षेत्र खोजें')}<input id="searchArea" autocomplete="off" placeholder="${t('Try Mumbai, Bihta or Boring Road','मुंबई, बिहटा या बोरिंग रोड')}"></label>
  <div id="hits"></div><p class="note" id="placeHint" role="status">${t('Select a result or tap the map. Location access is optional.','परिणाम चुनें या नक्शे पर दबाएँ। स्थान अनुमति वैकल्पिक है।')}</p>
@@ -42,6 +42,9 @@ async function attachPicker(id){
  <label class="tick"><input type="checkbox" id="sharePin" disabled>${t('Share this precise demo pin with the assigned simulated desk for up to 30 minutes.','काल्पनिक टीम को अधिकतम 30 मिनट के लिए बिंदु दिखाएँ।')}</label>
  <p class="note">${t('Fictional examples only. Never share the location of a vulnerable person. Use a safe meeting point. Revoke in Track.','काल्पनिक उदाहरण ही दें। किसी असुरक्षित व्यक्ति का पता न दें। सुरक्षित मिलन स्थल चुनें। ट्रैक से अनुमति हटाएँ।')}</p>`:''}`;
  (target.closest('.fields,.pair')||target.closest('label')).before(el);
+ const selected=target.closest('label');
+ selected.classList.add('mapSelection');
+ el.querySelector('#street').after(selected);
  const input=$('searchArea'),hits=$('hits'),hint=$('placeHint'),share=$('sharePin');
  const map=baseMap($('street'),[25.606,85.126],12);
  streets(map,el.querySelector('.streets'));
@@ -80,7 +83,7 @@ async function attachPicker(id){
   set(name,[lat,lon],true)
  }
  target.onchange=()=>set(target.value);
- if(town&&!target.value)set(town);
+ if(town&&!target.value&&id==='area')set(town);
  if(target.value)set(target.value);else if(town&&id==='area')set(town);else if(point)map.setView(point,11);
  const aliases={'bangalore':'Bengaluru','bombay':'Mumbai','calcutta':'Kolkata','पटना':'Patna','मुंबई':'Mumbai','दिल्ली':'Delhi','बिहटा':'Bihta','बेंगलुरु':'Bengaluru'};
  input.oninput=()=>{
