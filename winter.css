@@ -232,19 +232,7 @@ body[data-sky=night]{--forest:#193034;--accent:#ffd98d;--wash:#f2ecdc}
  #content:has(#intake[data-step="3"]) #rail:has(#alerts){grid-template-columns:1fr}
 }
 
-/* The two columns keep the headline off the people in the scene. */
-#identity #word svg{width:1.46em;height:1.46em}
-body[data-view="0"] #identity{display:flex;justify-content:center;padding:14px 0}
-body[data-view="0"] #identity #word{max-width:100%;font-size:clamp(32px,3.5vw,52px)}
-body[data-view="0"] #hero{display:grid;grid-template-columns:52% 48%;max-width:1440px;margin:auto;isolation:isolate;background:#103d31;padding:0}
-#hero::before,#hero::after{display:none}
-#hero #feature{position:relative;grid-area:1/2;z-index:0;height:100%;min-height:100%;width:100%;object-fit:cover;object-position:95% center}
-#hero .cover{grid-area:1/1;width:auto;max-width:none;align-self:center;padding:clamp(32px,4vw,74px)}
-#hero #motto:lang(hi){max-width:none;font-size:clamp(36px,3.9vw,60px);line-height:1.32}
-#hero .cover #seasonLine{max-width:none;margin-bottom:16px}
-#hero .cover .intro{max-width:42ch;color:#d3e8d8;font-size:16px;line-height:1.55}
-#hero .heroActions{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
-#hero #guideCTA{background:transparent;color:white;border:0;padding:8px 0;text-decoration:underline;text-underline-offset:5px}
+#identity #word svg{width:1.25em;height:1.25em}
 #overview .journey{text-align:center;padding:56px 0 30px}
 #overview h2{font:700 clamp(26px,3.1vw,46px)/1.15 Georgia,serif;max-width:31ch;margin:16px auto 32px;color:#153e31}
 .privacyNote{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:24px;padding:24px 30px;margin-bottom:32px;background:#e7efe2;border-radius:18px;color:#183c32}
@@ -256,12 +244,6 @@ body[data-view="0"] #hero{display:grid;grid-template-columns:52% 48%;max-width:1
 #cityTools svg{width:19px;height:19px}
 #cityTools:empty,#shortcuts{display:none}
 @media(max-width:760px){
- body[data-view="0"] #hero{grid-template-columns:1fr}
- #hero .cover{padding:26px 6vw 30px}
- #hero #feature{grid-area:2/1;height:clamp(210px,56vw,335px);min-height:0;object-position:95% 34%}
- #hero #motto:lang(hi){font-size:clamp(31px,8.6vw,45px)}
- #hero .cover .intro{font-size:15px;margin-bottom:16px}
- #hero .heroActions{gap:8px 14px}
  .privacyNote{grid-template-columns:1fr;gap:12px;padding:20px}
  #overview .journey{padding-top:38px}
 }
@@ -269,3 +251,68 @@ body[data-view="0"] #hero{display:grid;grid-template-columns:52% 48%;max-width:1
 #stories .haze p{color:#f4f7ef}
 #askAI{position:static;display:flex;width:fit-content;margin:12px auto;box-shadow:none}
 #askAI svg{flex:none}
+
+/* The illustrated street continues behind the masthead. */
+body[data-view="0"]{--paper:#fffaf0;--ink:#46281f;--green:#174f40;--linen:#fff0d2;--brick:#ad3c21;background:var(--paper);color:var(--ink)}
+body[data-sky=sun],body[data-sky=heat]{--linen:#fff1b8}
+body[data-sky=rain],body[data-sky=storm]{--linen:#e1eee2}
+body[data-sky=fog]{--linen:#f6ead5}
+body[data-sky=night]{--linen:#f2dfcc}
+body[data-view="0"] #identity,body[data-view="0"] #hero{
+ width:100%;max-width:none;background-color:var(--linen);
+ background-image:radial-gradient(#93452b12 .7px, transparent .8px);background-size:5px 5px}
+body[data-view="0"] #identity{display:flex;justify-content:center;padding:36px 0 8px}
+body[data-view="0"] #identity #word{max-width:none;color:#49261f;font:700 clamp(60px,6.5vw,110px)/1 Georgia,serif;letter-spacing:-.067em;gap:.16em}
+body[data-view="0"] #identity #word svg{width:1em;height:1em}
+body[data-view="0"] #hero{overflow:hidden;position:relative;padding:0;isolation:isolate;border-bottom:3px solid #522d22}
+#hero:before,#hero:after{display:none}
+#art{position:absolute;inset:0;pointer-events:none;z-index:0}
+#art .block{width:30%;height:auto;max-height:none;bottom:-2px}
+#art>svg:not(.block){width:100%;height:100%;display:block}
+#hero .cover{position:relative;padding:14px 0 48px;text-align:center;width:46%;max-width:740px;margin:auto;color:var(--ink)}
+#hero #condition{justify-content:center;color:var(--brick);font:700 12px/1.5 'Segoe UI',sans-serif;letter-spacing:.15em}
+#hero #condition:before,#hero #condition:after{content:"";width:25px;height:1px;background:currentColor}
+#hero #motto:lang(hi){margin:14px auto 12px;max-width:none;text-align:center;font:700 clamp(36px,3.64vw,65px)/1.25 'Nirmala UI',Mangal,sans-serif;color:var(--ink)}
+#hero #motto em{color:var(--brick)}
+#hero .cover #seasonLine{color:#573126;max-width:none;font:italic 500 clamp(20px,1.85vw,33px)/1.32 Georgia,serif;margin:12px auto 24px}
+#hero #nightNote{color:var(--ink)}
+#hero .heroActions{justify-content:center;gap:12px;flex-wrap:wrap}
+#hero .heroActions button{border-radius:40px;background:#174d3e;color:#fffaf0;padding:13px 21px;font-weight:650;border:2px solid #174d3e}
+#hero #guideCTA{background:transparent;color:#174d3e}
+#hero #guideCTA span{border-color:currentColor}
+.artControls{display:flex;gap:6px;justify-content:center;margin:15px auto 0}
+.artControls button{color:#644131;background:none;font:600 14px Georgia,serif;padding:7px 13px;min-height:36px;border:1px solid transparent;border-radius:24px}
+.artControls button[aria-pressed=true]{border-color:#b9562d;background:#ffe5c4;color:#86331b}
+.film{display:grid;grid-template-columns:4fr 5fr;gap:6%;margin:52px auto 0;align-items:center;max-width:1130px;padding:0 2% 52px;border-bottom:1px dashed #b68663}
+.film small,#overview .journey small{color:var(--brick);font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+#overview .film h2{color:var(--ink);font:700 clamp(36px,4vw,64px)/1.03 Georgia,serif;margin:16px 0;letter-spacing:-.04em}
+#overview .film em{display:block;color:var(--brick)}
+.film .intro{max-width:40ch;font-size:18px;line-height:1.5;color:#523a2e}
+#filmLink{background:transparent;color:#17523f;border:0;border-bottom:2px solid currentColor;padding:4px 0;border-radius:0}
+#filmPoster{position:relative;display:block;isolation:isolate;border:0;background:#542d22;padding:0;width:100%;aspect-ratio:1.58;overflow:hidden;border-radius:50% 50% 16px 16px / 42% 42% 16px 16px;box-shadow:8px 8px 0 #edaa47}
+#filmPoster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:90% center}
+#filmPoster span{position:absolute;left:12%;bottom:15%;display:grid;place-items:center;background:#fff3d6;color:#a53b1d;border-radius:50%;width:68px;height:68px;font-size:26px;padding-left:4px;box-shadow:0 0 0 8px #fff3d64d}
+#filmPoster:hover span{background:#ffce68}
+#overview .journey h2,#stories .story:not(.haze) h2{color:var(--ink)}
+#overview .routeSteps b{color:var(--brick)}
+#stories .story:nth-child(even){background:#ffebc6}
+#stories .story.haze{background:#193f35}
+#overview .privacyNote{background:#f8e7d1;color:#462c20}
+@media(max-width:960px){
+ #hero .cover{width:58%}#art .block{width:25%}
+ #hero .heroActions button{font-size:14px;padding:11px 15px}
+}
+@media(max-width:700px){
+ body[data-view="0"] #identity{padding:24px 0 4px}
+ body[data-view="0"] #identity #word{font-size:clamp(46px,12vw,63px)}
+ #hero .cover{width:95%;padding:12px 0 33vw}
+ #hero #motto:lang(hi){font-size:clamp(30px,8vw,42px)}
+ #hero .cover #seasonLine{font-size:20px;margin:10px auto 18px}
+ #hero .heroActions{gap:6px}#hero .heroActions button{font-size:13px;padding:9px 10px}
+ #art{top:auto;height:32vw}#art .block{width:41%}
+ #art>svg:not(.block){height:auto;position:absolute;bottom:0}
+ .film{grid-template-columns:1fr;gap:24px;margin-top:32px;padding:0 4px 36px}
+ #filmPoster{grid-row:1}#filmPoster span{width:48px;height:48px;font-size:18px}
+ .film .intro{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){#filmPoster img{transition:transform .45s}#filmPoster:hover img{transform:scale(1.035)}}

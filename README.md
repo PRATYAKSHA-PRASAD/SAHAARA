@@ -9,7 +9,7 @@ For immediate danger in Bihar call **112** directly ([Bihar Police](https://poli
 
 Use a terminal where Python 3.11+, AWS SAM CLI and Docker are installed together and the Docker engine is running. The first run may download the Lambda runtime image. From the project folder run `python sam_demo.py`. This runs `sam local invoke Match -e event.json`, verifies partner 2 at 2.05 km and starts a temporary demo at http://127.0.0.1:8786 with SAM enabled. Use `--check-only` to stop after the fixture. No AWS deployment is involved.
 
-Choose Get help privately, select the Patna Junction sample for three blankets and review the draft. Use Response desk in a second window. Keep the desk key and tracking code off camera. Reserve and show River Hub going from 12 to 9 with SAM local verified. A shortage stays in Review. The included tutorial videos show an earlier interface.
+Choose Get help privately, select the Patna Junction sample for three blankets and review the draft. Use Response desk in a second window. Keep the desk key and tracking code off camera. Reserve and show River Hub going from 12 to 9 with SAM local verified. A shortage stays in Review. Select Gali, Patchwork or Postcard below the illustrated street. Choose the photograph to play the walkthrough in the active language.
 
 ## Start with an observation
 

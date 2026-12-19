@@ -105,3 +105,9 @@ Dialogue S export · 68 files. Tests in extracted project passed (42 unit, campa
 ## 20 December · Circle restoration
 
 Restored approved circle SVG from the design files, retained Dialogue S, split the hero, placed the guide and privacy above reporting, moved location and AI controls out of the opening screen. Regression checks in campaign_check.py cover both marks and placement. Desktop and mobile preview validated five decoded images, private step and AI dialog. 42 tests, campaign and 30 guide prompts passed. sam_demo.py --check-only verified locally in WSL Docker. SAM UI passed at 1366 and 390 including 12 to 9, shortage unchanged, Route, offers and map. Export Sahaara-Circle.zip has 69 files. Port 8784 uses D checkout. Old 8782 serves earlier export. Next review tracked history before sharing, refresh old tutorial recordings, record SAM in pitch and add its URL. No deployment or publication.
+
+## 20 December · Gali, Patchwork and Postcard
+
+Recovered the three original illustrations from 6be8b1a and kept the approved three-person circle and Dialogue assistant. Default Gali, selectable Patchwork and Postcard. The arched photograph opens the refreshed bilingual walkthrough with cursor and existing narration. Weather copy, optional location, privacy panel, reporting and the illustrated follow-up, offer, fog and child sections remain. Earlier Circle/Dialogue exports are historical.
+
+Sahaara-Gali-Studio.zip verified 69 files. Campaign tests and 42 unit tests passed from the export. At 1366 and 390, switching all themes preserved the draft and both English and Hindi videos played. Guide tests passed 30 prompts and guided private and public flows. Python UI tests passed for both sizes. SAM was configured for port 8788. Last full Docker acceptance run was the Circle build. No publication or deployment. Next review private Git history, rehearse recording and preserve submission separately.

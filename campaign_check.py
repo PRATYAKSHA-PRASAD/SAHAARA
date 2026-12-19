@@ -17,7 +17,16 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw,app.ThreadingH
  # Guard the approved identity and split hero against regressions.
  assert p.locator('#word [data-mark="circle"] circle').count()==3
  assert p.locator('#askAI [data-mark="dialogue"]').count()==1
- assert p.locator('#feature').bounding_box()['x'] >= p.locator('#motto').bounding_box()['width']
+ assert p.locator('#art .west .cycle').count()==1
+ assert p.locator('#filmPoster').bounding_box()['x'] > p.locator('.film h2').bounding_box()['x']
+ for i in (1,2,0):
+  p.click(f'[data-art="{i}"]')
+  assert p.locator(f'[data-art="{i}"]').get_attribute('aria-pressed')=='true'
+  assert p.locator('#art svg').count()==(2 if i==0 else 1)
+ p.click('#filmPoster')
+ p.wait_for_selector('#guide[open] video')
+ p.wait_for_function("document.querySelector('#guide video').currentTime>0")
+ p.click('#backGuide')
  assert p.locator('#overview .privacyNote').is_visible()
  assert p.locator('#overview').bounding_box()['y'] < p.locator('#intake').bounding_box()['y']
  p.click('#allSteps')

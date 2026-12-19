@@ -1,3 +1,35 @@
+// Original illustrations from the Gali, Patchwork and Postcard studies.
+let artwork=0;
+function neighbourhood(direction){
+ const wintry=()=>['winter','fog','night'].includes(document.body.dataset.sky);
+ const ink='#482c26',saffron='#ed9c2d',brick='#bc4729',leaf='#205e4e',paper='#ffefd0';
+ const row=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
+ function plant(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${leaf}">
+ <path d="M0 0Q-38-9-34-31Q-11-27 0 0Q-26-39-11-55Q5-30 0 0Q3-48 24-48Q26-23 0 0Q20-29 37-18Q27-1 0 0"/><path fill="${brick}" d="M-18-4h36l-5 24h-25Z"/><path d="M-18 1h36m-31 7 5 6 7-6 7 6 7-6" fill="none" stroke="${paper}"/></g>`}
+ function arch(x,y){return `<g transform="translate(${x} ${y})"><path d="M0 78V24C2-7 49-9 50 24V78Z" fill="${leaf}"/><path d="M8 70V27Q10 10 24 10T42 27V70Z" fill="#ffcb60"/><path d="M25 8v64M5 30h40" stroke="${leaf}" stroke-width="4"/><path d="M-6 78h62M-4 84h58"/></g>`}
+ function homes(side){return `<svg class="block ${side}" viewBox="0 0 410 326" aria-hidden="true"><g stroke="${ink}" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M-8 10Q176 108 410 4M0 36Q217 92 362 14" stroke-width="1.4"/>
+ <g fill="${ink}" transform="translate(272 43)"><path d="M-21-9Q-6-9 2-18Q12-26 14-14L21-12 13-11Q11 7-9-2L-19-1Z"/><path d="M3-4v6m-6-6v7"/><circle cx="10" cy="-15" r="1.5" fill="white" stroke="none"/></g>
+ <path d="M165 326v-148l105 3v-32h50v59h34v118" fill="#f2c892" stroke="none"/>
+ <path d="M324 324q-23-49 22-50-8-29 24-31 29 1 21 32 32 2 12 49" stroke="none" fill="#8daa68"/>
+ <path d="M-5 327V64L171 59l-1 83 65 2-1 182" fill="${side==='west'?'#eb976e':'#f7bc54'}"/>
+ <path d="M-5 67l184-5-1-11-185 5Zm152 79h96v-10l-97 2Z" fill="${brick}"/>
+ <path d="M39 55V28l17-10h55l10 9v26M42 28h78M54 10v11M22 53V2m-13 8h29" fill="${paper}"/>
+ ${arch(8,79)}${arch(80,78)}${plant(187,120,.84)}
+ <path d="M-6 163l161-3v16L-5 181Z" fill="${paper}"/><path d="M0 182h155l-16 11-144 2" fill="${ink}"/>
+ <path d="M0 124l153-3v39H0" fill="none" stroke-width="4"/>${row(13,i=>`<path d="M${i*12} 124v36"/>`)}
+ <path d="M24 123l65-1 3 61-65 2Z" fill="${wintry()?brick:leaf}"/><path d="M26 130l63-2m-62 45 63-2m-60-18 10-12 10 12-10 11Zm24-1 10-12 10 12-10 11Z" stroke="${paper}"/>
+ ${row(11,i=>`<path d="M${28+i*6} 185l-1 7"/>`)}
+ <path d="M16 319l1-104 92-3 2 107Z" fill="${leaf}"/><path d="M31 319v-80h61v80" fill="${ink}"/>
+ <path d="M1 205l120-2 17 32Q126 252 111 235Q99 252 85 235Q70 253 56 235Q39 253 28 235Q13 250-5 235Z" fill="${paper}"/><path d="M15 206l17-1-4 30q-12 14-24 3Zm43-1h17l10 30q-15 17-29 0Zm42-1h20l17 31q-11 16-26 0Z" fill="${brick}"/>
+ ${arch(163,173)}${plant(174,299,1.1)}${plant(228,308,.64)}${side==="east"?plant(282,303,1.55)+plant(332,303,.84):""}
+ <path d="M-5 322q197-7 415 1" stroke-width="4"/>
+ <g class="cycle" transform="translate(255 254)" stroke-width="3"><circle cx="8" cy="44" r="22" fill="${paper}"/><circle cx="94" cy="44" r="22" fill="${paper}"/><path d="M8 44l23-33 18 33H8m41 0 29-33-47 0m63 33L73-8h-13M31 11l-5-12m-10 0h20"/><path d="M83 19l-4-18h30l-5 18z" fill="${saffron}"/></g>
+ </g></svg>`}
+ if(direction===1)return `<svg viewBox="0 0 1440 310" preserveAspectRatio="xMidYMax meet" width="100%" height="100%">${row(2,j=>`<g transform="translate(${j?1440:0} 0) scale(${j?-1:1} 1)">${row(20,i=>`<g transform="translate(${i%4*74-8} ${Math.floor(i/4)*74-31})"><rect width="74" height="74" fill="${[brick,saffron,leaf,'#efb18d'][(i+Math.floor(i/4))%4]}"/><rect x="4" y="4" width="66" height="66" fill="none" stroke="${paper}" stroke-dasharray="3 4"/>${i%3?'<path d="M37 10Q8 10 37 37Q64 8 37 10M37 64Q65 65 37 37Q8 65 37 64M10 37Q10 8 37 37Q8 64 10 37M64 37Q65 65 37 37Q65 8 64 37" fill="#fff0cb"/>':'<path d="M8 37L37 8 66 37 37 66Z" fill="#fff0cb"/><circle cx="37" cy="37" r="14" fill="#b73e23"/>'}</g>`)}</g>`)}</svg>`;
+ if(direction===2)return `<svg class="letter" viewBox="0 0 1440 310" width="100%" height="100%" preserveAspectRatio="xMidYMax meet"><g transform="rotate(-11 200 145)" stroke="${ink}" stroke-width="3" fill="none"><path d="M63 84h222v147H63Z" fill="${saffron}"/><path d="M63 84l111 89 111-89M63 231l80-82m142 82-80-82"/><circle cx="175" cy="170" r="22" fill="${brick}"/><path d="M175 182q-26-21-11-24 6 0 11 7 12-14 15-2 2 6-15 19" fill="${paper}" stroke="none"/></g><g transform="translate(1210 150) rotate(12)" stroke="${leaf}" fill="none" stroke-width="3"><circle r="99" stroke-width="8" stroke-dasharray="3 5"/><circle r="84"/>${plant(0,5,1.25)}<path d="M-50 45h100m-74 11h48"/>${row(4,i=>`<path d="M35 ${i*14-28}q45-26 90 0t100 0"/>`)}</g></svg>`
+ return homes('west')+homes('east')
+}
 let town='',point=null;
 function stamp(){return '<svg aria-hidden="true" data-mark="circle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><g transform="rotate(0 90 90)" fill="#104a3c"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><g transform="rotate(120 90 90)" fill="#208371"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><g transform="rotate(240 90 90)" fill="#bb482a"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><path fill="#e87638" d="M90 103C81 96 65 84 71 73Q78 61 90 73Q102 61 109 73C115 84 99 96 90 103Z"/><path transform="" fill="#104a3c" d="M87 132C70 126 55 116 53 103L51 80C51 72 57 73 59 82L63 99Q65 106 74 110L64 97C60 90 66 88 70 93L85 107Q89 112 87 132Z"/><path transform="translate(180 0) scale(-1 1)" fill="#208371" d="M87 132C70 126 55 116 53 103L51 80C51 72 57 73 59 82L63 99Q65 106 74 110L64 97C60 90 66 88 70 93L85 107Q89 112 87 132Z"/></svg>'}
 function wintry(){return [10,11,0,1].includes(new Date().getMonth())}
@@ -65,9 +97,10 @@ function outlook(){
  return {theme,title:t(title,hnTitle),subtitle:t(subtitle,hnSubtitle),r}
 }
 function paint(){
- if(!$('motto'))return;
+ if(!$('motto')||page!==0)return;
  const {theme,title,subtitle,r}=outlook();
  document.body.dataset.sky=theme;
+ $('art').innerHTML=neighbourhood(artwork);
  const picture='shawl';
  const src='/'+picture+'.png';
  if($('feature').getAttribute('src')!==src)$('feature').src=src;
@@ -90,14 +123,13 @@ function campaign(){
  $('cityTools').replaceChildren();
  if(page===0)$('cityTools').append(...$('identity').querySelectorAll('.town,.headActions'));
  $('hero').hidden=page!==0;
- $('hero').innerHTML=`<img id="feature" alt="${t('A neighbour sharing a shawl, illustrated scene','शॉल बाँटते पड़ोसी का काल्पनिक दृश्य')}" fetchpriority="high"><div class="wrap cover">
+ $('hero').innerHTML=`<div id="art" aria-hidden="true"></div><div class="wrap cover">
  <div id="condition"></div><h1 id="motto"></h1>
  <p id="seasonLine"></p><div id="nightNote" hidden>${t('Demo only. No overnight monitoring or dispatch.','केवल अभ्यास। रात में कोई निगरानी या सहायता नहीं भेजी जाती।')}</div>
- <p class="intro">${t('Request help for someone, flag a public hazard or offer supplies. Fictional demo partners only.','किसी के लिए मदद माँगें, सार्वजनिक खतरा बताएँ या सामान दें। सभी टीमें काल्पनिक हैं।')}</p>
  <div class="heroActions"><button id="begin">${t('Get help privately','निजी मदद माँगें')} <span>↘</span></button>
  <button id="guideCTA"><span>▶</span> ${t('See how it works','कैसे काम करता है')}</button></div></div>`;
  $('begin').onclick=()=>{if($('private'))$('private').click()};
- $('guideCTA').onclick=tutorial;
+ $('guideCTA').onclick=()=>{tutorial();$('guide').querySelector('video').play().catch(()=>{})};
  $('shortcuts').innerHTML=page===0?`<button id="mobileBoard">${t('Nearby alerts & weather','आसपास की सूचनाएँ और मौसम')} ↓</button><button id="mobileNeeds">${t('Choose needs','ज़रूरत चुनें')} ↓</button>`:'';
  if(page===0){
   $('mobileBoard').onclick=()=>$('checkWeather').click();
@@ -144,7 +176,27 @@ function campaign(){
  overview.replaceChildren();
  overview.hidden=page!==0;
  if(page===0){
-  overview.append($('stories').querySelector('.journey'));
+  overview.innerHTML=`<div class="artControls" role="group" aria-label="${t('Illustration','चित्र')}">
+   ${[t('Gali','गली'),t('Patchwork','पैबंद'),t('Postcard','पोस्टकार्ड')].map((name,i)=>`<button data-art="${i}" aria-pressed="${artwork===i}">${name}</button>`).join('')}
+  </div>
+  <section class="film">
+   <div><small>${t('How Sahaara works','सहारा कैसे काम करता है')}</small>
+   <h2>${t('You noticed. <em>That’s where it starts.</em>','आपने देखा। <em>यहीं से शुरुआत होती है।</em>')}</h2>
+   <p class="intro">${t('Request help for someone, flag a public hazard or offer supplies. Fictional demo partners only.','किसी के लिए मदद माँगें, सार्वजनिक खतरा बताएँ या सामान दें। सभी टीमें काल्पनिक हैं।')}</p>
+
+   <button id="filmLink">${t('Watch the walkthrough','वीडियो देखें')} ↗</button></div>
+   <button id="filmPoster" aria-label="${t('Play the English walkthrough','हिन्दी वीडियो चलाएँ')}"><img id="feature" alt="${t('A neighbour sharing a shawl, illustrated scene','शॉल बाँटते पड़ोसी का काल्पनिक दृश्य')}" fetchpriority="high"><span aria-hidden="true">▶</span></button>
+  </section>`;
+  for(const btn of overview.querySelectorAll('[data-art]'))btn.onclick=()=>{
+    artwork=Number(btn.dataset.art);
+    for(const item of overview.querySelectorAll('[data-art]'))item.setAttribute('aria-pressed',String(item===btn));
+    paint();
+    $('identity').scrollIntoView({block:'start',behavior:'instant'});
+  };
+  $('filmLink').onclick=$('filmPoster').onclick=()=>$('guideCTA').click();
+  const steps=$('stories').querySelector('.journey');
+  steps.querySelector('small').textContent=t('From a report to a response','रिपोर्ट से मदद तक');
+  overview.append(steps);
   overview.insertAdjacentHTML('beforeend',`<section class="privacyNote">
    <h3>${t('Before you share','जानकारी देने से पहले')}</h3>
    <p>${t('Private reports stay on this computer and off the public map. Anyone with your tracking code can read your updates. Keep it secret.','निजी रिपोर्ट इसी कंप्यूटर पर रहती है और सार्वजनिक नक्शे पर नहीं आती। कोड रखने वाला आपकी जानकारी देख सकता है। इसे गुप्त रखें।')}</p>
