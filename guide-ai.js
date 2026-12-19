@@ -1,0 +1,130 @@
+// A local nearest-example classifier. Safety checks run first. No chat storage.
+const topics={
+ private:['blanket','warm clothes','person needs food','someone needs shelter','people sleeping outside','homeless man','animal in distress','dog needs help','bullying','drinking water needed','elderly person','a family needs help','kambal chahiye','kapde chahiye','khana chahiye','rehne ki jagah','खाना चाहिए','कंबल','कपड़े चाहिए','रहने की जगह','जानवर','बुजुर्ग','पीने का पानी'],
+ civic:['pothole','road is blocked','broken road','road closure','street waste','garbage','open manhole','construction','drain overflowing','dense fog','waterlogging','public hazard','kachra','sadak band','sadak tuti','gaddha','कचरा','सड़क बंद','गड्ढा','खुला मैनहोल','घना कोहरा','जलभराव'],
+ give:['give away','donate','donation','surplus meals','extra food','spare blankets','offer supplies','I have extra blankets','daan karna','खाना बचा है','दान','कंबल देना'],
+ track:['check status','tracking code','track','my case','my report','reply to a message','answer a question','follow up','mera case','स्थिति','जवाब देना','मेरी रिपोर्ट'],
+ map:['nearby services','find help','map','where are the ngos','ngo contacts','alerts nearby','local alerts','नक्शा','सेवा केंद्र','आसपास की सूचनाएँ'],
+ voice:['voice typing','record audio','microphone','voice note','bol kar','आवाज़','बोलकर'],
+ photo:['photo','video','upload image','तस्वीर','फोटो','फ़ोटो','वीडियो']
+};
+const classify=(()=>{
+ function grams(q){
+  const tokens=q.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M} ]/gu,' ').split(/\s+/);
+  const bag=new Set();
+  for(const w of tokens){
+   if(!w||/^(i|a|is|the|where|can|how|do|to|there|report|for|in|me|this|it|hai|ka|ki|है|के|की)$/.test(w))continue;
+   const token=' '+w+' ';
+   for(let i=0;i+3<=token.length;i++)bag.add(token.slice(i,i+3))
+  }
+  return [...bag]
+ }
+ const corpus=Object.entries(topics).flatMap(([id,examples])=>examples.map(x=>[id,grams(x)]));
+ const df=new Map();
+ for(const [,words] of corpus)for(const g of words)df.set(g,(df.get(g)||0)+1);
+ const weight=g=>Math.log((corpus.length+1)/(1+(df.get(g)||0)))**2;
+ const norm=v=>Math.sqrt(v.reduce((s,g)=>s+weight(g),0))||1;
+ return text=>{
+  const s=text.toLowerCase().normalize('NFC');
+  const leftover=/khana (?:bach+a|bach gaya) hai|खाना बचा है|भोजन बचा है/.test(s);
+  const child=/child|kid\b|boy\b|girl\b|baby|bachch|bacch|bachi|बच्च|बच्‍च|बालक|बालिका|लड़का|लड़की/.test(s)||/\bbacha\b/.test(s.replace(/khana bacha hai/g,''));
+  const emergency=/accident|crash|ambulance|bleed|unconscious|injur|wounded|emergency|immediate danger|can.t breathe|not breathing|fire\b|attack|kidnap|behosh|ghayal|khoon|हादसा|दुर्घटना|घायल|खून|बेहोश|आग लगी|साँस|सांस|चोट/.test(s);
+  if(emergency)return child?'urgentChild':'urgent';
+  if(child)return 'child';
+  if(leftover)return 'give';
+  if(/\b(lost|missing) (person|woman|man)|लापता|गुमशुदा/.test(s))return 'urgent';
+  if(/\b(donate|donating|donation|donations|give away|surplus|spare|extra food|extra blankets)\b|दान|देना है/.test(s))return 'give';
+  if(/\b(track|status|tracking)\b|स्थिति/.test(s))return 'track';
+  const q=grams(s),set=new Set(q),len=norm(q),scores={};
+  for(const [id,v] of corpus){
+   const overlap=v.reduce((n,g)=>n+(set.has(g)?weight(g):0),0);
+   scores[id]=Math.max(scores[id]||0,overlap/(len*norm(v)))
+  }
+  const [[first,a],[,b]]=Object.entries(scores).sort((x,y)=>y[1]-x[1]);
+  if(scores.private>.32&&scores.civic>.32)return 'mixed';
+  return a<.32||a-b<.045?'unsure':first
+ }
+})();
+function openAssistant(){
+ const box=$('assistant');
+ const demos=[t('A child is lost','बच्चा खो गया है'),t('A road is blocked','सड़क बंद है'),t('Someone needs shelter','रहने की जगह चाहिए'),t('I have extra food','खाना बचा है')];
+ box.innerHTML=`<div class="line"><h2 id="askTitle">${t('Ask Sahaara','सहारा से पूछें')}</h2><button id="exitAsk" aria-label="${t('Close','बंद करें')}">×</button></div>
+ <p>${t('Local AI guide for finding a section. It can misunderstand. Use fictional examples without names or addresses.','सही भाग खोजने के लिए स्थानीय एआई। गलती हो सकती है। काल्पनिक उदाहरण ही दें। नाम या पता न लिखें।')}</p>
+ <p class="direct">${t('India · Emergency 112 · Child Helpline 1098. Call directly. This demo cannot send help.','भारत · आपातकाल 112 · चाइल्ड हेल्पलाइन 1098। सीधे कॉल करें। यह अभ्यास मदद नहीं भेज सकता।')}</p>
+ <form id="askForm"><label>${t('What do you want to do?','आप क्या करना चाहते हैं?')}<input id="query" autocomplete="off" maxlength="220" required></label><button>${t('Show me where','रास्ता दिखाएँ')} →</button></form>
+ <div class="demoQueries">${demos.map((x,i)=>`<button data-q="${i}">${x}</button>`).join('')}</div>
+ <div id="answer" role="status"></div>`;
+ $('exitAsk').onclick=()=>box.close();
+ $('query').oninput=()=>$('answer').replaceChildren();
+ box.onclose=()=>box.replaceChildren();
+ function reply(){
+  const id=classify($('query').value);
+  const child=t('In India call Child Helpline 1098 directly for a lost child or a child in distress. For immediate danger call 112. Do not wait for this app. Keep names, locations and photos off the public board.','भारत में खोए या संकट में बच्चे की मदद के लिए सीधे 1098 पर कॉल करें। तुरंत खतरा हो तो 112। ऐप का इंतज़ार न करें। नाम, पता और फ़ोटो सार्वजनिक न करें।');
+  const urgent=t('For an emergency in India, call 112 directly now. Do not wait to file a report or take a photo.','भारत में आपात स्थिति में अभी 112 पर कॉल करें। रिपोर्ट या फ़ोटो के लिए न रुकें।');
+  const answers={
+   child,urgent,urgentChild:urgent+' '+child,
+   private:t('Choose Private assistance. Tick all needs or write your own, choose an area and review. Only the desk and the private tracking view show the request.','निजी सहायता चुनें। सभी ज़रूरतें चुनें या लिखें, क्षेत्र चुनकर जाँचें। केवल डेस्क और निजी ट्रैक में अनुरोध दिखेगा।'),
+   civic:t('Choose Public hazard for an issue with a place. Select the issue and area. A coordinator reviews it before publication. Leave people and personal details out.','जगह की समस्या के लिए सार्वजनिक खतरा चुनें। समस्या और क्षेत्र चुनें। प्रकाशन से पहले जाँच होगी। व्यक्ति की जानकारी न दें।'),
+   mixed:t('Keep the person’s needs private. Report the street issue separately without identifying anyone.','व्यक्ति की ज़रूरत निजी रखें। सड़क की समस्या अलग से दर्ज करें।'),
+   track:t('Open Track and enter your code there, never in this chat. Read desk questions and check progress.','स्थिति खोलकर वहीं कोड डालें। यहाँ कोड न लिखें।'),
+   give:t('Use Donate to offer blankets or surplus meals. The demo coordinator must accept first.','दान में कंबल या बचा भोजन दें। पहले टीम की स्वीकृति चाहिए।'),
+   map:t('Find help shows fictional team inboxes and reviewed public alerts. No private cases appear on the map.','नक्शे पर काल्पनिक संस्थाएँ और जाँची गई सार्वजनिक सूचनाएँ हैं। निजी मामले नहीं दिखते।'),
+   voice:t('Choose a report type, then Voice typing. Record only yourself and correct the transcript before review.','रिपोर्ट का प्रकार चुनें और बोलकर लिखें। अपनी ही आवाज़ रिकॉर्ड करें और लिखे शब्द जाँचें।'),
+   photo:t('Only use people-free public scenes for Photo / video. For a person, use private text or your own voice.','फ़ोटो या वीडियो में कोई व्यक्ति नहीं होना चाहिए। किसी व्यक्ति की मदद के लिए निजी संदेश या अपनी आवाज़ चुनें।'),
+   unsure:t('I’m unsure. Is this about helping someone, a public place, or an existing request?','स्पष्ट नहीं है। क्या किसी व्यक्ति को मदद चाहिए, सार्वजनिक जगह की समस्या है या पहले की रिपोर्ट है?')
+  };
+  const routes={private:[0,t('Private assistance','निजी सहायता')],civic:[0,t('Public hazard','सार्वजनिक खतरा')],track:[1,t('Track','स्थिति')],map:[2,t('Find help','नक्शा')],give:[4,t('Donate','दान')],voice:[0,t('Voice typing','बोलकर लिखें')],photo:[0,t('People-free public scene','बिना लोगों का दृश्य')]};
+  const allowed=id==='mixed'?['private','civic']:id==='unsure'?['private','civic','track']:id==='photo'?['private','photo']:routes[id]?[id]:[];
+  $('answer').innerHTML='<p>'+answers[id]+'</p>'+allowed.map(k=>`<button data-route="${k}">${routes[k][1]} →</button>`).join('');
+  for(const btn of box.querySelectorAll('[data-route]'))btn.onclick=async()=>{
+   const k=btn.dataset.route,tab=routes[k][0];
+   const target=k==='photo'?'vision':k;
+   if(page===0&&(tab!==0||k==='private'&&channel==='civic'||k==='civic'&&channel==='private'||k==='photo'||k==='voice')&&
+    ($('writeNeed')?.value||$('description')?.value||$('area')?.value&&$('area').value!==town||$('more')?.querySelector('input:checked')||$('note')?.matches(':focus')||$('note')?.value&&document.querySelector('.samples button[aria-pressed=true]')===null)){
+    if(!confirm(t('Leave this draft and open another section?','मसौदा छोड़कर दूसरा भाग खोलें?')))return
+   }
+   box.close();
+   if(page!==tab)await show(tab);
+   if(tab===0){
+    if(k==='voice'||k==='photo'||k!==channel)$(target).click();
+    goStep(2)
+   }
+  };
+  $('answer').scrollIntoView({block:'nearest'})
+ }
+ $('askForm').onsubmit=e=>{e.preventDefault();reply()};
+ for(const b of box.querySelectorAll('[data-q]'))b.onclick=()=>{$('query').value=demos[b.dataset.q];reply()};
+ box.showModal()
+}
+// Keep form controls mounted while stepping back so edits and map state survive.
+let allSteps=false;
+function goStep(n,scroll=true){
+ const root=$('intake');if(!root)return;
+ const journey=document.querySelector('.journey');
+ if(journey){
+  if(n===1&&!allSteps)$('panel').append(journey);
+  else $('stories').querySelector('.story').after(journey)
+ }
+ root.dataset.step=allSteps?'all':n;
+ $('allSteps').textContent=allSteps?t('Step by step','एक-एक चरण'):t('Show all steps','सभी चरण');
+ if(n===3||allSteps)requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+ if(scroll)root.scrollIntoView({block:'start'})
+}
+function setupSteps(civic){
+ const kind=$('kind').closest('label');
+ if(civic)$('needArea').prepend(kind);
+ $('allSteps').onclick=()=>{allSteps=!allSteps;if(mode==='text'&&allSteps&&!$('note').value&&!$('area').value&&!$('writeNeed')?.value&&!$('more')?.querySelector('input:checked')){report();return}goStep(1)};
+ $('toStart').onclick=()=>goStep(1);
+ $('backDetails').onclick=()=>goStep(2);
+ $('toPlace').onclick=()=>{
+  if($('review').hidden){$('hint').scrollIntoView({block:'center'});return}
+  if(civic?!$('kind').value:!checkedNeeds().length){
+   $('hint').textContent=civic?t('Choose the public issue you saw.','सार्वजनिक समस्या चुनें।'):t('Choose at least one need or write your own below.','ज़रूरत चुनें या नीचे लिखें।');
+   $('hint').scrollIntoView({block:'center'});return
+  }
+  const values=civic?[$('kind').value]:checkedNeeds();
+  $('recap').textContent=values.map(tr).join(' · ')+($('writeNeed')?.value?' — '+$('writeNeed').value:'');
+  goStep(3)
+ };
+ goStep(1,false)
+}

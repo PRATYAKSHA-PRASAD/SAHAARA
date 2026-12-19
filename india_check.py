@@ -11,6 +11,7 @@ def check(browser,port):
         tab.on('pageerror',lambda exc:errors.append(str(exc)))
         tab.set_default_timeout(12000)
         tab.goto(root)
+        tab.click('#allSteps')
     p.click('#learn')
     expect(p.locator('#guide li')).to_have_count(7)
     p.click('#backGuide')

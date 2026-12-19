@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parent
 HOME=Path(os.environ.get('SAHAARA_MODELS',ROOT.parent/'Sahaara-ML'))
 PY=HOME/'env'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
 URL=('https://api.open-meteo.com/v1/forecast?latitude=25.61&longitude=85.14'
-     '&current=temperature_2m,weather_code&timezone=Asia%2FKolkata')
+     '&current=temperature_2m,weather_code,is_day&timezone=Asia%2FKolkata')
 _cache={}
 _weather_lock=threading.Lock()
 _worker=threading.Lock()
@@ -23,7 +23,7 @@ def weather(lat=25.61,lon=85.14):
                 cur=json.load(response)['current']
             temp=float(cur['temperature_2m'])
             if not math.isfinite(temp):raise ValueError()
-            result=dict(temperature=round(temp,1),code=int(cur['weather_code']),at=cur['time'])
+            result=dict(temperature=round(temp,1),code=int(cur['weather_code']),is_day=cur.get('is_day')==1,at=cur['time'])
         except (OSError,ValueError,KeyError,TypeError):
             return {'unavailable':True}
         _cache.update(point=point,until=time.monotonic()+900,data=result)

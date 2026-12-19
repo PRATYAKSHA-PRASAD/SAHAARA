@@ -1,7 +1,9 @@
 function checkedNeeds(){return Array.from(document.querySelectorAll('#more input:checked'),b=>b.value)}
 function needChoices(){
  return `<fieldset class="needset" id="more"><legend>${t('What would help? Select all that apply.','क्या मदद चाहिए? सभी ज़रूरतें चुनें।')}</legend>
- ${Object.entries(data.groups).map(([group,[,items]])=>`<h4>${label(group)}</h4><div class="needs">${items.map(n=>`<label class="tick"><input type="checkbox" value="${esc(n)}">${label(n)}</label>`).join('')}</div>`).join('')}</fieldset>`
+ ${Object.entries(data.groups).map(([group,[,items]])=>`<h4>${label(group)}</h4><div class="needs">${items.map(n=>`<label class="tick"><input type="checkbox" value="${esc(n)}">${label(n)}</label>`).join('')}</div>`).join('')}<label class="write"><b>${t('Need something else?','कुछ और चाहिए?')}</b>
+ <textarea id="writeNeed" maxlength="180" rows="2" placeholder="${t('Write a need here, even if you didn’t tick anything.','कोई विकल्प न चुना हो तो भी ज़रूरत लिखें।')}"></textarea>
+ <span class="note">${t('Private to the response desk. Leave out names, addresses and phone numbers.','केवल निजी समीक्षा के लिए। नाम, पता या फ़ोन न लिखें।')}</span></label></fieldset>`
 }
 function moreNeeds(){
  const selected=checkedNeeds();
@@ -79,7 +81,7 @@ function attachChat(root,c,staff){
  })
 }
 function weather(){
- if($('motto'))$('motto').textContent=headline();
+ paint();
  const el=$('weather');if(!el)return;
  const city=targetCity,now=live&&live.city===city&&Date.now()-live.loaded<900000?live:null;
  el.innerHTML=`<div class="line"><b>${esc(city)}</b><span id="time">${ist()} IST</span></div>

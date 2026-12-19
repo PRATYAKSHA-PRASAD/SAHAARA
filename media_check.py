@@ -8,6 +8,7 @@ def check(page,base,opts,tmp):
     page.on('pageerror',lambda exc:print(str(exc)))
     page.set_default_timeout(8000)
     page.goto(base)
+    page.click('#allSteps')
     if opts.audio:
         page.click('#voice')
         page.select_option('#spoken',opts.spoken)

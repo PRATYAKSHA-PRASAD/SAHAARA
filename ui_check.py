@@ -12,6 +12,7 @@ def exercise(browser, width, height, port):
     host='localhost' if width<500 else '127.0.0.1'
     page.on('pageerror',lambda e:print('Browser error',ascii(str(e))))
     page.goto(f'http://{host}:{port}/')
+    page.click('#allSteps')
     page.wait_for_selector('#note',timeout=20000)
     def click(name):
         page.get_by_role('button',name=name,exact=True).click()

@@ -74,10 +74,12 @@ function header(){
  <span>${t('Child helpline','बाल हेल्पलाइन')} <b>1098</b></span><span>${t('Demo','अभ्यास')}</span>`;
  const links=[t('Report','रिपोर्ट'),t('Track','स्थिति'),t('Find help','नक्शा'),t('Response desk','डेस्क'),t('Donate','दान')];
  $('nav').innerHTML=links.map((l,i)=>`<button class="${i===page?'on':''}" ${i===page?'aria-current="page"':''}>${icon(['edit','search','map','desk','heart'][i])}${l}</button>`).join('');
- [...$('nav').children].forEach((btn,i)=>btn.onclick=()=>show(i));
+ [...$('nav').children].forEach((btn,i)=>btn.onclick=()=>{if(i===0&&page===0){goStep(1);return}show(i)});
  seasonHead();
  $('urgent').insertAdjacentHTML('beforeend',`<button id="learn" class="outline">${t('How to use','कैसे उपयोग करें')}</button>`);
  $('learn').onclick=tutorial;
+ $('askAI').textContent=t('Ask Sahaara · AI','सहारा से पूछें · AI');
+ $('askAI').onclick=openAssistant;
  $('privacy').textContent=t('Fictional teams · Optional location · No dispatch','काल्पनिक संस्थाएँ · स्थान वैकल्पिक · कोई असली प्रेषण नहीं')
 }
 function safeExit(){
@@ -88,7 +90,7 @@ async function show(i,ticket='',retain=false){
  if(i!==3||!retain)key='';
  const stamp=++currentView;
  if(i!==0&&i!==4){targetCity=town||'Patna';if(live?.city!==targetCity)live=null}
- safeExit(); page=i; header();
+ safeExit(); page=i; header();window.scrollTo({top:0,behavior:"instant"});
  $('content').className=i===3||i===2?'wide':'';
  const snapshot=await api('public');if(stamp!==currentView)return;
  data=snapshot;
@@ -154,16 +156,24 @@ function bandInput(id,selected='Unsure'){
 }
 function isStock(k){return ['Meals','Blankets','Shelter beds'].includes(k)}
 function report(){
+ const journey=document.querySelector('#panel .journey');
+ if(journey)$('stories').querySelector('.story').after(journey);
  geoPin=null;release();release=()=>{};
  const civic=channel==='civic';
  $('panel').innerHTML=`<article id="intake">
- <div class="eyebrow">${t('New report','नई रिपोर्ट')}</div>
- <h2>${t('What did you notice?','आपने क्या देखा?')}</h2>
+ <div class="line stepbar"><small>${civic?t('Public hazard','सार्वजनिक खतरा'):t('Report','रिपोर्ट')}</small><button id="allSteps"></button></div>
+ <div class="firstStep">
+ <h2>${t('What do you want to report?','आप क्या रिपोर्ट करना चाहते हैं?')}</h2>
  <div class="switch">
- <button id="private" class="${!civic?'on':''}" aria-pressed="${!civic}">${icon('lock')}${t('Private assistance','निजी सहायता')}</button>
- <button id="civic" class="civic ${civic?'on':''}" aria-pressed="${civic}">${icon('flag')}${t('Public hazard','सार्वजनिक समस्या')}</button>
+ <button id="private" aria-label="${t('Private assistance','निजी सहायता')}">${icon('lock')}<span><b>${t('Private assistance','निजी सहायता')}</b>${t('A person or animal needs help. This stays off the public map.','किसी व्यक्ति या पशु को मदद चाहिए। यह नक्शे पर नहीं दिखेगा।')}</span>→</button>
+ <button id="civic" aria-label="${t('Public hazard','सार्वजनिक समस्या')}">${icon('flag')}<span><b>${t('Public hazard','सार्वजनिक समस्या')}</b>${t('A blocked road, open manhole or waste. Reviewed before posting.','बंद सड़क, खुला मैनहोल या कचरा। प्रकाशन से पहले जाँच होगी।')}</span>→</button>
  </div>
- <div class="modes">
+ <button id="unsure">${t('Not sure where to start? Ask Sahaara','कहाँ से शुरू करें? सहारा से पूछें')} ↗</button></div>
+ <div class="detailStep">
+ <button id="toStart" class="back">← ${t('Change report type','प्रकार बदलें')}</button>
+ <small>${t('Step 2 of 3','चरण 2 / 3')}</small>
+ <h2>${civic?t('Which public hazard did you see?','कौन सा सार्वजनिक खतरा देखा?'):t('What would help?','क्या मदद चाहिए?')}</h2>
+  <div class="modes">
  ${[['text','edit',t('Message','संदेश')],['voice','mic',t('Voice typing','बोलकर लिखें')],['vision','camera',t('Photo / video','फ़ोटो / वीडियो')]].map(([id,ico,name])=>`<button id="${id}" class="${id===mode?'on':''}" aria-pressed="${mode===id}">${icon(ico)}${name}</button>`).join('')}
  </div>
  <p>${civic?t('Only the area and issue can go public after human review. Never include people or identifying details.','मानव समीक्षा के बाद केवल क्षेत्र और समस्या सार्वजनिक हो सकते हैं। किसी व्यक्ति या पहचान का विवरण न दें।'):t('Private to the response desk. Use a fictional example without names, photos or exact locations.','केवल समन्वय डेस्क के लिए। नाम, तस्वीर या सटीक पता दिए बिना काल्पनिक उदाहरण लें।')}</p>
@@ -175,8 +185,13 @@ function report(){
  <div class="actions"><button class="soft" id="read">${mode==='text'?t('Read sample message','संदेश पढ़ें'):t('Read transcript','आवाज़ का पाठ पढ़ें')}</button><span class="note">${t('Local draft · Check before sending','स्थानीय मसौदा · भेजने से पहले जाँचें')}</span></div>
  </div>
  <div id="hint" role="status"></div>
- <div id="review">
+ </div><div id="review">
+ <div id="needArea">
  ${civic?'':needChoices()}
+ <button id="toPlace">${t('Next · Choose location','आगे · स्थान चुनें')} →</button>
+ </div>
+ <div class="placeStep"><button class="back" id="backDetails">← ${t('Edit details','जानकारी बदलें')}</button>
+ <small>${t('Step 3 of 3','चरण 3 / 3')}</small><h2>${t('Location and review','स्थान और समीक्षा')}</h2><p id="recap"></p>
  <div class="${civic?'pair':'fields'}">
  <label>${t('Area','क्षेत्र')}<select id="area"><option value="">${t('Choose area','क्षेत्र चुनें')}</option>${opt(data.areas)}</select></label>
  <label ${civic?'':'hidden style="display:none"'}>${civic?t('Issue','समस्या'):t('Request','ज़रूरत')}<select id="kind"><option value="">${t('Choose one','चुनें')}</option>${civic?`<optgroup label="${t('Cleanliness','सफाई')}">${opt(['Street waste','Overflowing drain','Waterlogging'])}</optgroup><optgroup label="${t('Roads & services','सड़क और सेवाएँ')}">${opt(data.hazards.filter(v=>!['Street waste','Overflowing drain','Waterlogging'].includes(v)))}</optgroup>`:Object.entries(data.groups).map(([k,[,items]])=>`<optgroup label="${label(k)}">${opt(items)}</optgroup>`).join('')}</select></label>
@@ -187,14 +202,19 @@ function report(){
  <p class="note" aria-live="polite" id="destination"></p>
  <p class="note">${civic?t('Two reporting sessions in 30 minutes plus review are required for fog, storms or felt shaking. This is not an official warning.','कोहरे, आँधी या झटकों के लिए 30 मिनट में दो सत्रों की रिपोर्ट और जाँच ज़रूरी है। यह आधिकारिक चेतावनी नहीं है।'):t('Demo only. The desk simulates partner contact. No one is dispatched.','अभ्यास है। संपर्क काल्पनिक है। असली मदद नहीं भेजी जाती।')}</p>
  <button class="full" id="submit">${civic?t('Send for review','समीक्षा के लिए भेजें'):t('Confirm private request →','निजी अनुरोध भेजें →')}</button>
- </div>
+ </div></div>
  <details><summary>${t('What happens next?','आगे क्या होगा?')}</summary>${civic?t('A coordinator verifies the hazard, then a simulated civic desk receives the area and issue. Alerts expire two hours after reporting.','समन्वयक जाँच के बाद क्षेत्र और समस्या काल्पनिक विभाग को भेजता है। सूचना दो घंटे बाद हटती है।'):t('A coordinator can assign a fictional NGO and track follow-up. If you are unsure what is needed, choose Welfare check. No one is actually dispatched.','समन्वयक काल्पनिक संस्था को काम दे सकता है। ज़रूरत स्पष्ट न हो तो कुशलक्षेम जाँच चुनें। कोई असली सहायता नहीं भेजी जाती।')}</details>
  </article>
  <article class="tinted"><h3>${icon('phone')} ${t('Accident or immediate danger?','दुर्घटना या तत्काल खतरा?')}</h3>
  <p>${t('Call 112 directly in India. Do not wait for a report or take photos. Sahaara cannot call or verify whether anyone has called.','भारत में सीधे 112 पर कॉल करें। रिपोर्ट की प्रतीक्षा या फ़ोटो न लें। सहारा कॉल नहीं करता और कॉल की पुष्टि नहीं कर सकता।')}</p></article>`;
  function change(next,format){
-  channel=next;mode=format;message();report()
+  if(next===channel&&format===mode){goStep(2);return}
+  channel=next;mode=format;message();report();goStep(2)
  }
+ $('private').setAttribute('aria-pressed',String(!civic));
+ $('civic').setAttribute('aria-pressed',String(civic));
+ setupSteps(civic);
+ $('unsure').onclick=openAssistant;
  $('private').onclick=()=>change('private','text');
  $('civic').onclick=()=>change('civic','text');
  for(const format of ['text','voice','vision'])$(format).onclick=()=>change(format==='vision'?'civic':channel,format);
@@ -205,23 +225,36 @@ function report(){
   buttons.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)))
  }
  buttons.forEach((btn,i)=>btn.onclick=()=>select(i));
- select(mode==='text'?(hi?1:0):-1);
+ select(mode==='text'&&allSteps?(hi?1:0):-1);
+ if(!allSteps){
+  $('note').placeholder=t('Optional · Describe what happened, or select below','वैकल्पिक · लिखें या नीचे विकल्प चुनें');
+  if(mode==='text')$('read').textContent=t('Suggest details','सुझाव देखें');
+ }
  $('note').oninput=()=>{
   clearDraft(); buttons.forEach(b=>b.setAttribute('aria-pressed','false'));
   if(/accident|ambulance|injured|crash|बेहोश|हादसा|दुर्घटना|घायल|एक्सीडेंट|खून|चोट|बेहोश|ghayal/i.test($('note').value))urgent()
  };
  $('read').onclick=()=>task($('read'),readDraft,t('Reading…','पढ़ रहे हैं…'));
  attachPicker('area');
- if($('more'))$('more').onchange=()=>{
+ if($('more')){
+  const other=$('writeNeed'), tick=$('more').querySelector('input[value="Other assistance"]');
+  other.oninput=()=>{
+   if(tick.checked!==!!other.value.trim()){tick.checked=!!other.value.trim();$('more').dispatchEvent(new Event('change'))}
+  };
+  tick.onchange=()=>{if(!tick.checked&&other.value.trim()){tick.checked=true;other.focus()}};
+  $('more').onchange=()=>{
    $('kind').value=checkedNeeds()[0]||'';$('qty').value='';destination()
- };
+ }}
  $('kind').onchange=()=>{if($('qty'))$('qty').value='';destination()};
  if($('qty'))$('qty').oninput=destination;
  $('submit').onclick=()=>task($('submit'),async()=>{
   const stamp=currentView,body={kind:$('kind').value,area:$('area').value,qty:civic?1:isStock($('kind').value)&&$('qty').value!==''?+$('qty').value:null};
   if(civic){sessionStorage.reportSource??=crypto.randomUUID();body.source=sessionStorage.reportSource}
   if(!civic){body.band=$('band').value;body.consent=$('consent').checked;
-   body.needs=checkedNeeds();body.kind=body.needs[0];body.description=$('description').value;body.locality=$('locality').value;
+   body.needs=checkedNeeds();body.kind=body.needs[0];const custom=$('writeNeed').value.trim();
+   body.description=[custom?t('Requested help — ','मदद — ')+custom:'',$('description').value.trim()].filter(Boolean).join('\n');
+   if(body.description.length>480)throw Error(t('Shorten the written need or description to fit 480 characters together.','ज़रूरत और विवरण मिलाकर 480 अक्षर तक लिखें।'));
+   body.locality=$('locality').value;
    if(body.needs.length>1||!data.areas.includes(body.area))body.qty=null;
    if($('sharePin').checked&&geoPin){body.pin=geoPin;body.sharePin=true}
   }
@@ -236,7 +269,7 @@ function clearDraft(){
  message();
  $('review').hidden=false;
  if($('more')){
-  $('more').querySelectorAll('input').forEach(e=>{e.checked=false});
+  $('more').querySelectorAll('input').forEach(e=>{e.checked=e.value==='Other assistance'&&!!$('writeNeed').value.trim()});
  }
  if($('units')){$('units').hidden=true;$('consent').checked=false;$('band').value='Unsure'}
  for(const k of ['area','kind','qty'])if($(k))$(k).value='';
@@ -273,7 +306,7 @@ async function readDraft(){
   $('hint').textContent=t('Check the report type above. No automatic change between private and public.','ऊपर रिपोर्ट का प्रकार जाँचें। निजी और सार्वजनिक के बीच बदलाव स्वयं करें।');
   $('review').hidden=true;return
  }
- if($('more'))for(const b of $('more').querySelectorAll('input'))b.checked=b.value===r.kind;
+ if($('more'))for(const b of $('more').querySelectorAll('input'))b.checked=b.value===r.kind||(b.value==='Other assistance'&&!!$('writeNeed').value.trim());
  $('kind').value=r.kind;$('area').value=r.area||'';$('area').dispatchEvent(new Event('change'));
  if($('qty'))$('qty').value=r.qty||'';
  destination();

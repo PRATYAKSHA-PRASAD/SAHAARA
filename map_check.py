@@ -10,6 +10,7 @@ def check(browser,port):
     posts=[]
     p.on('request',lambda r:posts.append(r.post_data) if r.url.endswith(('/new','/offer')) else None)
     p.goto(f'http://127.0.0.1:{port}/')
+    p.click('#allSteps')
     def click(name):p.get_by_role('button',name=name,exact=True).click()
     def desk():
         click('Response desk')

@@ -12,15 +12,18 @@
 <script src="near.js" defer></script>
 <script src="tools.js" defer></script>
 <script src="season.js" defer></script>
+<script src="guide-ai.js" defer></script>
 <script src="winter.js" defer></script>
 </head>
 <body>
 <header><div class="wrap head">
-<div class="urgent" id="urgent"></div><div class="utilities"><div id="seasonTools"></div><button id="language" class="outline" lang="hi">हिन्दी</button></div></div></header>
+<div class="urgent" id="urgent"></div><div class="utilities"><button id="language" class="outline" lang="hi">हिन्दी</button></div></div></header>
+<div class="wrap" id="identity"></div>
+<div id="localPrompt" role="status"></div>
 <div id="hero"></div>
-<main class="wrap"><dialog id="guide"></dialog><dialog id="chooser"></dialog><nav id="nav"></nav>
+<main class="wrap"><dialog aria-labelledby="askTitle" id="assistant"></dialog><button id="askAI"></button><dialog id="guide"></dialog><dialog id="chooser"></dialog><nav id="nav"></nav><div id="shortcuts"></div>
 <div id="msg" role="alert"></div>
 <div id="content"><div id="panel"></div><aside id="rail"></aside></div>
-<footer><span id="foot"></span><span id="privacy"></span></footer>
+<div id="stories"></div><footer><span id="foot"></span><span id="privacy"></span></footer>
 </main>
 </body></html>

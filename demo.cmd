@@ -9,6 +9,7 @@ if errorlevel 1 (
 )
 set "SAHAARA_SAM=wsl"
 set "PORT=8766"
+if /i "%~1"=="community" set "PORT=8774"
 if /i "%~1"=="winter" set "PORT=8772"
 if /i "%~1"=="india" set "PORT=8770"
 if /i "%~1"=="preview" set "PORT=8768"

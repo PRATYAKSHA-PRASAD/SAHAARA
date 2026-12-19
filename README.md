@@ -6,13 +6,23 @@ For immediate danger in Bihar call **112** directly ([Bihar Police](https://poli
 
 ## Start with an observation
 
-Run `.\demo.cmd winter` in PowerShell from the prepared checkout. It opens an isolated Windows app window at port 8772, without stopping sessions at 8766 or 8768. The terminal contains your private desk key. Closing the terminal ends the temporary demo. Select **How to use** for the narrated video and written guide in the selected language. This is a local simulation, with no real NGO or public service integrations.
+Run `.\demo.cmd community` in PowerShell from the prepared checkout. It opens an isolated Windows app window at port 8774, without stopping sessions at 8766 or 8768. The terminal contains your private desk key. Closing the terminal ends the temporary demo. Select **How to use** for the narrated video and written guide in the selected language. This is a local simulation, with no real NGO or public service integrations.
 
-Choose an optional city or skip location. City weather from Open-Meteo changes the headline only after a successful lookup. The seasonal setting uses November through February for winter. The artwork selector switches between Gali, Patchwork and Postcard. Try logos previews 32 alternative names and eight symbols in memory.
+Selecting a city or using approximate location at the top requests city-centre conditions from Open-Meteo. Skip this to use seasonal artwork (November through February for winter). Weather changes the condition label and accent colours. The preview keeps the winter headline pending wording choices. Weather indications never publish community alerts. The separate report pin is optional. Two fictional campaign scenes (shawl and reunion) were generated with OpenAI image generation. They show no real partnerships.
+
+Under What would help, type an unlisted need on its own or alongside any checked items. The app adds Other assistance for routing. The original words are part of the local private description visible through Track and the desk. Keep the tracking code private. Run `python campaign_check.py` with the browser test dependencies to check location, weather fixtures, privacy and responsive layout.
 
 Dense fog, thunderstorms and felt shaking require two reporting sessions in the same area within 30 minutes and coordinator review. Sessions do not establish independent witnesses. Weather alone never publishes a report.
 
 The English and Hindi cursor walkthroughs use local screen captures, synthetic Microsoft Zira and [Kokoro hf_alpha](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) narration with eSpeak NG, encoded using PyAV. These are in-app guides. See SUBMISSION.md for the separate pitch. ChatGPT and Codex assisted with design, SVG artwork, implementation and testing.
+
+### Guided reporting and Ask Sahaara
+
+Choose Private assistance or Public hazard, add details, then check the location before submitting. For earlier rehearsal instructions with all fields visible, select Show all steps first. Only fictional data belongs in this loopback demo.
+
+Ask Sahaara is an in-browser intent classifier. It compares character trigrams with labelled examples using inverse document frequency and cosine similarity. Safety rules take precedence. The guide returns a prepared bilingual explanation and can navigate after a click. It cannot submit a case, contact a service or give an individual assessment. Questions stay in the browser and the dialog clears when closed. It can misclassify wording. For a child in distress use India's [Child Helpline](https://www.wcd.gov.in/child/child-helpline) directly. For an emergency use [112](https://112.gov.in/). Do not call in the demo.
+
+Run `python guide_check.py` with the UI test dependencies. The 30 hand-written regression examples include cases used to tune the rules and are not an estimate of accuracy on unseen reports.
 
 ### Try a multi-need report
 

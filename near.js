@@ -80,6 +80,7 @@ async function attachPicker(id){
   set(name,[lat,lon],true)
  }
  target.onchange=()=>set(target.value);
+ if(town&&!target.value)set(town);
  if(target.value)set(target.value);else if(town&&id==='area')set(town);else if(point)map.setView(point,11);
  const aliases={'bangalore':'Bengaluru','bombay':'Mumbai','calcutta':'Kolkata','पटना':'Patna','मुंबई':'Mumbai','दिल्ली':'Delhi','बिहटा':'Bihta','बेंगलुरु':'Bengaluru'};
  input.oninput=()=>{

@@ -10,7 +10,7 @@ AWS SAM CLI runs three Python Lambda handlers locally in Docker. Match filters f
 
 ## Recording plan · 160 seconds
 
-Start demo.cmd winter with fresh inventory. Keep keys, tracking codes, usernames and paths off camera. Never film a person in distress or call a helpline. Use visible cuts for waits. Keep the map credits visible.
+Start demo.cmd community with fresh inventory. Select Show all steps to use the sample-based recording flow. Keep keys, tracking codes, usernames and paths off camera. Never film a person in distress or call a helpline. Use visible cuts for waits. Keep the map credits visible.
 
 | Time | Screen and narration |
 | --- | --- |
@@ -40,3 +40,5 @@ Experimental voice typing uses faster-whisper. The guides use Microsoft Zira and
 - [ ] At submission record the exact commit with `git rev-parse HEAD`, tag that SHA using `git tag winter-hacks-2026-submitted <SHA>` and keep an immutable local archive, video, write-up and receipt. Do not rewrite history or move the tag.
 
 [Official overview](https://www.wemakedevs.org/aws/winter) · [Rules](https://www.wemakedevs.org/aws/winter/rules) checked Dec 18, 2026.
+
+The two campaign photographs are AI-generated illustrations of fictional volunteer activities created with OpenAI image generation. No photographs of beneficiaries or evidence of partnerships are presented.

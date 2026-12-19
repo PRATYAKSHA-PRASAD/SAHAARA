@@ -385,9 +385,11 @@ class Web(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         assets={'/india.json':('service/india.json','application/json'),'/tour.mp4':('tour.mp4','video/mp4')}
+        for photo in ('shawl.png','reunion.png'):
+            assets['/'+photo]=(photo,'image/png')
         for file in ('india.js','support.js','portal.js','leaflet.js','leaflet.css','portal.css'):
             assets['/'+file]=(file,'text/css' if file.endswith('css') else 'text/javascript')
-        for name in ('winter.js','season.js','near.js','winter.css','tools.js','winter-en.mp4','winter-hi.mp4'):
+        for name in ('winter.js','guide-ai.js','season.js','near.js','winter.css','tools.js','winter-en.mp4','winter-hi.mp4'):
             assets['/'+name]=(name,'video/mp4' if name.endswith('.mp4') else 'text/css' if name.endswith('.css') else 'text/javascript')
         if self.path in assets:
             name,mime=assets[self.path]

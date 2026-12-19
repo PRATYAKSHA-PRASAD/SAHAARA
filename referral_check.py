@@ -6,6 +6,7 @@ def check(browser,port):
     p.on('pageerror',lambda e:print(str(e)))
     p.set_default_timeout(9000)
     p.goto(f'http://127.0.0.1:{port}/')
+    p.click('#allSteps')
     def click(name):p.get_by_role('button',name=name,exact=True).click()
     def desk():
         click('Response desk')
