@@ -4,6 +4,13 @@ A local Winter Hacks prototype for bystanders and coordinators. All reports, hub
 
 For immediate danger in Bihar call **112** directly ([Bihar Police](https://police.bihar.gov.in/public-grievance)). For a child in distress use **1098** ([Patna district](https://patna.nic.in/helpline/)). Checked December 18, 2026. No sign-in needed. Never test these numbers for a demo.
 
+
+## Reproduce the AWS demo with native SAM and Docker
+
+Use a terminal where Python 3.11+, AWS SAM CLI and Docker are installed together and the Docker engine is running. The first run may download the Lambda runtime image. From the project folder run `python sam_demo.py`. This runs `sam local invoke Match -e event.json`, verifies partner 2 at 2.05 km and starts a temporary demo at http://127.0.0.1:8786 with SAM enabled. Use `--check-only` to stop after the fixture. No AWS deployment is involved.
+
+Choose Get help privately, select the Patna Junction sample for three blankets and review the draft. Use Response desk in a second window. Keep the desk key and tracking code off camera. Reserve and show River Hub going from 12 to 9 with SAM local verified. A shortage stays in Review. The included tutorial videos show an earlier interface.
+
 ## Start with an observation
 
 Run `.\demo.cmd community` in PowerShell from the prepared checkout. It opens an isolated Windows app window at port 8774, without stopping sessions at 8766 or 8768. The terminal contains your private desk key. Closing the terminal ends the temporary demo. Select **How to use** for the narrated video and written guide in the selected language. This is a local simulation, with no real NGO or public service integrations.

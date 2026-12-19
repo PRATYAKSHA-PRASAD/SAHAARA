@@ -1,5 +1,5 @@
 let town='',point=null;
-function stamp(){return '<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><circle cx="49" cy="12" r="8" fill="#185540"/><circle cx="12" cy="36" r="7" fill="#c24726"/><path d="M60 48Q58 21 48 22Q42 20 36 26L26 36" stroke="#185540" stroke-width="9" fill="none"/><path d="M7 59Q10 47 18 47L34 30" stroke="#c24726" stroke-width="9" fill="none"/><path d="M44 32L41 48L28 57M52 34L58 59" fill="none" stroke="#185540" stroke-width="8"/><path d="M24 37L31 30" stroke="#ffbc48" stroke-width="5"/></svg>'}
+function stamp(){return '<svg aria-hidden="true" data-mark="circle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><g transform="rotate(0 90 90)" fill="#104a3c"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><g transform="rotate(120 90 90)" fill="#208371"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><g transform="rotate(240 90 90)" fill="#bb482a"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><path fill="#e87638" d="M90 103C81 96 65 84 71 73Q78 61 90 73Q102 61 109 73C115 84 99 96 90 103Z"/><path transform="" fill="#104a3c" d="M87 132C70 126 55 116 53 103L51 80C51 72 57 73 59 82L63 99Q65 106 74 110L64 97C60 90 66 88 70 93L85 107Q89 112 87 132Z"/><path transform="translate(180 0) scale(-1 1)" fill="#208371" d="M87 132C70 126 55 116 53 103L51 80C51 72 57 73 59 82L63 99Q65 106 74 110L64 97C60 90 66 88 70 93L85 107Q89 112 87 132Z"/></svg>'}
 function wintry(){return [10,11,0,1].includes(new Date().getMonth())}
 // Campaign content never uses private reports or precise locations.
 function outlook(){
@@ -86,13 +86,17 @@ function campaign(){
  document.body.dataset.view=page;
  $('identity').innerHTML=`<div class="town"><button id="startHere">${locateIcon}${town?esc(town):t('Use my location','मेरा स्थान')}</button><button id="chooseCity">${t('Choose a city','शहर चुनें')} ▾</button></div>
  <div id="word"></div><div class="headActions"><button id="checkWeather">${t('Alerts & weather','सूचनाएँ और मौसम')} ↘</button><button id="give">${icon('heart')}${t('Give supplies','सामान दें')}</button></div>`;
+ if(!$('cityTools'))$('localPrompt').insertAdjacentHTML('afterend','<div id="cityTools" class="wrap"></div>');
+ $('cityTools').replaceChildren();
+ if(page===0)$('cityTools').append(...$('identity').querySelectorAll('.town,.headActions'));
  $('hero').hidden=page!==0;
- $('hero').innerHTML=`<img id="feature" alt="" fetchpriority="high"><div class="wrap cover">
+ $('hero').innerHTML=`<img id="feature" alt="${t('A neighbour sharing a shawl, illustrated scene','शॉल बाँटते पड़ोसी का काल्पनिक दृश्य')}" fetchpriority="high"><div class="wrap cover">
  <div id="condition"></div><h1 id="motto"></h1>
  <p id="seasonLine"></p><div id="nightNote" hidden>${t('Demo only. No overnight monitoring or dispatch.','केवल अभ्यास। रात में कोई निगरानी या सहायता नहीं भेजी जाती।')}</div>
- <div class="heroActions"><button id="begin">${t('Start a report','रिपोर्ट करें')} <span>↘</span></button>
+ <p class="intro">${t('Request help for someone, flag a public hazard or offer supplies. Fictional demo partners only.','किसी के लिए मदद माँगें, सार्वजनिक खतरा बताएँ या सामान दें। सभी टीमें काल्पनिक हैं।')}</p>
+ <div class="heroActions"><button id="begin">${t('Get help privately','निजी मदद माँगें')} <span>↘</span></button>
  <button id="guideCTA"><span>▶</span> ${t('See how it works','कैसे काम करता है')}</button></div></div>`;
- $('begin').onclick=()=>{goStep(1)};
+ $('begin').onclick=()=>{if($('private'))$('private').click()};
  $('guideCTA').onclick=tutorial;
  $('shortcuts').innerHTML=page===0?`<button id="mobileBoard">${t('Nearby alerts & weather','आसपास की सूचनाएँ और मौसम')} ↓</button><button id="mobileNeeds">${t('Choose needs','ज़रूरत चुनें')} ↓</button>`:'';
  if(page===0){
@@ -111,22 +115,22 @@ function campaign(){
  [t('Follow up','खबर लें'),t('Keep your tracking code. Reply to questions if you can. An unanswered question calls for a team check, not automatic closure.','कोड सँभालें। हो सके तो सवालों के जवाब दें। जवाब न मिले तो टीम जाँच करती है। अनुरोध अपने आप बंद नहीं होता।')]
  ].map(([a,b],i)=>`<section><b>0${i+1}</b><h3>${a}</h3><p>${b}</p></section>`).join('')}</div>
  </div>
- <div class="story follow"><img src="/follow.png" alt="${t('A fictional coordinator reading a message','संदेश पढ़ती एक काल्पनिक समन्वयक')}" loading="lazy"><div>
+ <div class="story follow"><img src="/follow.png" alt="${t('A fictional coordinator reading a message','संदेश पढ़ती एक काल्पनिक समन्वयक')}" decoding="async"><div>
  <small>${t('Private follow-up','निजी बातचीत')}</small>
  <h2>${t('Sometimes, all someone needs is someone.','कभी-कभी बस किसी का साथ चाहिए।')}</h2>
  <p>${t('Imagine a group needs blankets, but you’re unsure how many. With your permission, a coordinator can ask in Track. You can answer without sharing your phone number. If help is still needed after a case is marked resolved, you can reopen it.','मान लीजिए कुछ लोगों को कंबल चाहिए पर संख्या पता नहीं। आपकी अनुमति से टीम स्थिति वाले भाग में सवाल पूछ सकती है। बिना फ़ोन नंबर दिए जवाब दें। मदद न मिली हो तो अनुरोध दोबारा खोलें।')}</p>
  <button id="storyTrack">${t('Track a request','अनुरोध की स्थिति')} →</button></div></div>
- <div class="story gift"><img src="/blankets.png" alt="${t('Folded blankets and a woollen scarf','तह किए कंबल और ऊनी मफ़लर')}" loading="lazy"><div>
+ <div class="story gift"><img src="/blankets.png" alt="${t('Folded blankets and a woollen scarf','तह किए कंबल और ऊनी मफ़लर')}" decoding="async"><div>
  <small>${t('Winter donations · Patna demo','सर्दी में दान · पटना अभ्यास')}</small>
  <h2>${t('No one should face the cold alone.','ठंड में कोई अकेला न रहे।')}</h2>
  <p>${t('Offer blankets or surplus meals. Choose a demo hub or a pickup area on the map. The coordinator checks your offer before adding it to the available supplies. No collection or delivery takes place.','कंबल या अतिरिक्त भोजन देने का प्रस्ताव रखें। केंद्र या नक्शे पर संग्रह क्षेत्र चुनें। टीम की मंज़ूरी पर ही सामान गिना जाता है। असली संग्रह या वितरण नहीं होता।')}</p>
  <button id="storyGive">${t('Offer supplies','सामान दें')} →</button></div></div>
- <div class="story haze"><img src="/fog.png" alt="${t('An auto rickshaw on a foggy road','कोहरे में सड़क पर एक ऑटो')}" loading="lazy"><div>
+ <div class="story haze"><img src="/fog.png" alt="${t('An auto rickshaw on a foggy road','कोहरे में सड़क पर एक ऑटो')}" decoding="async"><div>
  <small>${t('Public hazards','सार्वजनिक खतरे')}</small>
  <h2>${t('Clearing the haze with care.','कोहरे में भी एक-दूसरे का ख़याल।')}</h2>
  <p>${t('A weather reading can suggest fog. A public warning needs two reports from separate sessions in the same area within 30 minutes and a coordinator’s review. The public map never shows private cases.','मौसम से कोहरे का संकेत मिल सकता है। सार्वजनिक चेतावनी के लिए एक ही इलाके से 30 मिनट में दो अलग सत्रों की रिपोर्ट और समन्वयक की जाँच ज़रूरी है। निजी मामले सार्वजनिक नक्शे पर नहीं दिखते।')}</p>
  <button id="storyMap">${t('See reviewed alerts','जाँची गई सूचनाएँ देखें')} →</button></div></div>
- <div class="story"><img src="/reunion.png" alt="${t('Fictional scene of a family reunion','परिवार के मिलन का काल्पनिक दृश्य')}" loading="lazy"><div>
+ <div class="story"><img src="/reunion.png" alt="${t('Fictional scene of a family reunion','परिवार के मिलन का काल्पनिक दृश्य')}" decoding="async"><div>
  <small>${t('Child Helpline · India','चाइल्ड हेल्पलाइन · भारत')}</small>
  <h2>${t('Child in distress?','बच्चा संकट में है?')}</h2>
  <p>${t('Call 1098 directly. For immediate danger, call 112. Do not post a child’s photo or location. Sahaara cannot contact emergency services.','सीधे 1098 पर कॉल करें। तत्काल खतरे में 112 पर कॉल करें। बच्चे की तस्वीर या स्थान पोस्ट न करें। सहारा सहायता नहीं भेज सकता।')}</p>
@@ -135,7 +139,20 @@ function campaign(){
  $('storyGive').onclick=()=>show(4);
  $('storyMap').onclick=()=>show(2);
  $('childAsk').onclick=()=>{openAssistant();$('assistant').querySelector('[data-q="0"]').click()};
- $('storyTrack').onclick=()=>show(1)
+ $('storyTrack').onclick=()=>show(1);
+ const overview=$('overview');
+ overview.replaceChildren();
+ overview.hidden=page!==0;
+ if(page===0){
+  overview.append($('stories').querySelector('.journey'));
+  overview.insertAdjacentHTML('beforeend',`<section class="privacyNote">
+   <h3>${t('Before you share','जानकारी देने से पहले')}</h3>
+   <p>${t('Private reports stay on this computer and off the public map. Anyone with your tracking code can read your updates. Keep it secret.','निजी रिपोर्ट इसी कंप्यूटर पर रहती है और सार्वजनिक नक्शे पर नहीं आती। कोड रखने वाला आपकी जानकारी देख सकता है। इसे गुप्त रखें।')}</p>
+   <p>${t('Location is optional. City weather uses Open-Meteo. Map tiles use OpenStreetMap. These services can see your IP address and the requested city or map area.','स्थान देना ज़रूरी नहीं है। Open-Meteo मौसम और OpenStreetMap नक्शा दिखाते हैं। ये सेवाएँ आपका आईपी पता और चुना शहर या नक्शे का क्षेत्र देख सकती हैं।')}</p>
+  </section>`);
+  $('localPrompt').before(overview);
+ }
+
 }
 function seasonHead(){
  campaign();

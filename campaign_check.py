@@ -14,6 +14,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw,app.ThreadingH
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.set_default_timeout(6000)
  p.goto(f'http://127.0.0.1:{server.server_port}/')
+ # Guard the approved identity and split hero against regressions.
+ assert p.locator('#word [data-mark="circle"] circle').count()==3
+ assert p.locator('#askAI [data-mark="dialogue"]').count()==1
+ assert p.locator('#feature').bounding_box()['x'] >= p.locator('#motto').bounding_box()['width']
+ assert p.locator('#overview .privacyNote').is_visible()
+ assert p.locator('#overview').bounding_box()['y'] < p.locator('#intake').bounding_box()['y']
  p.click('#allSteps')
  p.wait_for_selector('#note')
  calls=[]
