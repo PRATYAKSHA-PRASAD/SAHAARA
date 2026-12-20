@@ -36,14 +36,14 @@ function campaign(){
  <div id="condition"></div><h1 id="motto"></h1>
  <p id="seasonLine"></p>
  <div class="heroActions"><button id="begin">${t('Someone needs help','किसी को मदद चाहिए')} ↘</button>
- <button id="goHazard">${t('Report a hazard','ख़तरा बताएँ')} ↘</button></div>
- <div class="heroLinks"><button id="seeNearby">${t('Nearby alerts','आसपास की सूचनाएँ')}</button><button id="quickTrack">${t('Track','स्थिति')}</button><button id="quickOffer">${t('Donate','दान')}</button></div></div>`;
+ <button id="goHazard">${t('Report a hazard','ख़तरा बताएँ')} ↘</button><button id="quickOffer">${t('Give supplies','सामान दें')} ↗</button></div>
+ <div class="heroLinks"><button id="seeNearby">${t('Nearby alerts','आसपास की सूचनाएँ')}</button><button id="quickTrack">${t('Track','स्थिति')}</button></div></div>`;
  $('begin').onclick=()=>startReport('private');
  $('goHazard').onclick=()=>startReport('civic');
  $('seeNearby').onclick=()=>show(2);
  $('quickTrack').onclick=()=>show(1);
  $('quickOffer').onclick=()=>show(4);
- $('give').onclick=()=>show(4);
+ $('give').hidden=page===0;$('give').onclick=()=>show(4);
  $('checkWeather').hidden=page===3;
  $('checkWeather').onclick=()=>{const w=$('alerts')?.closest('article');if(w)w.scrollIntoView({block:'start'});else $('chooseCity').click()};
  $('stories').hidden=page!==0;
@@ -66,11 +66,11 @@ function campaign(){
  <small>${t('Child Helpline · India','चाइल्ड हेल्पलाइन · भारत')}</small>
  <h2>${t('Child in distress?','बच्चा संकट में है?')}</h2>
  <p>${t('Call 1098 directly. For immediate danger, call 112. Do not post a child’s photo or location. Sahaara cannot contact emergency services.','सीधे 1098 पर कॉल करें। तत्काल खतरे में 112 पर कॉल करें। बच्चे की तस्वीर या स्थान पोस्ट न करें। सहारा सहायता नहीं भेज सकता।')}</p>
- <button id="childAsk">${t('Ask Sahaara','सहारा से पूछें')} →</button></div></div>
+ <button id="childAsk">${t('Explore local services','स्थानीय सेवाएँ देखें')} →</button></div></div>
   <p class="note">${t('Local demonstration · AI-generated scenes · Fictional organisations and supplies','स्थानीय अभ्यास · एआई से बने दृश्य · काल्पनिक संस्थाएँ और सामान')}</p>`;
  $('storyGive').onclick=()=>show(4);
  $('storyMap').onclick=()=>show(2);
- $('childAsk').onclick=()=>{openAssistant();$('assistant').querySelector('[data-q="0"]').click()};
+ $('childAsk').onclick=()=>show(2);
  $('storyTrack').onclick=()=>show(1);
  const overview=$('overview');
  overview.replaceChildren();

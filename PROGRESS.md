@@ -1,3 +1,9 @@
+## 20 December 2026 · Sahaara-Ready.zip
+Pre-cloud snapshot with 62 entries checked against the tested folder. SHA-256 49bdaa0a21aa823f9b6fbd3c3fd43a889e6901d90729766fb3fd2a0799aa34c6.
+Kept the Hindi headline and terminal-only desk key. Improved private vs public report selection, bulk counts through 1,000,000, clipboard fallback, mobile navigation, media errors and README.
+Passed 50 unit tests, release, UI, campaign, guide, India, map and referral checks. After Windows thread and WSL errors during concurrent runs, isolated reruns passed. SAM local Docker matched partner 2 at 2.05 km, held shortage in review and routed waste to Sanitation. Local media suggested Street waste on the sample image and video. English speech misheard For as Form. Keep human review. Draft checks 10/10 and 16/16 with the revised quantity boundary.
+Tutorials retain the earlier navigation and bulk update with minor visual differences. No cloud deployment or publication. Next review the public package, record the local demo and decide separately on AWS. Keep the optional cloud experiment separate.
+
 ## 20 December · bilingual tutorial release
 
 Sahaara-Winter-Final.zip supersedes earlier bundles. Pre-cloud source, 69 files verified, SHA256 2cfa82c2d5660af66db57652bbcfe78b3d2244dc213c53f25c636effc94be72a. Temporary local rehearsal port 8794. Both videos now show Donate second, and a fictional 30,000-person meal offer from entry to verification, acceptance and tracking. Local synthesized narration with cursor. English 219.67 seconds and Hindi 211 seconds. Both decoded with audio and video. Added HTTP byte seeking after reproducing restart at zero. Desktop English and mobile Hindi chapter jumps confirmed. 49 unit tests passed, plus campaign check. These instructional videos are separate from the pending under-three-minute submission. No cloud resources or public site created. AWS account creation not required for local SAM. User says account not yet created.

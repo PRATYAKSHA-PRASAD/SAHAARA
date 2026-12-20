@@ -100,13 +100,16 @@ function weather(){
  const age=live?.city===city?Date.now()-live.loaded:Infinity;
  const ttl=live?.unavailable?120000:900000;
  const now=age<ttl?live:null;
- const summary=!now?t('Checking local conditions…','स्थानीय स्थिति जाँच रहे हैं…'):now.unavailable?t('Conditions unavailable. Check reviewed reports below or on the map.','मौसम उपलब्ध नहीं है। जाँची गई सूचनाएँ नक्शे पर देखें।'):climate(now.code,now.temperature);
+ if(now?.unavailable){
+  el.innerHTML='<p role="status" class="note" id="nearStatus">'+t('Weather unavailable. Check your internet connection.','मौसम उपलब्ध नहीं। इंटरनेट कनेक्शन जाँचें।')+'</p>';
+  conditionsTimer=setTimeout(weather,Math.max(100,ttl-age+100));return
+ }
+ const summary=!now?t('Checking local conditions…','स्थानीय स्थिति जाँच रहे हैं…'):climate(now.code,now.temperature);
  el.innerHTML=`<div class="line"><small>${t('Travel conditions','रास्ते की स्थिति')}</small><b>${esc(city)}</b></div>
  <p role="status" id="nearStatus">${summary}</p>
  ${now&&!now.unavailable?`<small><span class="temp">${esc(now.temperature)}°C</span> · ${esc(now.at.replace('T',' '))} IST</small>`:''}
  <p class="note"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · ${t('City estimate only. No report or pin is sent.','केवल शहर का अनुमान। रिपोर्ट या बिंदु नहीं भेजे जाते।')}</p>
- ${now?.unavailable?`<button id="retryWeather" class="outline">${t('Retry','दोबारा कोशिश करें')}</button>`:''}`;
- if($('retryWeather'))$('retryWeather').onclick=()=>{live=null;weather()};
+`;
  if(!now){loadConditions(city);return}
  conditionsTimer=setTimeout(weather,Math.max(100,ttl-age+100))
 }

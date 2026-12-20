@@ -8,7 +8,7 @@ Tracking codes are bearer secrets. Local users can read the database. The key is
 
 ### Decisions and public data
 
-The browser loads winter.html, winter.js, season.js, near.js, tools.js, theme.css, portal.css and winter.css. Earlier assets are retained for existing demo sessions. The current map uses Leaflet, an offline Indian place index, offline Patna geometry and automatic online street tiles when the map is visible. A coordinator simulates the assigned teams. No real organisation is authenticated or contacted.
+The browser loads winter.html, winter.js, season.js, near.js, tools.js, theme.css, portal.css and winter.css. The release excludes superseded JavaScript screens. The current map uses Leaflet, an offline Indian place index, offline Patna geometry and automatic online street tiles when the map is visible. A coordinator simulates the assigned teams. No real organisation is authenticated or contacted.
 
 AWS SAM CLI runs three small Python Lambda handlers in Docker. Match answers “Which desk can cover the request?” Route answers “Which civic desk handles this reviewed category?” Try the same WSL invocation above with `Route -e civic.json`. Refer selects an assessment desk by category. These functions can be tested separately with fixed events and the same runtime definition as the UI. Python alone works for quick tests. In SAM mode the app requires a matching result from SAM before applying a decision. The local server holds the desk key, database and decision receipts. No handler receives pins, locality notes, private descriptions, chat messages, images or tracking codes. No AWS cloud resources are created.
 
@@ -33,7 +33,7 @@ Keep the environment and weights outside Git. SAHAARA_MODELS can override the si
 
 ## Draft benchmark
 
-Run `python benchmark.py`. The same 26 hand-written examples at Git revision 2a87174 and now measure exact area, service and quantity together, plus appropriate deferral.
+Run `python benchmark.py`. These 26 development examples test extraction and deferral. The old out-of-range example used 101. Since 101 is now valid, the new fixture uses 1,000,001. The original and revised totals below are not a fixed-set comparison.
 
 | Synthetic check | Original | Revised |
 | --- | ---: | ---: |

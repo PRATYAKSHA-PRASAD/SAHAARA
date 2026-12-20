@@ -97,6 +97,7 @@ function openAssistant(){
    box.close();
    if(page!==tab)await show(tab);
    if(tab===0){
+    if(k==='photo'&&channel!=='civic')$('civic').click();
     if(k==='voice'||k==='photo'||k!==channel)$(target).click();
     if(k==='civic'&&hint&&$('kind')&&[...$('kind').options].some(o=>o.value===hint)){
      $('kind').value=hint;$('kind').dispatchEvent(new Event('change'))
@@ -113,12 +114,12 @@ function openAssistant(){
 // Keep form controls mounted while stepping back so edits and map state survive.
 let allSteps=false;
 function goStep(n,scroll=true,remember=true){
- const root=$('intake');if(!root)return;
+ const root=$('intake');if(!root)return;message();
  if(scroll&&remember&&!allSteps)visit(0,n);
  root.dataset.step=allSteps?'all':n;
  $('allSteps').textContent=allSteps?t('Step by step','एक-एक चरण'):t('Show all steps','सभी चरण');
  if(n===3||allSteps)requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
- if(scroll)root.scrollIntoView({block:'start'})
+ if(scroll)$('nav').scrollIntoView({block:'start',behavior:'instant'})
 }
 function setupSteps(civic){
  const kind=$('kind').closest('label');

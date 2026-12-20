@@ -25,7 +25,7 @@ def payload(name, event):
     if name == "Match":
         if (set(event) != {"area", "kind", "qty", "partners"} or event["area"] not in router.LOCAL
                 or event["kind"] not in router.KINDS or type(event["qty"]) is not int
-                or not 1 <= event["qty"] <= 100 or not isinstance(event["partners"], list)):
+                or not 1 <= event["qty"] <= router.MAX_QUANTITY or not isinstance(event["partners"], list)):
             raise ValueError("Invalid match.")
         for row in event["partners"]:
             if (not isinstance(row, dict) or set(row) != {"id", "area", "stock", "kind"}

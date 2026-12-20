@@ -14,6 +14,7 @@ for row in range(6):
 LOCAL=tuple(AREAS)
 INDIA=json.loads(Path(__file__).with_name('india.json').read_text())
 AREAS.update({k:v for k,v in INDIA.items() if k not in AREAS})
+MAX_QUANTITY = 1_000_000
 KINDS = ['Blankets','Shelter beds','Meals','Welfare check']
 
 def distance(a,b):
@@ -26,7 +27,7 @@ def handler(event, context):
     none={'partner':None,'km':None}
     if (not isinstance(event,dict) or not isinstance(event.get('area'),str)
             or event['area'] not in LOCAL or event.get('kind') not in KINDS
-            or type(event.get('qty')) is not int or not 1<=event['qty']<=100
+            or type(event.get('qty')) is not int or not 1<=event['qty']<=MAX_QUANTITY
             or not isinstance(event.get('partners'),list)):
         return none
     choices=[]

@@ -38,7 +38,10 @@ const paths={
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const pill=(txt,amber=false)=>`<span class="pill ${amber?'amber':''}">${txt}</span>`;
 const guarded=new Set(['requestSupplies','inventory','invite','take','pass','pin','question','verify','ask','refer','hold','resume','desk','history','credit','verifyOffer','decline','accept','publish','dismiss','resolve','ack','close']);
+let messageTimeout;
 function message(text='',ok=false){
+ clearTimeout(messageTimeout);
+ if(text)messageTimeout=setTimeout(()=>message(),6000);
  $('msg').textContent=text;$('msg').className=ok?'ok':'';
 }
 async function api(op,payload={},lang='auto'){
@@ -56,7 +59,7 @@ async function api(op,payload={},lang='auto'){
    'Describe the other supplies you want to donate.':'जिस अन्य सामान का दान करना है उसका विवरण लिखें।',
    'Describe the items only. Leave out contact details and addresses.':'सिर्फ सामान का विवरण दें। संपर्क जानकारी या पता न लिखें।',
    'Verify the bulk quantity before accepting this offer.':'दान स्वीकार करने से पहले मात्रा की पुष्टि करें।',
-   'This quantity is too large to record accurately. Split it into smaller offers.':'इतनी बड़ी संख्या सही दर्ज नहीं हो सकती। दान छोटे भागों में बाँटें।',
+   'This quantity is too large. Split the offer into quantities of 1,000,000 or fewer.':'इतनी बड़ी संख्या सही दर्ज नहीं हो सकती। दान छोटे भागों में बाँटें।',
    'This offer would exceed the exact stock range. Split the quantity.':'स्टॉक की सीमा पार हो जाएगी। मात्रा छोटे भागों में बाँटें।'
   };
   if(hi&&Object.hasOwn(donationErrors,reason))reason=donationErrors[reason];
@@ -89,6 +92,7 @@ function header(){
  seasonHead();
  $('urgent').insertAdjacentHTML('beforeend',`<button id="learn" class="outline">${t('How to use','कैसे उपयोग करें')}</button>`);
  $('learn').onclick=tutorial;
+ $('askAI').setAttribute('aria-label',t('Ask Sahaara · AI','सहारा से पूछें · AI'));
  $('askAI').textContent=t('Ask Sahaara · AI','सहारा से पूछें · AI');
  $('askAI').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" data-mark="dialogue" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 102 102" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.7"><path d="M24 46C21 22 41 12 71 15L80 12L75 25Q65 38 43 32Q28 28 24 46ZM39 32C45 47 75 39 78 56"/><g transform="rotate(180 51 51)"><path d="M24 46C21 22 41 12 71 15L80 12L75 25Q65 38 43 32Q28 28 24 46ZM39 32C45 47 75 39 78 56"/></g></svg>');
  $('askAI').onclick=openAssistant;
@@ -190,6 +194,10 @@ async function drawMap(){
  el.insertAdjacentHTML('beforeend','<span class="visually-hidden">'+data.alerts.map(h=>label(h.kind)).join(' ')+'</span>')
 }
 function side(){
+ if(page===1||page===4){
+  $('rail').innerHTML=`<button id="compactAlerts" class="outline">${t('Nearby alerts & travel conditions','आसपास की सूचनाएँ और यात्रा की स्थिति')} →</button>`;
+  $('compactAlerts').onclick=()=>show(2);return
+ }
  $('rail').innerHTML=board()+'<article class="weather" id="weather"></article>';
  attachOpenMap();
  weather()
@@ -224,7 +232,7 @@ function report(){
  <small>${t('Step 2 of 3','चरण 2 / 3')}</small>
  <h2>${civic?t('Which public hazard did you see?','कौन सा सार्वजनिक खतरा देखा?'):t('What would help?','क्या मदद चाहिए?')}</h2>
   <div class="modes">
- ${[['text','edit',t('Message','संदेश')],['voice','mic',t('Voice typing','बोलकर लिखें')],['vision','camera',t('Photo / video','फ़ोटो / वीडियो')]].map(([id,ico,name])=>`<button id="${id}" class="${id===mode?'on':''}" aria-pressed="${mode===id}">${icon(ico)}${name}</button>`).join('')}
+ ${[['text','edit',t('Message','संदेश')],['voice','mic',t('Voice typing','बोलकर लिखें')],['vision','camera',t('Photo / video','फ़ोटो / वीडियो')]].filter(([id])=>civic||id!=='vision').map(([id,ico,name])=>`<button id="${id}" class="${id===mode?'on':''}" aria-pressed="${mode===id}">${icon(ico)}${name}</button>`).join('')}
  </div>
  <p>${civic?t('Only the area and issue can go public after human review. Never include people or identifying details.','मानव समीक्षा के बाद केवल क्षेत्र और समस्या सार्वजनिक हो सकते हैं। किसी व्यक्ति या पहचान का विवरण न दें।'):t('Private to the response desk. Use a fictional example without names, photos or exact locations.','केवल समन्वय डेस्क के लिए। नाम, तस्वीर या सटीक पता दिए बिना काल्पनिक उदाहरण लें।')}</p>
  <div id="media" ${mode==='text'?'hidden':''}></div>
@@ -245,7 +253,7 @@ function report(){
  <div class="${civic?'pair':'fields'}">
  <label>${t('Area','क्षेत्र')}<select id="area"><option value="">${t('Choose area','क्षेत्र चुनें')}</option>${opt(data.areas)}</select></label>
  <label ${civic?'':'hidden style="display:none"'}>${civic?t('Issue','समस्या'):t('Request','ज़रूरत')}<select id="kind"><option value="">${t('Choose one','चुनें')}</option>${civic?`<optgroup label="${t('Cleanliness','सफाई')}">${opt(['Street waste','Overflowing drain','Waterlogging'])}</optgroup><optgroup label="${t('Roads & services','सड़क और सेवाएँ')}">${opt(data.hazards.filter(v=>!['Street waste','Overflowing drain','Waterlogging'].includes(v)))}</optgroup>`:Object.entries(data.groups).map(([k,[,items]])=>`<optgroup label="${label(k)}">${opt(items)}</optgroup>`).join('')}</select></label>
- ${civic?'':`<label id="units" hidden><span id="unitTitle"></span><input id="qty" type="number" min="1" max="100" placeholder="${t('If known','यदि पता हो')}"></label>`}
+ ${civic?'':`<label id="units" hidden><span id="unitTitle"></span><input id="qty" type="number" min="1" step="1" placeholder="${t('If known','यदि पता हो')}"></label>`}
  </div>
  ${civic?'':`${privateFields()}<div class="estimate">${bandInput('band')}<p class="note">${t('Unsure is fine. Leave units blank to ask a team to assess the need. A group size never reserves supplies.','मात्रा पता नहीं है तो खाली छोड़ें। टीम ज़रूरत जाँचेगी। समूह की संख्या से सामान आरक्षित नहीं होगा।')}</p>
  <label><input id="consent" type="checkbox"> ${t('Allow a private follow-up through Track. I’ll check back with my code.','ट्रैक में निजी सवाल की अनुमति दें। मैं कोड से वापस देखूँगा।')}</label></div>`}
@@ -267,7 +275,7 @@ function report(){
  $('unsure').onclick=openAssistant;
  $('private').onclick=()=>change('private','text');
  $('civic').onclick=()=>change('civic','text');
- for(const format of ['text','voice','vision'])$(format).onclick=()=>change(format==='vision'?'civic':channel,format);
+ for(const format of civic?['text','voice','vision']:['text','voice'])$(format).onclick=()=>change(format==='vision'?'civic':channel,format);
  const examples=civic?['Danapur mein kachra hai','गांधी मैदान में घना कोहरा','Road damage near Patna Junction']:['Patna Junction par 3 kambal chahiye','गांधी मैदान में पांच कंबल चाहिए','Danapur needs 2 meals',t('I saw several people near Boring Road who need warm clothes. I am unsure how many.','बोरिंग रोड पर कुछ लोगों को गर्म कपड़े चाहिए।')];
  const buttons=[...document.querySelectorAll('.samples button')];
  function select(i){
@@ -308,10 +316,13 @@ function report(){
    if(body.needs.length>1||!data.areas.includes(body.area))body.qty=null;
    if($('sharePin').checked&&geoPin){body.pin=geoPin;body.sharePin=true}
   }
-  if(!$('review').hidden&&body.area&&body.kind&&(body.qty===null||(Number.isInteger(body.qty)&&body.qty>0&&body.qty<=100))){
+  if(!body.area)throw Error(t('Choose a report area on the map or in the list.','नक्शे या सूची में क्षेत्र चुनें।'));
+  if(body.qty!==null&&(!Number.isSafeInteger(body.qty)||body.qty<1))throw Error(t('Enter a whole number of 1 or more.','कम से कम 1 की पूरी संख्या लिखें।'));
+  if(body.qty>data.maxQuantity)throw Error(t('Quantity too large. Use 1,000,000 or fewer per request.','एक अनुरोध में 10 लाख तक की संख्या लिखें।'));
+  if(!$('review').hidden&&body.kind){
     const res=await api('new',body);
     if(stamp===currentView)await show(1,res.id)
-  }else throw Error(t('Choose an area and a need. If entering units, use 1 to 100.','क्षेत्र और ज़रूरत चुनें। मात्रा वैकल्पिक है।'))
+  }else throw Error(t('Choose a need and review the details before submitting.','क्षेत्र और ज़रूरत चुनें। मात्रा वैकल्पिक है।'))
  });
  if(mode!=='text')media()
 }
@@ -367,27 +378,78 @@ function media(){
  box.innerHTML=`<h3>${voice?t('Record your own description','अपनी आवाज़ में बताएं'):t('Public scene only','केवल सार्वजनिक दृश्य')}</h3>
  <p class="note">${voice?t('Up to 20 seconds. Never record another person. Review the transcript before using it.','अधिकतम 20 सेकंड। किसी और को रिकॉर्ड न करें। लिखे हुए शब्द जाँचें।'):t('Use a fictional, people-free road or waste example. No faces, plates, people in distress or accident victims. Video analysis samples three frames without sound.','सड़क या कचरे का काल्पनिक दृश्य चुनें। व्यक्ति, चेहरा, वाहन नंबर या घायल न दिखाएँ। वीडियो के तीन चित्र बिना आवाज़ देखे जाते हैं।')}</p>
  ${voice?`<label>${t('Spoken language','भाषा')}<select id="spoken"><option value="auto">${t('Auto · mixed speech may miss words','स्वचालित · कुछ शब्द छूट सकते हैं')}</option><option value="hi">हिन्दी</option><option value="en">English</option></select></label><button id="record" class="outline">${icon('mic')}${t('Record voice','रिकॉर्ड करें')}</button>`:''}
- <label>${t('Choose a file · 20 MB max','फ़ाइल चुनें · अधिकतम 20 MB')}<input type="file" id="file" accept="${voice?'audio/*':'image/jpeg,image/png,image/webp,video/mp4,video/webm'}"></label>
+ <label>${t('Choose a file · 20 MB max','फ़ाइल चुनें · अधिकतम 20 MB')}<input type="file" id="file" accept="${voice?'audio/*,.webm,.m4a,.ogg,.aac':'image/jpeg,image/png,image/webp,video/mp4,video/webm'}"></label>
  <div id="preview"></div><button id="analyze" disabled>${voice?t('Transcribe locally','स्थानीय लिप्यंतरण'):t('Suggest issue locally','स्थानीय सुझाव')}</button>
- <p class="note">${enabled?t('Local model available. Your file is not saved or forwarded.','स्थानीय मॉडल उपलब्ध है। फ़ाइल सहेजी या आगे नहीं भेजी जाती।'):t('Local model missing. Use manual review.','स्थानीय मॉडल उपलब्ध नहीं। विवरण खुद भरें।')}</p>`;
+ <p class="note">${enabled?t('Local model available. Your file is not saved or forwarded.','स्थानीय मॉडल उपलब्ध है। फ़ाइल सहेजी या आगे नहीं भेजी जाती।'):t('Local model missing. See README and run python fetch_models.py for models, or continue manually.','मॉडल के लिए README देखें और python fetch_models.py चलाएँ। या विवरण खुद भरें।')}</p>`;
  let url,stream,rec,timer,blob,preview;
  const cleanup=()=>{if(url)URL.revokeObjectURL(url);url=null;blob=null;preview=null};
  const stop=()=>{clearTimeout(timer);if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(x=>x.stop())};
  release=()=>{if(rec)rec.onstop=null;stop();cleanup()};
- function load(file){
-  cleanup();clearDraft();$('preview').replaceChildren();$('analyze').disabled=true;
+ let revision=0;
+ async function load(file){
+  const id=++revision;
+  const current=()=>box.isConnected&&revision===id;
+  cleanup();clearDraft();message();$('preview').replaceChildren();$('analyze').disabled=true;
   if(voice)$('note').value='';
-  if(!file||!file.size||file.size>20*1024*1024||!(voice?/^audio\//:/^(image\/(png|jpeg|webp)|video\/(mp4|webm))$/).test(file.type)){
-    message(t('Choose a supported file under 20 MB.','20 MB से छोटी सही फ़ाइल चुनें।'));return
+  function rejectFile(reason){
+   if(!current())return;
+   cleanup();$('file').value='';$('preview').textContent=reason;$('analyze').disabled=true;
   }
-  url=URL.createObjectURL(file);blob=file;
-  preview=document.createElement(voice?'audio':file.type.startsWith('video')?'video':'img');
-  if(!voice)preview.className='shield';preview.controls=voice;preview.muted=!voice;preview.src=url;
-  $('preview').append(preview);
+  if(!file)return;
+  if(!file.size)return rejectFile(t('This file is empty. Choose a different file.','फ़ाइल खाली है। दूसरी फ़ाइल चुनें।'));
+  if(file.size>20*1024*1024){
+   const mb=Math.ceil(file.size/1048576*10)/10;
+   return rejectFile(t('File size is '+mb+' MB. Choose a file up to 20 MB.','फ़ाइल '+mb+' MB की है। 20 MB तक की फ़ाइल चुनें।'))
+  }
+  const type=file.type.split(';')[0],name=file.name||'';
+  const audio=type.startsWith('audio/')||/\.(webm|m4a|ogg|aac|mp3|wav)$/i.test(name);
+  const image=/^image\/(jpeg|png|webp)$/.test(type);
+  const video=/^video\/(mp4|webm)$/.test(type);
+  if(voice?!audio:!image&&!video){
+   const format=type||name.split('.').pop().slice(-12)||t('unknown','अज्ञात');
+   return rejectFile(format+' · '+(voice?t('Choose an audio recording such as WAV, MP3 or WebM.','WAV, MP3 या WebM जैसी ऑडियो रिकॉर्डिंग चुनें।'):t('Choose JPG, PNG, WebP, MP4 or WebM.','JPG, PNG, WebP, MP4 या WebM चुनें।')))
+  }
+  const el=document.createElement(voice?'audio':video?'video':'img');
+  el.controls=voice;el.muted=!voice;
+  if(!voice)el.className='shield';
+  if(el.tagName==='IMG')el.alt=t('Private preview of fictional street scene','काल्पनिक सड़क का निजी पूर्वावलोकन');
+  url=URL.createObjectURL(file);
+  $('preview').textContent=t('Checking file…','फ़ाइल की जाँच…');
+  try{
+   let duration;
+   if(voice){
+    el.src=url;
+    const ctx=new AudioContext({sampleRate:16000});
+    try{duration=(await ctx.decodeAudioData(await file.arrayBuffer())).duration}finally{await ctx.close()}
+   }else if(image){
+    el.src=url;await el.decode()
+   }else{
+    await new Promise((resolve,reject)=>{
+     const timer=setTimeout(reject,10000);
+     el.onloadeddata=()=>{clearTimeout(timer);resolve()};
+     el.onerror=()=>{clearTimeout(timer);reject()};
+     el.preload='auto';el.src=url
+    });
+    if(!el.videoWidth||!el.videoHeight)throw Error();
+    duration=el.duration
+   }
+   if(!current())return;
+   if(duration!==undefined){
+    if(!Number.isFinite(duration)||duration<0.1)throw Error();
+    if(duration>(voice&&!name?20.5:20)){
+     const seconds=Math.ceil(duration*10)/10;
+     return rejectFile(t('This clip is '+seconds+' seconds long. Trim it to 20 seconds or less.','यह क्लिप '+seconds+' सेकंड की है। इसे 20 सेकंड या कम करें।'))
+    }
+   }
+  }catch{
+   const kind=voice?t('audio','ऑडियो'):image?t('image','चित्र'):t('video','वीडियो');
+   return rejectFile(t('Cannot read this '+kind+'. The file may be damaged or unsupported. Try another file.','यह '+kind+' नहीं खुला। फ़ाइल खराब या असमर्थित हो सकती है। दूसरी फ़ाइल चुनें।'))
+  }
+  blob=file;preview=el;$('preview').replaceChildren(el);
   if(!voice){
    const safe=document.createElement('button');safe.className='outline';safe.id='reveal';
    safe.textContent=t('I checked it contains no people or identifiers','मैंने जाँचा है कि कोई व्यक्ति या पहचान नहीं है');
-   safe.onclick=()=>{preview.className='';safe.remove();$('analyze').disabled=!enabled};
+   safe.onclick=()=>{preview.className='';preview.controls=video;safe.remove();$('analyze').disabled=!enabled};
    $('preview').append(safe)
   }else $('analyze').disabled=!enabled
  }
@@ -401,7 +463,7 @@ function media(){
     if(!r.ok)throw Error(t('Sample unavailable','उदाहरण उपलब्ध नहीं'));
     const example=await r.blob();
     if(!box.isConnected)return;
-    $('file').value='';load(example);$('reveal')?.click()
+    $('file').value='';await load(example);$('reveal')?.click()
   };
   const alternative=document.createElement('button');
   const write=document.createElement('button');write.className='outline';write.id='writeInstead';
@@ -480,10 +542,18 @@ function tracking(ticket){
  <h2>${ticket?t('Report saved','रिपोर्ट सहेजी गई'):t('Check progress','प्रगति देखें')}</h2>
  <p>${t('Save your code privately before leaving this screen. Anyone with the code can check status.','यहाँ से जाने से पहले कोड सुरक्षित रखें। कोड से कोई भी स्थिति देख सकता है।')}</p>
  <label>${t('Tracking code','ट्रैकिंग कोड')}<input autocomplete="off" spellcheck="false" id="code"></label>
- <div class="actions"><button id="track">${t('Check status','स्थिति देखें')}</button>${lockButton()}</div>
+ <div class="actions"><button class="outline" id="copyCode">${t('Copy code','कोड कॉपी करें')}</button><span role="status" id="copied"></span><button id="track">${t('Check status','स्थिति देखें')}</button>${lockButton()}</div>
  <div id="progress" role="status"></div></article>`;
  $('code').value=ticket;
- $('code').oninput=()=>{$('progress').replaceChildren()};
+ $('code').oninput=()=>{$('copied').textContent='';$('progress').replaceChildren()};
+ $('copyCode').onclick=async()=>{
+  const input=$('code'),code=input.value.trim(),feedback=$('copied');
+  if(!code){input.focus();feedback.textContent=t('Enter a code first.','पहले कोड डालें।');return}
+  try{
+   await navigator.clipboard.writeText(code);
+   if(input.value.trim()===code)feedback.textContent=t('Copied','कॉपी हुआ')
+  }catch{input.select();feedback.textContent=t('Code selected. Use Copy on your device.','कोड चुना गया। अपने उपकरण से कॉपी करें।')}
+ };
  $('track').onclick=()=>task($('track'),track);
  if(ticket)track()
 }
@@ -537,8 +607,8 @@ function donate(){
  $('offer').onclick=()=>task($('offer'),async()=>{
   const stamp=currentView;
   const qty=amount.valueAsNumber;
-  if(!Number.isSafeInteger(qty)||qty<1){
-   $('amountError').textContent=qty>Number.MAX_SAFE_INTEGER?t('Quantity too large. Split it into smaller offers.','मात्रा बहुत बड़ी है। इसे छोटे भागों में बाँटें।'):t('Enter a whole number of at least 1.','कम से कम 1 की पूरी संख्या लिखें।');
+  if(!Number.isSafeInteger(qty)||qty<1||qty>data.maxQuantity){
+   $('amountError').textContent=qty>data.maxQuantity?t('Quantity too large. Split it into offers of 1,000,000 or fewer.','मात्रा बहुत बड़ी है। इसे छोटे भागों में बाँटें।'):t('Enter a whole number of at least 1.','कम से कम 1 की पूरी संख्या लिखें।');
    amount.setAttribute('aria-invalid','true');amount.focus();amount.scrollIntoView({block:'center'});return
   }
   const d=await api('offer',{kind:$('supply').value,note:$('offerNote').value.trim(),qty,pickup:$('pickup').value});
@@ -549,9 +619,9 @@ function coordinator(){
  $('panel').innerHTML=`<article><small>${icon('lock')} ${t('Coordinator access','समन्वयक प्रवेश')}</small>
  <label>${t('Desk key','डेस्क कुंजी')}<input type="password" id="key" autocomplete="off"></label>
  <div class="actions"><button id="load">${t('Load cases','अनुरोध देखें')}</button>${lockButton()}</div>
- <details><summary>${t('Where is my key?','कुंजी कहाँ है?')}</summary>${t('Find “Desk key” in the terminal that started Python. Reuse it until the server restarts. Keep it out of recordings.','Python वाले टर्मिनल में “Desk key” खोजें। सर्वर दोबारा शुरू होने तक वही कुंजी चलेगी। इसे रिकॉर्डिंग में न दिखाएँ।')}</details></article>
+ <details><summary>${t('Where is my key?','कुंजी कहाँ है?')}</summary>${t('The demo host sets SAHAARA_DESK_KEY or gets a temporary key in the launch terminal. Keep the key private and out of recordings.','संचालक SAHAARA_DESK_KEY तय कर सकते हैं या टर्मिनल की अस्थायी कुंजी लें। कुंजी निजी रखें।')}</details></article>
  <article id="queue" hidden><div id="metrics"></div><div id="cases"></div></article>`;
- $('rail').innerHTML=board()
+ $('rail').innerHTML=`<article id="deskIntro"><small>${t('Coordinator preview','डेस्क का उदाहरण')}</small><h2>${t('Review a request','अनुरोध की समीक्षा')}</h2><p>${t('Check private cases, review supply offers and flag shortages. Invite one team at a time.','निजी अनुरोध और दान जाँचें। कमी दर्ज करें और एक बार में एक संस्था को बुलाएँ।')}</p><section><b>${t('Example · Winter clothing','उदाहरण · गर्म कपड़े')}</b><p>${t('If a team declines, invite the next one. Keep the request open until someone accepts.','मना करने पर अगली संस्था से पूछें। तब तक अनुरोध खुला रखें।')}</p></section></article>`
  $('key').value=key;
  $('load').onclick=()=>task($('load'),desk);
  if(key)return desk()
@@ -573,7 +643,7 @@ async function desk(){
  try{[rows,history,inventory,data]=await Promise.all([api('desk'),api('history'),api('inventory'),api('public',{city:town||'Patna'})])}
  catch(err){key='';throw err}
  if(stamp!==currentView)return;
- $('queue').hidden=false;
+ $('queue').hidden=false;$('deskIntro')?.remove();
  const pending=rows.filter(c=>['Review','Checking'].includes(c.status)&&!c.offer);
  const shortage=c=>c.qty!=null&&data.kinds.includes(c.kind)&&!c.offer&&c.status==='Review'&&!inventory.some(p=>p.kind===c.kind&&p.stock>=c.qty);
  const stats=[[t('In review','समीक्षा'),pending.length],[t('Offers','दान'),rows.filter(c=>c.offer).length],[t('Assigned','आवंटित'),rows.filter(c=>!['Checking','Review'].includes(c.status)).length],[t('Shortages','कमी'),pending.filter(shortage).length]];

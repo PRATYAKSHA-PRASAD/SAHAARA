@@ -2,7 +2,7 @@ import os, sqlite3, secrets, re, shutil, subprocess, json, time
 from contextlib import closing
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from service.router import handler, AREAS, KINDS
+from service.router import handler, AREAS, KINDS, MAX_QUANTITY
 from context_local import weather, capabilities, infer
 from service import referral
 from service.router import LOCAL, INDIA, distance
@@ -12,7 +12,9 @@ from service.civic import handler as route, DESKS
 
 ROOT=Path(__file__).resolve().parent
 DB=ROOT/'local.sqlite'
-KEY=secrets.token_urlsafe(12)
+KEY=os.environ.get('SAHAARA_DESK_KEY') or secrets.token_urlsafe(12)
+if not KEY.isascii() or not KEY.isprintable() or KEY.strip()!=KEY or len(KEY)<12:
+    raise SystemExit('Use a private desk key with at least 12 printable ASCII characters and no surrounding spaces.')
 SAM=os.getenv('SAHAARA_SAM') in ('1','wsl')
 CLOUD=os.getenv('SAHAARA_CLOUD')=='fictional-only'
 if CLOUD and SAM:raise SystemExit('Select one routing mode at a time.')
@@ -76,7 +78,7 @@ def draft(message):
             numbers.append(NUMBERS[token])
         elif token not in allowed and not any(token in words.split() for words in SERVICES.values()):
             manual()
-    if len(areas)!=1 or len(kinds)!=1 or len(numbers)!=1 or not 1<=numbers[0]<=100:
+    if len(areas)!=1 or len(kinds)!=1 or len(numbers)!=1 or not 1<=numbers[0]<=MAX_QUANTITY:
         manual()
     return dict(area=areas[0],kind=kinds[0],qty=numbers[0])
 
@@ -297,7 +299,7 @@ def reserve(db,ident):
 
 def action(op,d,key=''):
     if op in ('requestSupplies','inventory','invite','take','pass','pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','verifyOffer','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
-        raise ValueError('Enter the desk key printed in your terminal.')
+        raise ValueError('Enter the private desk key configured by the person running the demo.')
     if op=='weather':
         city=d.get('city','Patna')
         if not isinstance(city,str) or city not in INDIA:raise ValueError('Choose a weather city.')
@@ -320,7 +322,7 @@ def action(op,d,key=''):
         partners=rows('SELECT * FROM partners')
         if op=='inventory':return partners
         if op=='public':
-            return dict(bulkThreshold=BULK_THRESHOLD,directory=outreach.directory(d.get('city') if isinstance(d.get('city'),str) and d.get('city') else 'Patna'),areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),desks=DESKS,
+            return dict(maxQuantity=MAX_QUANTITY,bulkThreshold=BULK_THRESHOLD,directory=outreach.directory(d.get('city') if isinstance(d.get('city'),str) and d.get('city') else 'Patna'),areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),desks=DESKS,
                         alerts=rows("SELECT DISTINCT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
                                     "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>? AND (kind NOT IN ('Dense fog','Thunderstorm','Felt shaking') OR created>?)",(*HAZARDS,time.time()-7200,time.time()-1800)),
                         engine='AWS Lambda (configured)' if CLOUD else 'AWS SAM local (configured)' if SAM else 'Local Python')
@@ -331,8 +333,8 @@ def action(op,d,key=''):
                 raise ValueError('Choose a supply type. Sahaara selects the desk.')
             if type(qty)!=int or qty<1:
                 raise ValueError('Enter a whole number of at least 1 for the donation.')
-            if qty>MAX_SAFE_INTEGER:
-                raise ValueError('This quantity is too large to record accurately. Split it into smaller offers.')
+            if qty>MAX_QUANTITY:
+                raise ValueError('This quantity is too large. Split the offer into quantities of 1,000,000 or fewer.')
             if not isinstance(pickup,str) or (pickup and pickup not in AREAS):
                 raise ValueError('Choose a pickup area from the map or select drop-off.')
             if kind=='Other supplies' and isinstance(note,str) and not note.strip():
@@ -398,10 +400,12 @@ def action(op,d,key=''):
         if op=='new':
             area,kind,qty=d.get('area'),d.get('kind'),d.get('qty')
             assessment=qty is None and kind in list(referral.DESKS)
-            if (not isinstance(area,str) or area not in AREAS or
-                    (not assessment and (kind not in KINDS+HAZARDS or type(qty)!=int or not 1<=qty<=100))):
-
-                raise ValueError('Select an area, service and quantity from 1 to 100.')
+            if not isinstance(area,str) or area not in AREAS:
+                raise ValueError('Choose a report area on the map or in the list.')
+            if not assessment:
+                if kind not in KINDS+HAZARDS:raise ValueError('Choose a need or public hazard.')
+                if type(qty)!=int or qty<1:raise ValueError('Enter a whole number of 1 or more.')
+                if qty>MAX_QUANTITY:raise ValueError('This quantity is too large. Use 1,000,000 or fewer per request.')
             if kind in HAZARDS:
                 qty=1
             if area not in LOCAL and kind not in HAZARDS and qty is not None:
@@ -521,10 +525,10 @@ class Web(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        assets={'/india.json':('service/india.json','application/json'),'/tour.mp4':('tour.mp4','video/mp4')}
+        assets={'/india.json':('service/india.json','application/json')}
         for photo in ('shawl.png','reunion.png','follow.png','blankets.png','fog.png'):
             assets['/'+photo]=(photo,'image/png')
-        for file in ('india.js','support.js','portal.js','leaflet.js','leaflet.css','portal.css'):
+        for file in ('leaflet.js','leaflet.css','portal.css'):
             assets['/'+file]=(file,'text/css' if file.endswith('css') else 'text/javascript')
         for name in ('winter.js','guide-ai.js','season.js','near.js','winter.css','tools.js','winter-en.mp4','winter-hi.mp4'):
             assets['/'+name]=(name,'video/mp4' if name.endswith('.mp4') else 'text/css' if name.endswith('.css') else 'text/javascript')
@@ -543,9 +547,8 @@ class Web(BaseHTTPRequestHandler):
             self.reply(200,(ROOT/'sample-street.png').read_bytes(),'image/png')
         elif self.path=='/favicon.ico':
             self.reply(204,b'')
-        elif self.path in ('/reporting.js','/finder.js','/site.js','/areas.js','/theme.css','/patna.svg','/skyline.svg'):
-            mime={'/reporting.js':'text/javascript','/finder.js':'text/javascript','/areas.js':'text/javascript','/site.js':'text/javascript','/theme.css':'text/css','/patna.svg':'image/svg+xml','/skyline.svg':'image/svg+xml'}[self.path]
-            self.reply(200,(ROOT/self.path[1:]).read_bytes(),mime)
+        elif self.path in ('/theme.css','/patna.svg','/skyline.svg'):
+            self.reply(200,(ROOT/self.path[1:]).read_bytes(),'text/css' if self.path.endswith('.css') else 'image/svg+xml')
         elif self.path=='/':
             self.reply(200,(ROOT/'winter.html').read_bytes(),'text/html')
         else:
@@ -614,7 +617,7 @@ def serve(port=8765,window=False):
     with server:
         init()
         print('Simulation inventory:',[(p['name'],p['stock']) for p in action('inventory',{},KEY)])
-        print(f'Open http://127.0.0.1:{port}   |   Desk key:',KEY,flush=True)
+        print(f'Open http://127.0.0.1:{port}   |   Desk key:', 'from SAHAARA_DESK_KEY' if os.environ.get('SAHAARA_DESK_KEY') else KEY,flush=True)
         if window:open_window(port)
         try:
             server.serve_forever()

@@ -6,7 +6,7 @@ import app,context_local
 
 def check(page,base,opts,tmp):
     page.on('pageerror',lambda exc:print(str(exc)))
-    page.set_default_timeout(8000)
+    page.set_default_timeout(18000)
     page.goto(base)
     page.click('#allSteps')
     if opts.audio:
@@ -17,13 +17,14 @@ def check(page,base,opts,tmp):
         page.click('#analyze')
         expect(page.locator('#analyze')).to_be_enabled(timeout=110000)
         message=page.input_value('#note')
-        print('Synthetic audio',ascii(message))
+        print('Synthetic audio',ascii(message),ascii(page.inner_text('#msg')),ascii(page.inner_text('#hint')))
         assert message.strip()
         page.fill('#note','Patna Junction par 3 kambal chahiye')
         page.click('#read')
         expect(page.locator('#area')).to_have_value('Patna Junction')
         page.reload()
     if opts.vision:
+        page.click('#goHazard')
         page.click('#vision')
         page.click('#sample')
         expect(page.locator('#analyze')).to_be_enabled()

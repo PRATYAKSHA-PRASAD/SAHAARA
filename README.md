@@ -9,10 +9,10 @@ A bystander can ask for help privately, flag a public hazard for review or offer
 Extract the whole folder and open a terminal there. Use Python 3.11+ for the core app. It needs only the standard library.
 
 ```sh
-python -B app.py --fresh --port 8794
+python -B app.py --fresh --port 8795
 ```
 
-Open [Sahaara on this computer](http://127.0.0.1:8794/). Leave the terminal open. Use the printed desk key privately in a second browser window. This command creates a temporary database for the session. Closing the server ends the rehearsal. Use the server address, not an HTML file.
+Open [Sahaara on this computer](http://127.0.0.1:8795/). Leave the terminal open. Use the printed desk key privately in a second browser window. A host can instead set SAHAARA_DESK_KEY to a long random ASCII secret of at least 12 characters before launch. Never put the key in source, screenshots or recordings. This command creates a temporary database for the session. Closing the server ends the rehearsal. Use the server address, not an HTML file.
 
 Choose **How to use** for narrated English and Hindi walkthroughs. The language switch changes the video too. Choose Donate or Bulk verification in the chapter menu to follow a fictional 30,000-meal offer from entry to acceptance. The in-app guides are separate from the competition video.
 
@@ -35,9 +35,9 @@ Expected output is `{"partner":2,"km":2.05}`. With native SAM and Docker, run `p
 
 ## Limits and checks
 
-Weather loads automatically for a city. Online street maps use OpenStreetMap. Location permission is optional. Online providers can see network addresses and the requested city or map tiles. The demo includes offline Patna roads. Speech and public scene suggestions need separate local models and can be wrong. Confirm drafts manually. Ask Sahaara uses local examples and rules, with no remote chatbot.
+Weather loads automatically for a city. Online street maps use OpenStreetMap. Location permission is optional. Online providers can see network addresses and the requested city or map tiles. The demo includes offline Patna roads. Speech and public scene suggestions need separate local models and can be wrong. Follow the isolated Python 3.12 setup in TECHNICAL.md, then run `python fetch_models.py` in that environment. No download is needed to type reports. Photo and video are available only inside Public hazard. Confirm drafts manually. Ask Sahaara uses local examples and rules, with no remote chatbot.
 
-Run `python -B -m unittest -q`, `python benchmark.py` and `python routing_eval.py`. Browser scripts require Playwright and installed Chrome. See [architecture, model setup, credits and limitations](TECHNICAL.md). The hackathon write-up and recording plan are separate from this source bundle.
+Run `python -B -m unittest -q`, `python benchmark.py` and `python routing_eval.py`. Browser scripts require Playwright and installed Chrome. Run `python release_check.py` for phone checks, `python ui_check.py` for the main journeys and `python media_check.py --vision` with local models. See LICENSE for rights and credits. See [architecture, model setup, credits and limitations](TECHNICAL.md). The hackathon write-up and recording plan are separate from this source bundle.
 
 ## Unmerged AWS experiment
 

@@ -339,6 +339,25 @@ class Flow(unittest.TestCase):
             self.assertEqual(failure.exception.code,416)
             failure.exception.close()
 
+    def test_large_requests_and_offers(self):
+        for n in (101,3000,1000000):
+            event=app.draft(f'Patna Junction par {n} kambal chahiye')
+            self.assertEqual(event['qty'],n)
+            case=self.post('new',event)
+            with self.assertRaises(HTTPError):self.post('accept',case,True)
+            self.assertEqual(self.post('track',case)['status'],'Review')
+            offer=self.post('offer',dict(kind='Blankets',qty=n))
+            self.assertEqual(offer['status'],'Verify quantity')
+            self.post('verifyOffer',offer,True)
+            self.post('decline',offer,True)
+        for n in (0,-5,2.5,'',1000001):
+            with self.assertRaises(HTTPError):self.new(qty=n)
+            with self.assertRaises(HTTPError):self.post('offer',dict(kind='Meals',qty=n))
+        self.assertEqual(self.new(qty=None).keys(),{'id'})
+        stock=[dict(id=1,area='Danapur',kind='Blankets',stock=1000000)]
+        self.assertEqual(app.handler(event|dict(partners=stock),None)['partner'],1)
+        self.assertIsNone(app.handler(event|dict(qty=1000001,partners=stock),None)['partner'])
+
     def test_bulk_offer(self):
         body=dict(kind='Meals',pickup='Patliputra Kurji Road',qty=30000)
         def stock():return self.post('inventory',{},True)[4]['stock']
@@ -457,7 +476,7 @@ class Flow(unittest.TestCase):
 
     def test_bad_events(self):
         event=json.loads((app.ROOT/'event.json').read_text())
-        for bad in [dict(qty=0),dict(qty=True),dict(qty=101),dict(area='unknown'),
+        for bad in [dict(qty=0),dict(qty=True),dict(qty=1000001),dict(area='unknown'),
                     dict(kind='Dense fog'),dict(partners=[{},None])]:
             self.assertIsNone(app.handler(event|bad,None)['partner'])
 

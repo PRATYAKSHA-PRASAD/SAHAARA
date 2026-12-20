@@ -18,7 +18,7 @@ UNCLEAR = [
     'Danapur २ कंबल नहीं', 'Patna Junction or Danapur 3 blankets',
     'Danapur 1 blanket 2 meals', 'Danapur 2 or 3 meals',
     'Kankarbagh bedding 2', 'Danapur meals', '3 blankets',
-    'Danapur -3 blankets', 'Danapur 0 beds', 'Danapur 101 meals',
+    'Danapur -3 blankets', 'Danapur 0 beds', 'Danapur 1000001 meals',
     'Danapur 2.5 meals', 'Danapur 2 or three meals',
     'Danapur शायद 3 कंबल', 'दानापुर या कंकड़बाग दो भोजन',
 ]

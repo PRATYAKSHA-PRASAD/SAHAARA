@@ -379,3 +379,56 @@ body{padding-bottom:80px}
  #askAI{right:7px;bottom:7px;padding:8px 12px;font-size:13px}
  body{padding-bottom:64px}
 }
+
+/* Leave room between the fixed controls and the current step. */
+#msg:not(:empty){top:72px;z-index:1400;overflow-wrap:anywhere}
+#hero .cover #seasonLine{font-size:clamp(21px,2.2vw,34px);line-height:1.28}
+#hero .heroActions{flex-wrap:wrap}
+#hero .heroActions #quickOffer{color:#321924;background:#ffeacf;border:1px solid #ffeacf}
+#deskIntro section{background:#fff1d9;padding:16px;border-radius:16px}
+#preview,#amountError,#cases section,#progress{overflow-wrap:anywhere}
+#preview audio{max-width:100%}
+#amountError{color:#832a15}
+#amountError:empty{display:none}
+#compactAlerts{width:100%}
+#give[hidden]{display:none}
+#intake button,#nav button,#learn,#identity button,#cityTools button,#locate,#chapters button,#hero button,#stories button,#appBack,#guide button{min-height:44px}
+#weather a{display:inline-flex;align-items:center;min-height:44px}
+.geo .leaflet-control-zoom a{width:44px;height:44px;line-height:44px}
+.geo .leaflet-control-zoom{width:48px}
+body :is(small,.note,.eyebrow,.pill,.leaflet-control-attribution){font-size:max(12px,.8rem)}
+@media(max-width:700px){
+ body,body p,body label,body input,body textarea,body select,body .note{font-size:14px}
+ #nav button{font-size:12px;padding:6px 4px}
+ #msg:not(:empty){top:54px}
+ #nav{flex-wrap:wrap}
+ #hero .cover #seasonLine{font-size:21px}
+ #hero .heroActions{gap:7px}
+ #hero .heroActions button{font-size:13px;padding:8px 10px}
+ #intake .switch{flex-wrap:wrap}
+ main.wrap{padding-bottom:96px}
+ #cornerBrand{min-height:44px}
+ #askAI{width:48px;height:48px;min-width:48px;padding:0;gap:0;font-size:0;justify-content:center;border-radius:50%;display:flex;align-items:center}
+ #askAI svg{width:29px;height:29px;margin:0}
+ #amountError,#offerHint,#bulkHint{display:block;padding-right:46px}
+ #amountError:empty{display:none}
+ body :is(button,input,select,textarea){scroll-margin-bottom:65px}
+ body button{min-height:44px}
+ #street .leaflet-control-attribution,#map .leaflet-control-attribution{font-size:12px;line-height:1.2}
+}
+
+body #urgent button#learn, body #identity #chooseCity,body #cityTools #chooseCity,body #intake #allSteps,body #intake #unsure,body #startHere,body #locate{min-height:44px!important;height:auto!important;display:inline-flex;align-items:center}
+
+#content:has(#compactAlerts){display:flex;flex-direction:column;gap:12px;align-items:stretch;max-width:880px;margin-inline:auto}
+#content:has(#compactAlerts) #rail{width:100%;position:static;order:2}
+#nav{scroll-margin-top:10px}
+#hero .heroActions #quickOffer:hover{background:#ffc789}
+#amountError:not(:empty){display:block;margin-block:.5rem}
+#media #preview{color:#773516}
+#intake .samples button,#media button,#urgent,#language,#intake small,#nav button{font-size:max(12px,.85rem)}
+@media(max-width:700px){
+ #nav button{font-size:12px}
+ #urgent,#language{font-size:12px}
+ #intake .samples button,#media button{font-size:14px}
+ #content:has(#compactAlerts){padding-bottom:70px}
+}
