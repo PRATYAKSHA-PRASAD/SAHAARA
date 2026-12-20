@@ -1,7 +1,4 @@
-// Original illustrations from the Gali, Patchwork and Postcard studies.
-let artwork=0;
-function neighbourhood(direction){
- const wintry=()=>['winter','fog','night'].includes(document.body.dataset.sky);
+function neighbourhood(){
  const ink='#482c26',saffron='#ed9c2d',brick='#bc4729',leaf='#205e4e',paper='#ffefd0';
  const row=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
  function plant(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})" fill="${leaf}">
@@ -18,7 +15,7 @@ function neighbourhood(direction){
  ${arch(8,79)}${arch(80,78)}${plant(187,120,.84)}
  <path d="M-6 163l161-3v16L-5 181Z" fill="${paper}"/><path d="M0 182h155l-16 11-144 2" fill="${ink}"/>
  <path d="M0 124l153-3v39H0" fill="none" stroke-width="4"/>${row(13,i=>`<path d="M${i*12} 124v36"/>`)}
- <path d="M24 123l65-1 3 61-65 2Z" fill="${wintry()?brick:leaf}"/><path d="M26 130l63-2m-62 45 63-2m-60-18 10-12 10 12-10 11Zm24-1 10-12 10 12-10 11Z" stroke="${paper}"/>
+ <path d="M24 123l65-1 3 61-65 2Z" fill="${brick}"/><path d="M26 130l63-2m-62 45 63-2m-60-18 10-12 10 12-10 11Zm24-1 10-12 10 12-10 11Z" stroke="${paper}"/>
  ${row(11,i=>`<path d="M${28+i*6} 185l-1 7"/>`)}
  <path d="M16 319l1-104 92-3 2 107Z" fill="${leaf}"/><path d="M31 319v-80h61v80" fill="${ink}"/>
  <path d="M1 205l120-2 17 32Q126 252 111 235Q99 252 85 235Q70 253 56 235Q39 253 28 235Q13 250-5 235Z" fill="${paper}"/><path d="M15 206l17-1-4 30q-12 14-24 3Zm43-1h17l10 30q-15 17-29 0Zm42-1h20l17 31q-11 16-26 0Z" fill="${brick}"/>
@@ -26,89 +23,18 @@ function neighbourhood(direction){
  <path d="M-5 322q197-7 415 1" stroke-width="4"/>
  <g class="cycle" transform="translate(255 254)" stroke-width="3"><circle cx="8" cy="44" r="22" fill="${paper}"/><circle cx="94" cy="44" r="22" fill="${paper}"/><path d="M8 44l23-33 18 33H8m41 0 29-33-47 0m63 33L73-8h-13M31 11l-5-12m-10 0h20"/><path d="M83 19l-4-18h30l-5 18z" fill="${saffron}"/></g>
  </g></svg>`}
- if(direction===1)return `<svg viewBox="0 0 1440 310" preserveAspectRatio="xMidYMax meet" width="100%" height="100%">${row(2,j=>`<g transform="translate(${j?1440:0} 0) scale(${j?-1:1} 1)">${row(20,i=>`<g transform="translate(${i%4*74-8} ${Math.floor(i/4)*74-31})"><rect width="74" height="74" fill="${[brick,saffron,leaf,'#efb18d'][(i+Math.floor(i/4))%4]}"/><rect x="4" y="4" width="66" height="66" fill="none" stroke="${paper}" stroke-dasharray="3 4"/>${i%3?'<path d="M37 10Q8 10 37 37Q64 8 37 10M37 64Q65 65 37 37Q8 65 37 64M10 37Q10 8 37 37Q8 64 10 37M64 37Q65 65 37 37Q65 8 64 37" fill="#fff0cb"/>':'<path d="M8 37L37 8 66 37 37 66Z" fill="#fff0cb"/><circle cx="37" cy="37" r="14" fill="#b73e23"/>'}</g>`)}</g>`)}</svg>`;
- if(direction===2)return `<svg class="letter" viewBox="0 0 1440 310" width="100%" height="100%" preserveAspectRatio="xMidYMax meet"><g transform="rotate(-11 200 145)" stroke="${ink}" stroke-width="3" fill="none"><path d="M63 84h222v147H63Z" fill="${saffron}"/><path d="M63 84l111 89 111-89M63 231l80-82m142 82-80-82"/><circle cx="175" cy="170" r="22" fill="${brick}"/><path d="M175 182q-26-21-11-24 6 0 11 7 12-14 15-2 2 6-15 19" fill="${paper}" stroke="none"/></g><g transform="translate(1210 150) rotate(12)" stroke="${leaf}" fill="none" stroke-width="3"><circle r="99" stroke-width="8" stroke-dasharray="3 5"/><circle r="84"/>${plant(0,5,1.25)}<path d="M-50 45h100m-74 11h48"/>${row(4,i=>`<path d="M35 ${i*14-28}q45-26 90 0t100 0"/>`)}</g></svg>`
  return homes('west')+homes('east')
 }
 let town='',point=null;
 function stamp(){return '<svg aria-hidden="true" data-mark="circle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><g transform="rotate(0 90 90)" fill="#104a3c"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><g transform="rotate(120 90 90)" fill="#208371"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><g transform="rotate(240 90 90)" fill="#bb482a"><circle cx="90" cy="16" r="12"/><path d="M21 61 Q40 32 73 24 Q89 44 107 24 Q139 31 158 60 Q160 69 151 66 Q131 47 113 46 Q95 41 76 45 Q49 49 29 66 Q20 69 21 61Z"/></g><path fill="#e87638" d="M90 103C81 96 65 84 71 73Q78 61 90 73Q102 61 109 73C115 84 99 96 90 103Z"/><path transform="" fill="#104a3c" d="M87 132C70 126 55 116 53 103L51 80C51 72 57 73 59 82L63 99Q65 106 74 110L64 97C60 90 66 88 70 93L85 107Q89 112 87 132Z"/><path transform="translate(180 0) scale(-1 1)" fill="#208371" d="M87 132C70 126 55 116 53 103L51 80C51 72 57 73 59 82L63 99Q65 106 74 110L64 97C60 90 66 88 70 93L85 107Q89 112 87 132Z"/></svg>'}
-function wintry(){return [10,11,0,1].includes(new Date().getMonth())}
-// Campaign content never uses private reports or precise locations.
-function outlook(){
- const r=live?.city===targetCity&&Date.now()-live.loaded<900000?live:null;
- let theme=wintry()?'winter':'neighbours';
- if(r){
-  const c=r.code;
-  if([45,48].includes(c))theme='fog';
-  else if(c>=95)theme='storm';
-  else if((c>=51&&c<=67)||(c>=80&&c<=82))theme='rain';
-  else if(r.is_day===false)theme='night';
-  else if(r.temperature>=32)theme='heat';
-  else if(r.temperature<=15||c>=71)theme='winter';
-  else if(c<=1&&r.is_day)theme='sun';
-  else theme=wintry()&&r.temperature<20?'winter':'neighbours';
- }
- const lines={
- "night":["Night · Demo only","The city sleeps. Sahaara doesn’t.","रात · केवल अभ्यास","शहर सोता है। सहारा जागता है।"],
- "winter": [
-  "Winter care",
-  "Let’s make winter warm for everyone.",
-  "सर्दी में साथ",
-  "आइए, इस सर्दी में सबको गर्माहट दें।"
- ],
- "heat": [
-  "Hot weather",
-  "When the sun is harsh, be someone’s shade.",
-  "गर्मी",
-  "तेज़ धूप में किसी की छाँव बनें।"
- ],
- "rain": [
-  "Rain",
-  "When it pours, let’s be the shelter.",
-  "बारिश",
-  "जब बारिश तेज़ हो, किसी का आसरा बनें।"
- ],
- "fog": [
-  "Fog",
-  "Even in this thick fog, let no one go unseen.",
-  "कोहरा",
-  "घने कोहरे में भी कोई नज़र से छूट न जाए।"
- ],
- "storm": [
-  "Thunderstorms",
-  "When it pours, let’s be the shelter.",
-  "आँधी और बारिश",
-  "जब बारिश तेज़ हो, किसी का आसरा बनें।"
- ],
- "sun": [
-  "Sunny skies",
-  "A good day to pass kindness forward.",
-  "खिली धूप",
-  "आज किसी के काम आएँ।"
- ],
- "neighbours": [
-  "Neighbourhood care",
-  "A good day to pass kindness forward.",
-  "पड़ोस का साथ",
-  "आज किसी के काम आएँ।"
- ]
-};
- const [title,subtitle,hnTitle,hnSubtitle]=lines[theme];
- return {theme,title:t(title,hnTitle),subtitle:t(subtitle,hnSubtitle),r}
-}
 function paint(){
  if(!$('motto')||page!==0)return;
- const {theme,title,subtitle,r}=outlook();
- document.body.dataset.sky=theme;
- $('art').innerHTML=neighbourhood(artwork);
- const picture='shawl';
- const src='/'+picture+'.png';
- if($('feature').getAttribute('src')!==src)$('feature').src=src;
- $('condition').textContent=r?targetCity+'  ·  '+r.temperature+'°C  /  '+title:title;
+ $('art').innerHTML=neighbourhood();
+ $('feature').src='/shawl.png';
+ $('condition').textContent=t('Winter care','सर्दी में साथ');
  $('motto').lang='hi';
  $('motto').innerHTML='फ़र्क पड़ता है, <em>जब कोई रुकता है।</em>';
- $('nightNote').hidden=theme!=='night';
- $('seasonLine').textContent=subtitle;
+ $('seasonLine').textContent=t('Let’s make winter warm for everyone.','आइए, इस सर्दी में सबको गर्माहट दें।');
 }
 function restyle(){
  $('word').innerHTML=stamp()+'<span>'+t('Sahaara','सहारा')+'</span>';
@@ -125,7 +51,7 @@ function campaign(){
  $('hero').hidden=page!==0;
  $('hero').innerHTML=`<div id="art" aria-hidden="true"></div><div class="wrap cover">
  <div id="condition"></div><h1 id="motto"></h1>
- <p id="seasonLine"></p><div id="nightNote" hidden>${t('Demo only. No overnight monitoring or dispatch.','केवल अभ्यास। रात में कोई निगरानी या सहायता नहीं भेजी जाती।')}</div>
+ <p id="seasonLine"></p>
  <div class="heroActions"><button id="begin">${t('Get help privately','निजी मदद माँगें')} <span>↘</span></button>
  <button id="guideCTA"><span>▶</span> ${t('See how it works','कैसे काम करता है')}</button></div></div>`;
  $('begin').onclick=()=>{if($('private'))$('private').click()};
@@ -176,10 +102,7 @@ function campaign(){
  overview.replaceChildren();
  overview.hidden=page!==0;
  if(page===0){
-  overview.innerHTML=`<div class="artControls" role="group" aria-label="${t('Illustration','चित्र')}">
-   ${[t('Gali','गली'),t('Patchwork','पैबंद'),t('Postcard','पोस्टकार्ड')].map((name,i)=>`<button data-art="${i}" aria-pressed="${artwork===i}">${name}</button>`).join('')}
-  </div>
-  <section class="film">
+  overview.innerHTML=`<section class="film">
    <div><small>${t('How Sahaara works','सहारा कैसे काम करता है')}</small>
    <h2>${t('You noticed. <em>That’s where it starts.</em>','आपने देखा। <em>यहीं से शुरुआत होती है।</em>')}</h2>
    <p class="intro">${t('Request help for someone, flag a public hazard or offer supplies. Fictional demo partners only.','किसी के लिए मदद माँगें, सार्वजनिक खतरा बताएँ या सामान दें। सभी टीमें काल्पनिक हैं।')}</p>
@@ -187,12 +110,6 @@ function campaign(){
    <button id="filmLink">${t('Watch the walkthrough','वीडियो देखें')} ↗</button></div>
    <button id="filmPoster" aria-label="${t('Play the English walkthrough','हिन्दी वीडियो चलाएँ')}"><img id="feature" alt="${t('A neighbour sharing a shawl, illustrated scene','शॉल बाँटते पड़ोसी का काल्पनिक दृश्य')}" fetchpriority="high"><span aria-hidden="true">▶</span></button>
   </section>`;
-  for(const btn of overview.querySelectorAll('[data-art]'))btn.onclick=()=>{
-    artwork=Number(btn.dataset.art);
-    for(const item of overview.querySelectorAll('[data-art]'))item.setAttribute('aria-pressed',String(item===btn));
-    paint();
-    $('identity').scrollIntoView({block:'start',behavior:'instant'});
-  };
   $('filmLink').onclick=$('filmPoster').onclick=()=>$('guideCTA').click();
   const steps=$('stories').querySelector('.journey');
   steps.querySelector('small').textContent=t('From a report to a response','रिपोर्ट से मदद तक');

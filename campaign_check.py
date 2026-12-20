@@ -19,10 +19,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw,app.ThreadingH
  assert p.locator('#askAI [data-mark="dialogue"]').count()==1
  assert p.locator('#art .west .cycle').count()==1
  assert p.locator('#filmPoster').bounding_box()['x'] > p.locator('.film h2').bounding_box()['x']
- for i in (1,2,0):
-  p.click(f'[data-art="{i}"]')
-  assert p.locator(f'[data-art="{i}"]').get_attribute('aria-pressed')=='true'
-  assert p.locator('#art svg').count()==(2 if i==0 else 1)
+ assert not p.locator('[data-art]').count()
  p.click('#filmPoster')
  p.wait_for_selector('#guide[open] video')
  p.wait_for_function("document.querySelector('#guide video').currentTime>0")
@@ -39,25 +36,19 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw,app.ThreadingH
  p.route('**/weather',weather)
  response=dict(code=1,is_day=True,temperature=25,at='2026-12-19T10:00')
  p.click('#startHere')
- p.wait_for_selector('body[data-sky=sun]')
+ p.get_by_text('25°C',exact=True).first.wait_for()
  assert calls==[{'city':'Mumbai'}],calls
  print('Location request',calls)
  assert p.input_value('#area')=='Mumbai'
  hero=p.inner_text('#motto')
  assert 'जब कोई रुकता है' in hero
- assert 'kindness' in p.inner_text('#seasonLine')
- for code,temp,theme in [(45,7,'fog'),(65,21,'rain'),(95,22,'storm'),(0,38,'heat'),(3,8,'winter')]:
-  response.update(code=code,temperature=temp)
+ for code,temp,day in [(45,7,True),(65,21,True),(95,22,True),(0,38,True),(3,8,True),(0,12,False)]:
+  response.update(code=code,temperature=temp,is_day=day)
   p.click('#lookup')
-  p.wait_for_selector('body[data-sky='+theme+']')
+  p.get_by_text(f'{temp}°C',exact=True).first.wait_for()
   assert hero==p.inner_text('#motto')
-  sub=p.inner_text('#seasonLine')
-  assert {'fog':'unseen','rain':'shelter','storm':'shelter','heat':'shade','winter':'winter'}[theme] in sub
-  print(theme,ascii(sub))
- response.update(code=0,is_day=False,temperature=12)
- p.click('#lookup')
- p.wait_for_selector('body[data-sky=night]')
- assert p.is_visible('#nightNote') and 'sleeps' in p.inner_text('#seasonLine')
+  assert p.inner_text('#seasonLine')=='Let’s make winter warm for everyone.'
+ print('Six weather conditions retained the winter message')
  assert not app.action('public',{})['alerts']
  p.fill('#writeNeed','Help reading a timetable')
  assert p.is_checked('#more input[value="Other assistance"]')

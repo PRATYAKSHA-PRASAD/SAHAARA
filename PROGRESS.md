@@ -111,3 +111,9 @@ Restored approved circle SVG from the design files, retained Dialogue S, split t
 Recovered the three original illustrations from 6be8b1a and kept the approved three-person circle and Dialogue assistant. Default Gali, selectable Patchwork and Postcard. The arched photograph opens the refreshed bilingual walkthrough with cursor and existing narration. Weather copy, optional location, privacy panel, reporting and the illustrated follow-up, offer, fog and child sections remain. Earlier Circle/Dialogue exports are historical.
 
 Sahaara-Gali-Studio.zip verified 69 files. Campaign tests and 42 unit tests passed from the export. At 1366 and 390, switching all themes preserved the draft and both English and Hindi videos played. Guide tests passed 30 prompts and guided private and public flows. Python UI tests passed for both sizes. SAM was configured for port 8788. Last full Docker acceptance run was the Circle build. No publication or deployment. Next review private Git history, rehearse recording and preserve submission separately.
+
+## Winter-only edition
+
+The approved Hindi headline and winter line remain in place under all weather conditions. Weather information still updates in the local panel. Smaller street drawings and no design switcher in the app. Re-recorded both guides with the simplified home screen. Separate gallery with four minimal concepts and 20 wordmarks is outside the application. No typeface choice applied yet.
+
+Verified the 69-file export, 42 unit tests and campaign checks covering six simulated weather responses, video playback, Hindi widths and private write-in text. Preview on port 8789. Review the name treatment, record the SAM segment and check release history before any publication.

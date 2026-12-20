@@ -81,7 +81,6 @@ function attachChat(root,c,staff){
  })
 }
 function weather(){
- paint();
  const el=$('weather');if(!el)return;
  const city=targetCity,now=live&&live.city===city&&Date.now()-live.loaded<900000?live:null;
  el.innerHTML=`<div class="line"><b>${esc(city)}</b><span id="time">${ist()} IST</span></div>

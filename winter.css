@@ -52,10 +52,6 @@ body,body.snowy{--ink:#40281e;--green:#205541;--paper:#fcf8ef;--line:#e5d6bf;--m
 
 /* Sahaara campaign */
 body{--forest:#103c30;--accent:#ffce54;--wash:#fff2d5;--ink:#152f27;--green:#15543d;--muted:#52645b;--paper:#fffdf6;--line:#e1e2d5;background:var(--paper);color:var(--ink)}
-body[data-sky=sun],body[data-sky=heat]{--accent:#ffed6a;--wash:#fff8ba;--forest:#084938}
-body[data-sky=rain],body[data-sky=storm]{--accent:#c6efca;--wash:#e0efe6;--forest:#243e3a}
-body[data-sky=fog]{--accent:#ffe5a1;--wash:#f1ebdc;--forest:#4d382d}
-body[data-sky=neighbours]{--accent:#ffb797;--wash:#fff0e2}
 header{background:var(--forest);color:white}
 header .head{min-height:36px;gap:8px}
 .head .urgent{gap:19px;justify-content:start;padding:2px 0;font-size:13px}
@@ -198,7 +194,6 @@ footer{padding-bottom:92px}
 #hero #motto:lang(hi){font:700 clamp(42px,4.6vw,73px)/1.26 'Nirmala UI',Mangal,sans-serif;letter-spacing:-.035em;margin:14px 0}
 #hero #motto em{font-style:normal}
 #nightNote{margin:-13px 0 20px;color:white;font-size:14px}
-body[data-sky=night]{--forest:#193034;--accent:#ffd98d;--wash:#f2ecdc}
 #stories{margin:36px 0 0}
 #stories .journey{padding:50px 0 20px;border-top:1px solid #c7cebe}
 #stories .journey h2{max-width:900px;margin:12px auto 28px;font-size:clamp(31px,3.55vw,49px)}
@@ -254,10 +249,6 @@ body[data-sky=night]{--forest:#193034;--accent:#ffd98d;--wash:#f2ecdc}
 
 /* The illustrated street continues behind the masthead. */
 body[data-view="0"]{--paper:#fffaf0;--ink:#46281f;--green:#174f40;--linen:#fff0d2;--brick:#ad3c21;background:var(--paper);color:var(--ink)}
-body[data-sky=sun],body[data-sky=heat]{--linen:#fff1b8}
-body[data-sky=rain],body[data-sky=storm]{--linen:#e1eee2}
-body[data-sky=fog]{--linen:#f6ead5}
-body[data-sky=night]{--linen:#f2dfcc}
 body[data-view="0"] #identity,body[data-view="0"] #hero{
  width:100%;max-width:none;background-color:var(--linen);
  background-image:radial-gradient(#93452b12 .7px, transparent .8px);background-size:5px 5px}
@@ -267,22 +258,17 @@ body[data-view="0"] #identity #word svg{width:1em;height:1em}
 body[data-view="0"] #hero{overflow:hidden;position:relative;padding:0;isolation:isolate;border-bottom:3px solid #522d22}
 #hero:before,#hero:after{display:none}
 #art{position:absolute;inset:0;pointer-events:none;z-index:0}
-#art .block{width:30%;height:auto;max-height:none;bottom:-2px}
-#art>svg:not(.block){width:100%;height:100%;display:block}
-#hero .cover{position:relative;padding:14px 0 48px;text-align:center;width:46%;max-width:740px;margin:auto;color:var(--ink)}
+#art .block{width:21%;height:auto;max-height:none;bottom:-2px}
+#hero .cover{position:relative;padding:14px 0 58px;text-align:center;width:46%;max-width:740px;margin:auto;color:var(--ink)}
 #hero #condition{justify-content:center;color:var(--brick);font:700 12px/1.5 'Segoe UI',sans-serif;letter-spacing:.15em}
 #hero #condition:before,#hero #condition:after{content:"";width:25px;height:1px;background:currentColor}
 #hero #motto:lang(hi){margin:14px auto 12px;max-width:none;text-align:center;font:700 clamp(36px,3.64vw,65px)/1.25 'Nirmala UI',Mangal,sans-serif;color:var(--ink)}
 #hero #motto em{color:var(--brick)}
 #hero .cover #seasonLine{color:#573126;max-width:none;font:italic 500 clamp(20px,1.85vw,33px)/1.32 Georgia,serif;margin:12px auto 24px}
-#hero #nightNote{color:var(--ink)}
 #hero .heroActions{justify-content:center;gap:12px;flex-wrap:wrap}
 #hero .heroActions button{border-radius:40px;background:#174d3e;color:#fffaf0;padding:13px 21px;font-weight:650;border:2px solid #174d3e}
 #hero #guideCTA{background:transparent;color:#174d3e}
 #hero #guideCTA span{border-color:currentColor}
-.artControls{display:flex;gap:6px;justify-content:center;margin:15px auto 0}
-.artControls button{color:#644131;background:none;font:600 14px Georgia,serif;padding:7px 13px;min-height:36px;border:1px solid transparent;border-radius:24px}
-.artControls button[aria-pressed=true]{border-color:#b9562d;background:#ffe5c4;color:#86331b}
 .film{display:grid;grid-template-columns:4fr 5fr;gap:6%;margin:52px auto 0;align-items:center;max-width:1130px;padding:0 2% 52px;border-bottom:1px dashed #b68663}
 .film small,#overview .journey small{color:var(--brick);font-weight:750;letter-spacing:.12em;text-transform:uppercase}
 #overview .film h2{color:var(--ink);font:700 clamp(36px,4vw,64px)/1.03 Georgia,serif;margin:16px 0;letter-spacing:-.04em}
@@ -299,18 +285,17 @@ body[data-view="0"] #hero{overflow:hidden;position:relative;padding:0;isolation:
 #stories .story.haze{background:#193f35}
 #overview .privacyNote{background:#f8e7d1;color:#462c20}
 @media(max-width:960px){
- #hero .cover{width:58%}#art .block{width:25%}
+ #hero .cover{width:58%}#art .block{width:18%}
  #hero .heroActions button{font-size:14px;padding:11px 15px}
 }
 @media(max-width:700px){
  body[data-view="0"] #identity{padding:24px 0 4px}
  body[data-view="0"] #identity #word{font-size:clamp(46px,12vw,63px)}
- #hero .cover{width:95%;padding:12px 0 33vw}
+ #hero .cover{width:95%;padding:12px 0 24vw}
  #hero #motto:lang(hi){font-size:clamp(30px,8vw,42px)}
  #hero .cover #seasonLine{font-size:20px;margin:10px auto 18px}
  #hero .heroActions{gap:6px}#hero .heroActions button{font-size:13px;padding:9px 10px}
- #art{top:auto;height:32vw}#art .block{width:41%}
- #art>svg:not(.block){height:auto;position:absolute;bottom:0}
+ #art{top:auto;height:23vw}#art .block{width:29%}
  .film{grid-template-columns:1fr;gap:24px;margin-top:32px;padding:0 4px 36px}
  #filmPoster{grid-row:1}#filmPoster span{width:48px;height:48px;font-size:18px}
  .film .intro{font-size:16px}

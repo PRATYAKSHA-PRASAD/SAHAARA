@@ -9,13 +9,13 @@ For immediate danger in Bihar call **112** directly ([Bihar Police](https://poli
 
 Use a terminal where Python 3.11+, AWS SAM CLI and Docker are installed together and the Docker engine is running. The first run may download the Lambda runtime image. From the project folder run `python sam_demo.py`. This runs `sam local invoke Match -e event.json`, verifies partner 2 at 2.05 km and starts a temporary demo at http://127.0.0.1:8786 with SAM enabled. Use `--check-only` to stop after the fixture. No AWS deployment is involved.
 
-Choose Get help privately, select the Patna Junction sample for three blankets and review the draft. Use Response desk in a second window. Keep the desk key and tracking code off camera. Reserve and show River Hub going from 12 to 9 with SAM local verified. A shortage stays in Review. Select Gali, Patchwork or Postcard below the illustrated street. Choose the photograph to play the walkthrough in the active language.
+Choose Get help privately, select the Patna Junction sample for three blankets and review the draft. Use Response desk in a second window. Keep the desk key and tracking code off camera. Reserve and show River Hub going from 12 to 9 with SAM local verified. A shortage stays in Review. Choose the photograph to play the walkthrough in the active language.
 
 ## Start with an observation
 
 Run `.\demo.cmd community` in PowerShell from the prepared checkout. It opens an isolated Windows app window at port 8774, without stopping sessions at 8766 or 8768. The terminal contains your private desk key. Closing the terminal ends the temporary demo. Select **How to use** for the narrated video and written guide in the selected language. This is a local simulation, with no real NGO or public service integrations.
 
-Selecting a city or using approximate location at the top requests city-centre conditions from Open-Meteo. Skip this to use seasonal artwork (November through February for winter). Weather changes the condition label, accent colours and bilingual subheading. The main headline stays the same. Weather indications never publish community alerts. The separate report pin is optional. Five fictional campaign scenes (shawl, reunion, blankets, fog and follow-up) were generated with OpenAI image generation. They show no real partnerships.
+Selecting a city or using approximate location at the top requests city-centre conditions from Open-Meteo. The winter message stays fixed. Live conditions appear in the weather panel. Weather indications never publish community alerts. The separate report pin is optional. Five fictional campaign scenes (shawl, reunion, blankets, fog and follow-up) were generated with OpenAI image generation. They show no real partnerships.
 
 Under What would help, type an unlisted need on its own or alongside any checked items. The app adds Other assistance for routing. The original words are part of the local private description visible through Track and the desk. Keep the tracking code private. Run `python campaign_check.py` with the browser test dependencies to check location, weather fixtures, privacy and responsive layout.
 
