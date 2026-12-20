@@ -38,7 +38,3 @@ Expected output is `{"partner":2,"km":2.05}`. With native SAM and Docker, run `p
 Weather loads automatically for a city. Online street maps use OpenStreetMap. Location permission is optional. Online providers can see network addresses and the requested city or map tiles. The demo includes offline Patna roads. Speech and public scene suggestions need separate local models and can be wrong. Follow the isolated Python 3.12 setup in TECHNICAL.md, then run `python fetch_models.py` in that environment. No download is needed to type reports. Photo and video are available only inside Public hazard. Confirm drafts manually. Ask Sahaara uses local examples and rules, with no remote chatbot.
 
 Run `python -B -m unittest -q`, `python benchmark.py` and `python routing_eval.py`. Browser scripts require Playwright and installed Chrome. Run `python release_check.py` for phone checks, `python ui_check.py` for the main journeys and `python media_check.py --vision` with local models. See LICENSE for rights and credits. See [architecture, model setup, credits and limitations](TECHNICAL.md). The hackathon write-up and recording plan are separate from this source bundle.
-
-## Unmerged AWS experiment
-
-See [local tests and deployment boundaries](CLOUD-REVIEW.md). Cloud mode is disabled by default.

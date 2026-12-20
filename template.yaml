@@ -6,36 +6,19 @@ Resources:
     Properties:
       CodeUri: service/
       Runtime: python3.12
-      Handler: url_adapter.match
-      FunctionUrlConfig:
-        AuthType: AWS_IAM
+      Handler: router.handler
       Timeout: 10
   Route:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: service/
       Runtime: python3.12
-      Handler: url_adapter.route
-      FunctionUrlConfig:
-        AuthType: AWS_IAM
+      Handler: civic.handler
       Timeout: 10
   Refer:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: service/
       Runtime: python3.12
-      Handler: url_adapter.refer
-      FunctionUrlConfig:
-        AuthType: AWS_IAM
+      Handler: referral.handler
       Timeout: 10
-
-Outputs:
-  MatchEndpoint:
-    Value:
-      Fn::GetAtt: MatchUrl.FunctionUrl
-  RouteEndpoint:
-    Value:
-      Fn::GetAtt: RouteUrl.FunctionUrl
-  ReferEndpoint:
-    Value:
-      Fn::GetAtt: ReferUrl.FunctionUrl

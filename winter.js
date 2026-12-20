@@ -144,7 +144,7 @@ async function show(i,ticket='',retain=false,returning=false){
  $('content').className=i===3||i===2?'wide':'';
  const snapshot=await api('public',{city:town||'Patna'});if(stamp!==currentView)return;
  data=snapshot;
- $('foot').textContent=t('Routing · ','सेवा चयन · ')+(data.engine.startsWith('AWS Lambda')?t('AWS Lambda · fictional inputs only','AWS Lambda · काल्पनिक डेटा ही दें'):data.engine.startsWith('AWS')?t('AWS SAM local (configured)','AWS SAM स्थानीय (कॉन्फ़िगर किया गया)'):t('Local Python','स्थानीय Python'));
+ $('foot').textContent=t('Routing · ','सेवा चयन · ')+(data.engine.startsWith('AWS')?t('AWS SAM local (configured)','AWS SAM स्थानीय (कॉन्फ़िगर किया गया)'):t('Local Python','स्थानीय Python'));
  if(i===0){report();side()}
  if(i===1){tracking(ticket);side()}
  if(i===2)findHelp();
@@ -627,12 +627,11 @@ function coordinator(){
  if(key)return desk()
 }
 function proof(c){
- const cloud=c.engine==='AWS Lambda verified';
  const sam=c.engine==='SAM local verified';
  const fn=data.hazards.includes(c.kind)?'Route':c.qty==null||Object.hasOwn(c,'target')?'Refer':'Match';
- return `<div class="proof"><b>${cloud?'AWS Lambda · '+fn+' ✓':sam?'AWS SAM · '+fn+' ✓':t('Local Python','स्थानीय Python')}</b>
+ return `<div class="proof"><b>${sam?'AWS SAM · '+fn+' ✓':t('Local Python','स्थानीय Python')}</b>
  · ${label(c.desk)} ${c.km!=null?' · '+esc(c.km)+' km':''}
- <div>${cloud?t('Signed cloud response checked locally.','क्लाउड के जवाब की स्थानीय जाँच हुई।'):sam?t('Lambda handler ran in Docker. Output checked locally.','Lambda हैंडलर Docker में चला। परिणाम स्थानीय रूप से जाँचा।'):t('Local simulation only','सिर्फ स्थानीय अभ्यास')}</div></div>`
+ <div>${sam?t('Lambda handler ran in Docker. Output checked locally.','Lambda हैंडलर Docker में चला। परिणाम स्थानीय रूप से जाँचा।'):t('Local simulation only','सिर्फ स्थानीय अभ्यास')}</div></div>`
 }
 async function desk(){
  const stamp=currentView;
