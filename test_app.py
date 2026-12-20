@@ -324,6 +324,21 @@ class Flow(unittest.TestCase):
         with self.assertRaises(HTTPError):self.post('credit',item,True)
         self.assertEqual(self.post('inventory',{},True)[4]['stock'],40)
 
+    def test_tutorial_seek(self):
+        for lang in ('en','hi'):
+            name=f'winter-{lang}.mp4'
+            url=f'http://127.0.0.1:{self.host.server_port}/{name}'
+            data=(app.ROOT/name).read_bytes()
+            for span,expected in [('100-199',data[100:200]),('-16',data[-16:]),(f'{len(data)-10}-',data[-10:])]:
+                with urlopen(Request(url,headers={'Range':'bytes='+span}),timeout=10) as reply:
+                    self.assertEqual(reply.status,206)
+                    self.assertEqual(reply.headers['Accept-Ranges'],'bytes')
+                    self.assertEqual(reply.read(),expected)
+            with self.assertRaises(HTTPError) as failure:
+                urlopen(Request(url,headers={'Range':f'bytes={len(data)}-'}),timeout=10)
+            self.assertEqual(failure.exception.code,416)
+            failure.exception.close()
+
     def test_bulk_offer(self):
         body=dict(kind='Meals',pickup='Patliputra Kurji Road',qty=30000)
         def stock():return self.post('inventory',{},True)[4]['stock']

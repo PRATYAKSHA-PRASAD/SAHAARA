@@ -481,8 +481,37 @@ def action(op,d,key=''):
         return dict(status=status)
 
 class Web(BaseHTTPRequestHandler):
-    def reply(self,code,body,mime='application/json'):
+    def video_range(self,path):
+        # Browser chapter seeking uses one HTTP byte range at a time.
+        size=path.stat().st_size
+        first,last=0,size-1
+        requested=self.headers.get('Range','')
+        match=re.fullmatch(r'bytes=(\d{0,18})-(\d{0,18})',requested)
+        partial=bool(match and any(match.groups()))
+        if partial:
+            start,end=match.groups()
+            if start:
+                first=int(start)
+                if end:last=min(last,int(end))
+            else:
+                first=max(0,size-int(end))
+        if first>last:
+            self.send_response(416)
+            self.send_header('Content-Range',f'bytes */{size}')
+            self.send_header('Content-Length','0')
+            self.end_headers()
+            return
+        with path.open('rb') as video:
+            video.seek(first)
+            self.reply(206 if partial else 200,video.read(last-first+1),'video/mp4',
+                       f'bytes {first}-{last}/{size}' if partial else None)
+
+    def reply(self,code,body,mime='application/json',byte_range=None):
         self.send_response(code)
+        if mime=='video/mp4':
+            self.send_header('Accept-Ranges','bytes')
+            self.send_header('Content-Length',str(len(body)))
+            if byte_range:self.send_header('Content-Range',byte_range)
         self.send_header('Content-Type',mime if mime in ('image/png','video/mp4') else mime+'; charset=utf-8')
         self.send_header('Cache-Control','no-store')
         self.send_header('Referrer-Policy','strict-origin-when-cross-origin')
@@ -503,7 +532,8 @@ class Web(BaseHTTPRequestHandler):
             assets['/'+font]=(font,'font/ttf')
         if self.path in assets:
             name,mime=assets[self.path]
-            if (ROOT/name).is_file():self.reply(200,(ROOT/name).read_bytes(),mime)
+            if mime=='video/mp4' and (ROOT/name).is_file():self.video_range(ROOT/name)
+            elif (ROOT/name).is_file():self.reply(200,(ROOT/name).read_bytes(),mime)
             else:self.send_error(404)
         elif self.path=='/street-index.json':
             self.reply(200,(ROOT/'street-index.json').read_bytes())

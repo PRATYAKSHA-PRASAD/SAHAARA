@@ -125,14 +125,17 @@ function tutorial(){
  t('Use Public hazard for closures, construction, open manholes or fog. The desk reviews before publishing. Find help shows reviewed alerts.','सड़क बंद, निर्माण, खुले मैनहोल या कोहरे की रिपोर्ट सार्वजनिक खतरे में दें। जाँच के बाद ही यह प्रकाशित होती है।'),
  t('For a hazard, use Photo / video and choose a fictional empty street file. Confirm the suggested category yourself.','खतरे के लिए फ़ोटो या वीडियो में काल्पनिक खाली सड़क की फ़ाइल चुनें। श्रेणी खुद जाँचें।'),
  t('Response desk lets coordinators invite one demo team at a time. If all decline, the request stays open.','डेस्क एक बार में एक संस्था से पूछती है। सभी मना करें तो भी अनुरोध खुला रहता है।'),
- t('In Donate, describe the items, estimate how many people the food serves or count garments, then choose a pickup area or drop-off. Track with your code.','दान में सामान बताएँ। भोजन के लिए लोगों की संख्या या कपड़ों की गिनती दें। स्थान चुनें और कोड से स्थिति देखें।')
+ t('Choose Donate beside Report. Describe the items, count garments or estimate people fed and pick a handoff. Above 100, the demo team verifies the quantity before acceptance. Follow the offer in Track.','रिपोर्ट के बाद दान चुनें। सामान, मात्रा और संग्रह का विकल्प दें। भोजन के लिए लोगों की संख्या लिखें। सौ से अधिक होने पर स्वीकृति से पहले मात्रा की पुष्टि होगी। कोड से स्थिति देखें।')
  ].map(v=>`<li>${v}</li>`).join('')}</ol>`;
  const movie=dialog.querySelector('video');
- const chapters={"en": [0.0, 28.2, 44.33, 68.6, 83.8, 112.67, 133.0, 148.53], "hi": [0.0, 26.53, 41.93, 67.53, 82.67, 111.2, 132.2, 146.13]};
- const labels=hi?['शुरू करें','निजी मदद','स्थान','स्थिति','खतरा और फ़ाइल','नक्शा','डेस्क','दान']:['Start','Private help','Location','Track','Hazards & files','Map','Desk','Donate'];
+ const chapters={"en": [0.0, 28.2, 44.33, 68.6, 83.8, 112.67, 133.0, 148.53, 187.8], "hi": [0.0, 26.53, 41.93, 67.53, 82.67, 111.2, 132.2, 146.13, 181.33]};
+ const labels=hi?['शुरू करें','निजी मदद','स्थान','स्थिति','खतरा और फ़ाइल','नक्शा','डेस्क','दान','बड़े दान की जाँच']:['Start','Private help','Location','Track','Hazards & files','Map','Desk','Donate','Bulk verification'];
  labels.forEach((name,i)=>{
   const btn=document.createElement('button');btn.className='outline';btn.textContent=name;
-  btn.onclick=()=>{movie.currentTime=chapters[hi?'hi':'en'][i];movie.play().catch(()=>{});movie.scrollIntoView({block:'nearest'})};
+  btn.onclick=()=>{const seek=()=>{movie.currentTime=chapters[hi?'hi':'en'][i]};
+   movie.onloadedmetadata=null;
+   if(movie.readyState)seek();else movie.onloadedmetadata=seek;
+   movie.play().catch(()=>{});movie.scrollIntoView({block:'nearest'})};
   $('chapters').append(btn)
  });
  $('backGuide').onclick=()=>dialog.close();dialog.onclose=()=>dialog.querySelector('video').pause();dialog.showModal()

@@ -9,12 +9,12 @@ A bystander can ask for help privately, flag a public hazard for review or offer
 Extract the whole folder and open a terminal there. Use Python 3.11+ for the core app. It needs only the standard library.
 
 ```sh
-python -B app.py --fresh --port 8793
+python -B app.py --fresh --port 8794
 ```
 
-Open [Sahaara on this computer](http://127.0.0.1:8793/). Leave the terminal open. Use the printed desk key privately in a second browser window. This command creates a temporary database for the session. Closing the server ends the rehearsal. Use the server address, not an HTML file.
+Open [Sahaara on this computer](http://127.0.0.1:8794/). Leave the terminal open. Use the printed desk key privately in a second browser window. This command creates a temporary database for the session. Closing the server ends the rehearsal. Use the server address, not an HTML file.
 
-Choose **How to use** for narrated English and Hindi walkthroughs. The language switch changes the video too. Choose a chapter to jump ahead. The in-app guides are separate from the competition video.
+Choose **How to use** for narrated English and Hindi walkthroughs. The language switch changes the video too. Choose Donate or Bulk verification in the chapter menu to follow a fictional 30,000-meal offer from entry to acceptance. The in-app guides are separate from the competition video.
 
 ## Rehearse in two windows
 
