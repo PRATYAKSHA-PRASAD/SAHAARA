@@ -1,4 +1,4 @@
-# Sahaara · फ़र्क पड़ता है, जब कोई रुकता है।
+# Sahaara
 
 *It makes a difference when someone stops.*
 
@@ -14,7 +14,7 @@ Try Report → Show all steps → Hinglish → Read sample message → Confirm p
 
 This demo runs Python and SQLite inside the browser using [Pyodide](https://pyodide.org/) 0.27.7. Each tab has its own fictional data. Reloading clears requests and tracking codes. The desk role is a simulation in that tab. For a private desk key, separate windows, the larger Whisper Base speech model, and AWS SAM, use the laptop edition below. The tutorial videos demonstrate the laptop edition.
 
-**Media on the web** — Choose Voice note, record yourself or select audio, choose English or Hindi and tap Transcribe. Correct the draft before confirming. Under Public hazard, capture or select a people-free scene, confirm that it contains no identifying details, then tap Suggest hazard. Use clips up to 20 seconds and files up to 20 MB. The installed app needs camera or microphone permission for capture. Recording video uses no sound.
+**Media on the web** - Choose Voice note, record yourself or select audio, choose English or Hindi and tap Transcribe. Correct the draft before confirming. Under Public hazard, capture or select a people-free scene, confirm that it contains no identifying details, then tap Suggest hazard. Use clips up to 20 seconds and files up to 20 MB. The installed app needs camera or microphone permission for capture. Recording video uses no sound.
 
 The PWA supports optional [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) and [CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) downloads on demand (roughly 55 MB for voice, 100 MB for vision). Inference uses Transformers.js and ONNX Runtime Web in a browser worker. Media stays on the device. Slower phones may need extra time or manual entry. Verify suggestions, especially mixed-language speech. The offline guide uses local rules. The Netlify build also supports optional Groq replies. No Bedrock endpoint or cloud transcription is used.
 
