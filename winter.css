@@ -421,7 +421,7 @@ body #urgent button#learn, body #identity #chooseCity,body #cityTools #chooseCit
 
 #content:has(#compactAlerts){display:flex;flex-direction:column;gap:12px;align-items:stretch;max-width:880px;margin-inline:auto}
 #content:has(#compactAlerts) #rail{width:100%;position:static;order:2}
-#nav{scroll-margin-top:10px}
+#nav{scroll-margin-top:76px}
 #hero .heroActions #quickOffer:hover{background:#ffc789}
 #amountError:not(:empty){display:block;margin-block:.5rem}
 #media #preview{color:#773516}
@@ -432,3 +432,480 @@ body #urgent button#learn, body #identity #chooseCity,body #cityTools #chooseCit
  #intake .samples button,#media button{font-size:14px}
  #content:has(#compactAlerts){padding-bottom:70px}
 }
+
+/* === Sahaara 2.0: Outfit + Noto Sans Devanagari typography, sticky bar & balanced layouts === */
+:root{
+ --font-sans:'Outfit','Noto Sans Devanagari',system-ui,-apple-system,sans-serif;
+ --font-display:'Outfit','Noto Sans Devanagari',system-ui,sans-serif;
+}
+body,button,input,select,textarea,h1,h2,h3,h4,.eyebrow,small,.note{
+ font-family:var(--font-sans);
+}
+#identity #word,#mini,#hero #motto,#hero #motto:lang(hi),#intake h2,#rail h2,#stories h2,#overview h2,#overview .film h2,#assistant h2{
+ font-family:var(--font-display);
+}
+#word .letters{
+ font-family:var(--font-display);
+ font-weight:800;
+ letter-spacing:-.03em;
+}
+#word .letters small{
+ font-family:'Noto Sans Devanagari','Outfit',sans-serif;
+ font-weight:600;
+}
+#hero #motto{
+ font-weight:700;
+ line-height:1.12;
+ letter-spacing:-.025em;
+ color:#fff3da;
+ max-width:none;
+ margin:0 auto 14px;
+ text-align:center;
+ font-size:clamp(37px,4.15vw,73px);
+}
+#hero #motto:lang(hi){
+ font-family:'Noto Sans Devanagari','Outfit',sans-serif;
+ font-weight:700;
+ line-height:1.28;
+ letter-spacing:0;
+}
+#hero .cover #seasonLine{
+ font-family:var(--font-sans);
+ font-style:normal;
+ font-weight:400;
+}
+#rail #weather .temp,.metrics b,.routeSteps b{
+ font-family:var(--font-display);
+ font-weight:700;
+ font-variant-numeric:tabular-nums;
+ font-style:normal;
+}
+#rail #weather .temp{
+ font-size:28px;
+ line-height:1.1;
+ letter-spacing:-.02em;
+}
+.scopeBar{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ flex-wrap:wrap;
+ gap:8px 14px;
+ padding:9px 16px;
+ background:#301628;
+ color:#fff3d5;
+ font:500 13.5px/1.4 var(--font-sans);
+ text-align:center;
+}
+#installDemo{
+ min-height:32px;
+ padding:5px 14px;
+ border-radius:999px;
+ background:#ffcf87;
+ color:#291429;
+ font-size:13px;
+ font-weight:600;
+}
+/* Full-bleed sticky frosted top bar replaces floating corner pill */
+#cornerBrand{
+ position:fixed;
+ top:0;
+ left:0;
+ right:0;
+ width:100%;
+ z-index:1350;
+ border-radius:0;
+ padding:8px clamp(14px,3.5vw,32px);
+ background:rgba(255,253,246,.92);
+ backdrop-filter:blur(12px);
+ -webkit-backdrop-filter:blur(12px);
+ color:var(--forest);
+ border-bottom:1px solid var(--line);
+ box-shadow:0 2px 12px rgba(16,60,48,.07);
+ font:700 20px/1 var(--font-display);
+ justify-content:flex-start;
+}
+#cornerBrand svg{
+ width:30px;
+ height:30px;
+ padding:2px;
+ background:#fff2d6;
+ border-radius:50%;
+}
+html{scroll-padding:72px 0 96px}
+body{padding-bottom:96px}
+#askAI{
+ position:fixed;
+ right:18px;
+ bottom:max(16px,env(safe-area-inset-bottom));
+ z-index:1350;
+ border-radius:999px;
+ padding:11px 18px;
+ background:#37172d;
+ color:#fff4dc;
+ border:2px solid #ffeac9;
+ box-shadow:0 6px 22px rgba(31,15,46,.25);
+}
+article{padding:22px}
+article>p:last-child,.tinted>p:last-child,.proof>div:last-child{margin-bottom:0}
+.tinted{padding:18px 20px;line-height:1.5}
+#overview .privacyNote{padding:26px 30px 28px;margin-bottom:36px;line-height:1.6}
+button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
+
+/* Donate 2-column balanced layout & blind-drop cards */
+#content.donateLayout{
+ grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);
+ align-items:start;
+ gap:28px;
+}
+.handoffModes{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+ margin:12px 0;
+}
+.handoffModes button{
+ display:flex;
+ flex-direction:column;
+ align-items:flex-start;
+ text-align:left;
+ padding:13px 14px;
+ border-radius:14px;
+ background:#f4f7f2;
+ color:var(--ink);
+ border:1.5px solid #c9d8cd;
+ font-weight:500;
+}
+.handoffModes button b{font-size:15px;font-weight:700}
+.handoffModes button span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.handoffModes button.on{
+ background:#e2f0e6;
+ border-color:var(--forest);
+ color:var(--forest);
+}
+.receiptCard{
+ margin-top:16px;
+ padding:16px 18px;
+ border-radius:16px;
+ background:#fff7e6;
+ border:1.5px solid #e2be87;
+}
+.receiptGrid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+ gap:10px;
+ margin:12px 0;
+}
+.receiptItem{
+ background:#fffdf9;
+ border:1px solid #ead7b9;
+ border-radius:10px;
+ padding:9px 11px;
+}
+.receiptItem small{display:block;font-size:11px;color:#7c4e24;letter-spacing:.08em}
+.receiptItem b{font-size:16px;color:#2b1914;word-break:break-word}
+.shortageItem{
+ padding:12px 0;
+ border-top:1px solid #e7ebe1;
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+}
+.shortageItem:first-of-type{border-top:0;padding-top:4px}
+
+/* Enriched Find Help team grid */
+.teamGrid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(235px,1fr));
+ gap:12px;
+ margin-top:14px;
+}
+.teamCard{
+ background:#f8faf5;
+ border:1px solid #d5e0d3;
+ border-radius:14px;
+ padding:14px 16px;
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+}
+.teamCard h3{margin:0;font-size:17px}
+.teamMeta{
+ display:flex;
+ flex-wrap:wrap;
+ gap:6px;
+ font-size:12.5px;
+ color:var(--muted);
+}
+
+/* Direct-dial emergency CTA row */
+.urgentActions{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-top:14px;
+}
+a.callBtn{
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ min-height:44px;
+ padding:10px 18px;
+ border-radius:999px;
+ background:#9e2a1b;
+ color:#fffaf0;
+ font-weight:700;
+ font-size:14px;
+ text-decoration:none;
+}
+a.callBtn.secondary{background:#301628;color:#ffeac9}
+a.callBtn:hover{filter:brightness(.93)}
+
+/* Sahaara AI latency badge & collapsible tutorial steps */
+.aiBadge{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:3px 10px;
+ border-radius:999px;
+ background:#e6f4ec;
+ color:#134b3b;
+ font-size:12px;
+ font-weight:600;
+ margin-bottom:8px;
+}
+#guide details.stepGroup{
+ border:1px solid #d5e0d6;
+ border-radius:12px;
+ padding:10px 14px;
+ margin-top:10px;
+ background:#fafcf8;
+}
+.piiBadge{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:4px 10px;
+ border-radius:999px;
+ background:#e3f3e8;
+ color:#114a39;
+ font-size:12.5px;
+ font-weight:600;
+ margin-top:8px;
+}
+.piiBadge.scrubbed{background:#fff0d4;color:#7a3e10}
+.coldWatch{
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+ margin:10px 0;
+ padding:11px 13px;
+ border-radius:12px;
+ background:#2b152a;
+ color:#fff3d6;
+ font-size:13.5px;
+}
+.coldWatch strong{color:#ffcf87;font-size:14px}
+.coldWatch button{background:#ffcf87;color:#2b152a;border-color:#ffcf87;min-height:36px;padding:6px 12px;width:fit-content}
+.clusterCard{
+ border:1.5px solid #d99b52;
+ background:#fff7e8;
+ border-radius:14px;
+ padding:14px 16px;
+ margin-bottom:14px;
+}
+.clusterBrief{
+ margin:8px 0 0;
+ padding:9px 12px;
+ border-radius:10px;
+ background:#fffdf8;
+ border:1px solid #e6d1b0;
+ font-size:14px;
+}
+.impactBanner{
+ margin-top:12px;
+ padding:12px 14px;
+ border-radius:12px;
+ background:#e2f2e7;
+ border:1.5px solid #5a9c77;
+ color:#0f4733;
+ font-weight:600;
+}
+@media(max-width:860px){
+ #content.donateLayout,.handoffModes{grid-template-columns:1fr}
+}
+
+/* === Universal Mobile Phone Optimization (320px - 768px, touch & safe-area) === */
+html,body{overflow-x:clip}
+.wrap{width:min(1192px,calc(100% - 24px))}
+.teamGrid{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr))}
+.receiptGrid{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+#cornerBrand{padding-top:max(8px,env(safe-area-inset-top))}
+#assistant,#guide,#chooser{
+ overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+}
+@media(max-width:768px){
+ /* Prevent iOS Safari zoom on input focus while keeping compact typography */
+ input,textarea,select{font-size:max(16px,1rem)}
+ .wrap{width:min(100%,calc(100% - 20px))}
+ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+ main.wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+ #cornerBrand{
+  font-size:18px;
+  min-height:48px;
+  padding:max(6px,env(safe-area-inset-top)) 14px 6px;
+ }
+ /* Restore clean readable floating pill on mobile (overrides legacy font-size:0 rule) */
+ body #askAI{
+  width:auto;
+  min-width:44px;
+  height:auto;
+  min-height:44px;
+  padding:9px 14px;
+  gap:6px;
+  font-size:13.5px;
+  border-radius:999px;
+  right:max(12px,env(safe-area-inset-right));
+  bottom:max(12px,env(safe-area-inset-bottom));
+ }
+ body #askAI svg{width:20px;height:20px;margin:0}
+ /* Clean wrapping header and emergency banner */
+ header .head{flex-wrap:wrap;padding:8px 0;gap:6px 10px}
+ .head .urgent{flex-wrap:wrap;gap:4px 12px;font-size:12.5px}
+ .head .urgent span:last-child{margin-left:0}
+ .utilities{margin-left:auto}
+ .scopeBar{padding:8px 12px;font-size:12.5px;gap:6px 10px}
+ /* Full-width usable modal sheets on phones */
+ #assistant,#guide,#chooser{
+  width:calc(100vw - 16px);
+  max-width:none;
+  max-height:88dvh;
+  padding:16px;
+  border-radius:18px;
+ }
+ #assistant h2,#guide h2{font-size:24px}
+ #assistant .demoQueries button{font-size:13px;padding:7px 11px;min-height:38px}
+ /* Balanced 2-row / wrap navigation bar for thumb tapping */
+ #nav{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(88px,1fr));
+  gap:5px;
+  padding:5px;
+  border-radius:16px;
+ }
+ #nav button{
+  font-size:12.5px;
+  padding:8px 6px;
+  min-height:44px;
+  justify-content:center;
+  text-align:center;
+  white-space:nowrap;
+ }
+}
+@media(max-width:640px){
+ article{padding:16px;border-radius:16px}
+ #overview .privacyNote{padding:18px 16px 20px;margin-bottom:24px}
+ .fields,.pair,#intake .fields{grid-template-columns:1fr;gap:10px}
+ .fields label:first-child{grid-column:auto}
+ .handoffModes{grid-template-columns:1fr}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .metrics b{font-size:26px}
+ .actions,.urgentActions,#hero .heroActions,.heroLinks{gap:8px}
+ #intake .modes{flex-wrap:wrap;gap:6px}
+ #intake .modes button{min-width:calc(50% - 4px);padding:9px 8px;font-size:13px}
+ #intake .firstStep .switch{grid-template-columns:1fr;gap:10px}
+ #intake .firstStep .switch button{padding:15px}
+ .maphead,.mapdetails{padding:14px}
+ .geo,#map.geo{height:230px}
+ #panel .placePicker{padding:12px}
+ #panel .placePicker #street{height:240px}
+ #panel .placePicker .mapSelection{flex-direction:column;align-items:stretch;gap:8px}
+ .line{flex-wrap:wrap}
+ footer{flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){
+ body[data-view="0"] #identity{padding:36px 0 4px}
+ body[data-view="0"] #identity #word{font-size:clamp(38px,11.5vw,52px)}
+ #hero .cover{padding:16px 0 32vw}
+ #hero #motto,#hero #motto:lang(hi){font-size:clamp(26px,8vw,36px)}
+ #hero .cover #seasonLine{font-size:15.5px;margin:8px auto 16px}
+ .heroActions button,.urgentActions a.callBtn,.urgentActions button{width:100%;justify-content:center}
+ .receiptGrid{grid-template-columns:1fr}
+ .actions button:not(.bare){flex:1 1 auto}
+ .metrics{grid-template-columns:1fr 1fr}
+ #nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #nav button:last-child{grid-column:1/-1}
+}
+@media(max-width:340px){
+ .metrics{grid-template-columns:1fr}
+ #nav{grid-template-columns:1fr}
+ #nav button:last-child{grid-column:auto}
+}
+
+/* === Polish pass ===================================================== */
+/* Tappable helpline numbers keep the look of the old bold numbers. */
+.head .urgent a.dial{color:#ffd166;font-weight:800;font-size:15px;margin-left:3px;text-decoration:none;border-bottom:1px dotted currentColor}
+.head .urgent a.dial:hover,.head .urgent a.dial:focus-visible{border-bottom-style:solid}
+
+/* Find help: equal-height team cards with actions pinned to the bottom. */
+.teamCard{height:100%}
+.teamCard .tags{display:flex;flex-wrap:wrap;gap:6px}
+.teamCard .actions{margin-top:auto;padding-top:6px;flex-wrap:wrap;gap:8px}
+.teamCard .hubReport{background:none;border:0;color:var(--forest);text-decoration:underline;text-underline-offset:3px;padding:8px 6px;font-weight:600}
+.teamStock{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--muted)}
+.teamStock span{padding:3px 9px;border-radius:999px;background:#e8efe6;color:#174636;font-weight:600}
+.teamStock span.low{background:#fde3d3;color:#8a3115}
+
+/* Find help: compact civic routing table instead of a tall list. */
+#rail h3{margin:6px 0 10px}
+dl.routing{display:grid;grid-template-columns:1fr;margin:0;font-size:14px}
+dl.routing div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #ece4d4}
+dl.routing div:first-child{border-top:0}
+dl.routing dt{font-weight:600;color:var(--ink)}
+dl.routing dd{margin:0;color:var(--muted);text-align:right}
+
+/* Donate: time window gets the full row so its options are not clipped. */
+.fields:has(#handoffWindow){grid-template-columns:1fr}
+#handoffWindow{width:100%}
+
+@media(max-width:768px){
+ /* One swipeable row of tabs instead of a 2-3 row grid. */
+ #nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:4px;scrollbar-width:none;scroll-snap-type:x proximity}
+ #nav::-webkit-scrollbar{display:none}
+ #nav button,#nav button:last-child{flex:1 0 auto;grid-column:auto;padding:8px 10px;scroll-snap-align:start}
+ /* Header: let helpline, demo, guide and language share rows. */
+ header .head{justify-content:flex-start}
+ .head .urgent{display:contents}
+ .head .urgent>span:first-child{flex-basis:100%}
+ .utilities{margin-left:auto}
+}
+@media(max-width:420px){
+ #nav button,#nav button:last-child{padding:8px 7px;font-size:12.5px}
+}
+@media(max-width:380px){
+ #nav{gap:2px;padding:3px}
+ #nav button,#nav button:last-child{padding:8px 6px;font-size:12px}
+}
+/* Donate: sidebar sits on the left like Report, so it gets the narrow column. */
+@media(min-width:861px){#content.donateLayout{grid-template-columns:minmax(280px,1fr) minmax(0,1.45fr)}}
+.handoffSteps{margin:8px 0 0;padding-left:20px;line-height:1.55;color:var(--muted)}
+.handoffSteps li+li{margin-top:4px}
+/* Netlify's free plan pins a "Powered by Netlify" badge to the bottom-right corner.
+   When its script is on the page, lift Quick Guide above it. Other hosts are unchanged. */
+html:has(script[src*="/.netlify/scripts/hud"]) #askAI{bottom:calc(72px + env(safe-area-inset-bottom))}
+html:has(script[src*="/.netlify/scripts/hud"]) body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+/* Helpline numbers: full wording on wide screens, one compact line on phones. */
+.head .urgent .dials{display:contents}
+.head .urgent .brief{display:none}
+@media(max-width:768px){
+ .head .urgent .dials{display:flex;flex-basis:100%;justify-content:center;align-items:center;gap:6px 18px;white-space:nowrap}
+ .head .urgent .dials span{width:auto;margin-left:0}
+ .head .urgent .full{display:none}
+ .head .urgent .brief{display:inline}
+ header .head{justify-content:center}
+ .utilities{margin-left:0}
+}
+/* Old rules aim at .urgent span:first/last-child; keep them off the nested number group. */
+.head .urgent .dials span{margin-left:0;font-size:inherit;width:auto}
+@media(max-width:768px){header .head .utilities{margin:0}}

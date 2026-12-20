@@ -9,8 +9,10 @@ from service.router import LOCAL, INDIA, distance
 import conversations as chat
 import outreach
 from service.civic import handler as route, DESKS
+import groq_guide
 
 ROOT=Path(__file__).resolve().parent
+groq_guide.load_dotenv(ROOT)
 DB=ROOT/'local.sqlite'
 KEY=os.environ.get('SAHAARA_DESK_KEY') or secrets.token_urlsafe(12)
 if not KEY.isascii() or not KEY.isprintable() or KEY.strip()!=KEY or len(KEY)<12:
@@ -35,6 +37,8 @@ def init():
         CREATE TABLE IF NOT EXISTS requested_supplies(id TEXT, kind TEXT, PRIMARY KEY(id,kind));
         CREATE TABLE IF NOT EXISTS allocated_offers(id TEXT PRIMARY KEY, team TEXT);
         CREATE TABLE IF NOT EXISTS offer_details(id TEXT PRIMARY KEY, kind TEXT, note TEXT, reason TEXT);
+        CREATE TABLE IF NOT EXISTS offer_handoffs(id TEXT PRIMARY KEY, mode TEXT, window TEXT, bag_tag TEXT, relay_pin TEXT);
+        CREATE TABLE IF NOT EXISTS offer_impacts(id TEXT PRIMARY KEY, note TEXT, delivered_at REAL);
         CREATE TABLE IF NOT EXISTS pickups(id TEXT PRIMARY KEY, area TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS offers(id TEXT PRIMARY KEY, partner INTEGER, qty INTEGER, created REAL, status TEXT);
         CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY,area,kind,qty,created,status,partner,km,flag);
@@ -293,14 +297,32 @@ def reserve(db,ident):
     return dict(status='Reserved',engine=receipt(db,ident,desk))
 
 def action(op,d,key=''):
-    if op in ('requestSupplies','inventory','invite','take','pass','pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','verifyOffer','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
+    if op in ('mergeCluster','clusterBrief','acceptedOffers','deliverOffer','seedDemo','requestSupplies','inventory','invite','take','pass','pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','verifyOffer','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
         raise ValueError('Enter the private desk key configured by the person running the demo.')
+    if op=='guide':
+        return groq_guide.ask_groq(str(d.get('query','')), str(d.get('lang','en')), list(LOCAL)+['Patna','Delhi','Mumbai','Bengaluru','Kolkata'], KINDS, HAZARDS)
+    if op=='clusterBrief':
+        area,kind,count,total=d.get('area'),d.get('kind'),d.get('count',2),d.get('totalQty')
+        if area not in AREAS or kind not in KINDS+HAZARDS+[i for _,items in referral.GROUPS.values() for i in items]:
+            raise ValueError('Choose a listed area and need.')
+        if not isinstance(count,int) or isinstance(count,bool) or not 2<=count<=500:
+            raise ValueError('Check the cluster size.')
+        if total is not None and (not isinstance(total,int) or isinstance(total,bool) or not 0<=total<=MAX_QUANTITY):
+            raise ValueError('Check the cluster quantity.')
+        return groq_guide.cluster_brief(area, kind, count, total, 'hi' if d.get('lang')=='hi' else 'en')
     if op=='weather':
         city=d.get('city','Patna')
         if not isinstance(city,str) or city not in INDIA:raise ValueError('Choose a weather city.')
         return city_weather(city)
     if op=='suggest':
-        return suggest(str(d.get('message','')))
+        msg=str(d.get('message',''))
+        res=suggest(msg)
+        if d.get('ai') and not res.get('urgent') and not res.get('kind') and not re.search(r'(?<!\S)(?:no|not|or|ya|या|nahi|nahin|नहीं)(?!\S)', ' '+msg.casefold()+' '):
+            all_private_kinds=KINDS+[item for _,items in referral.GROUPS.values() for item in items]
+            ai_res=groq_guide.parse_intake(msg, str(d.get('channel','private')), list(LOCAL)+['Patna','Delhi','Mumbai','Bengaluru','Kolkata'], all_private_kinds, HAZARDS, referral.BANDS)
+            if ai_res:
+                return res | ai_res
+        return res
     if op=='draft':
         return draft(str(d.get('message','')))
     with closing(sqlite3.connect(DB,timeout=110)) as db, db:
@@ -317,13 +339,62 @@ def action(op,d,key=''):
         partners=rows('SELECT * FROM partners')
         if op=='inventory':return partners
         if op=='public':
-            return dict(maxQuantity=MAX_QUANTITY,bulkThreshold=BULK_THRESHOLD,directory=outreach.directory(d.get('city') if isinstance(d.get('city'),str) and d.get('city') else 'Patna'),areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),desks=DESKS,
+            city=d.get('city') if isinstance(d.get('city'),str) and d.get('city') else 'Patna'
+            dir_rows=outreach.directory(city)
+            # Several pilot partners can share an area, so keep stock per kind.
+            stock_by_area={}
+            for p in partners:
+                if p['kind'] in ('Blankets','Meals','Shelter beds'):
+                    stock_by_area.setdefault(p['area'],[]).append(dict(kind=p['kind'],stock=p['stock']))
+            hub_hours={'Patna Junction':'Open 6 PM – 8 AM','Gandhi Maidan':'Open 5 PM – 9 PM','Kankarbagh':'Open 24 hrs · Kitchen 7–10 PM','Danapur':'Open 6 PM – 10 PM'}
+            hub_accepts={'Patna Junction':['Blankets','Meals'],'Gandhi Maidan':['Blankets','Warm clothing'],'Kankarbagh':['Meals','Shelter beds'],'Danapur':['Blankets','Warm clothing','Shelter beds']}
+            hubs=[dict(name=n,area=a,kind=k,hours=hub_hours.get(a,'Open 6 PM – 9 PM'),accepts=hub_accepts.get(a,['Blankets','Warm clothing']),stock=stock_by_area.get(a,[])) for n,a,k,_ in dir_rows]
+            shortages=[dict(area=p['area'],name=p['name'],kind=p['kind'],stock=p['stock'],need=max(0,5-p['stock'])) for p in partners if p['kind'] in ('Blankets','Meals') and p['stock']<=4]
+            return dict(maxQuantity=MAX_QUANTITY,bulkThreshold=BULK_THRESHOLD,directory=dir_rows,hubs=hubs,shortages=shortages,areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),desks=DESKS,ai=groq_guide.enabled(),
                         alerts=rows("SELECT DISTINCT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
                                     "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>? AND (kind NOT IN ('Dense fog','Thunderstorm','Felt shaking') OR created>?)",(*HAZARDS,time.time()-7200,time.time()-1800)),
                         engine='AWS SAM local (configured)' if SAM else 'Local Python')
+        if op=='seedDemo':
+            now=time.time()
+            demo_cases=[
+                ('demo-case-1','Patna Junction','Blankets',4,now-420,'Review',None,None,0),
+                ('demo-case-2','Patna Junction','Blankets',3,now-180,'Review',None,None,1),
+                ('demo-case-3','Gandhi Maidan','Warm clothing',None,now-600,'Invited',None,0.0,0),
+            ]
+            for cid,ca,ck,cq,ct,cs,cp,ckm,cf in demo_cases:
+                db.execute("INSERT OR IGNORE INTO cases VALUES(?,?,?,?,?,?,?,?,?)",(cid,ca,ck,cq,ct,cs,cp,ckm,cf))
+            db.execute("INSERT OR IGNORE INTO observations VALUES('demo-case-1','Two to five',1,0,'')")
+            db.execute("INSERT OR IGNORE INTO observations VALUES('demo-case-3','One',1,0,'')")
+            db.execute("INSERT OR IGNORE INTO outreach VALUES('demo-case-3','Dawn Collective','Winter outreach','',0)")
+            db.execute("INSERT OR IGNORE INTO offers VALUES('offer-demo-bulk',2,120,?,'Verify quantity')",(now-240,))
+            db.execute("INSERT OR IGNORE INTO offer_details VALUES('offer-demo-bulk','Blankets','120 woollen blankets packed in 6 sealed sacks','Stock shortage')")
+            db.execute("INSERT OR IGNORE INTO offer_handoffs VALUES('offer-demo-bulk','relay','Today 7:00–7:30 PM','BAG-94B2','4821')")
+            db.execute("INSERT OR IGNORE INTO pickups VALUES('offer-demo-bulk','Gandhi Maidan')")
+            db.execute("INSERT OR IGNORE INTO offers VALUES('offer-demo-accepted',1,6,?,'Accepted')",(now-900,))
+            db.execute("INSERT OR IGNORE INTO offer_details VALUES('offer-demo-accepted','Blankets','6 fleece blankets in sealed carry bag','Stock shortage')")
+            db.execute("INSERT OR IGNORE INTO offer_handoffs VALUES('offer-demo-accepted','dropoff','Today · 6:00–8:00 PM','BAG-6C11','')")
+            db.execute("INSERT OR IGNORE INTO pickups VALUES('offer-demo-accepted','Patna Junction')")
+            return dict(seeded=True)
+        if op=='mergeCluster':
+            area,kind=d.get('area',''),d.get('kind','')
+            cluster=rows("SELECT id,qty FROM cases WHERE area=? AND kind=? AND status='Review' ORDER BY created ASC",(area,kind))
+            if len(cluster)<2:
+                raise ValueError('Need at least two open Review reports in the same area to merge.')
+            primary=cluster[0]
+            qtys=[c['qty'] for c in cluster if c['qty'] is not None]
+            merged_qty=sum(qtys) if qtys and len(qtys)==len(cluster) else primary['qty']
+            db.execute('UPDATE cases SET qty=?,flag=0 WHERE id=?',(merged_qty,primary['id']))
+            for dup in cluster[1:]:
+                db.execute("UPDATE cases SET status='Dismissed' WHERE id=?",(dup['id'],))
+            return dict(primaryId=primary['id'],mergedCount=len(cluster)-1,qty=merged_qty,status='Merged')
         ident=d.get('id','')
         if op=='offer':
             kind,qty,pickup,note=(d.get('kind'),d.get('qty'),d.get('pickup',''),d.get('note',''))
+            explicit_handoff='handoffMode' in d or 'handoffWindow' in d
+            handoff_mode=d.get('handoffMode') or ('relay' if pickup else 'dropoff')
+            handoff_window=str(d.get('handoffWindow') or ('Today 6:00–8:00 PM' if handoff_mode=='dropoff' else 'Today 7:00–7:30 PM'))[:60]
+            if explicit_handoff and handoff_mode not in ('dropoff','relay'):
+                raise ValueError('Choose Drop-off Box or Landmark Relay.')
             if 'partner' in d or kind not in ('Blankets','Meals','Warm clothing','Other supplies'):
                 raise ValueError('Choose a supply type. Sahaara selects the desk.')
             if type(qty)!=int or qty<1:
@@ -341,13 +412,20 @@ def action(op,d,key=''):
             state='Verify quantity' if qty>BULK_THRESHOLD else 'Review'
             db.execute("INSERT INTO offers VALUES(?,?,?,?,?)",(ident,partner,qty,time.time(),state))
             db.execute('INSERT INTO offer_details VALUES(?,?,?,?)',(ident,kind,note.strip(),reason))
+            if explicit_handoff:
+                bag_tag='BAG-'+secrets.token_hex(2).upper()
+                relay_pin=''.join(str(secrets.randbelow(10)) for _ in range(4)) if handoff_mode=='relay' else ''
+                db.execute('INSERT INTO offer_handoffs VALUES(?,?,?,?,?)',(ident,handoff_mode,handoff_window,bag_tag,relay_pin))
             if pickup:db.execute('INSERT INTO pickups VALUES(?,?)',(ident,pickup))
         offers_sql="""SELECT o.*,COALESCE(d.kind,p.kind) AS kind,COALESCE(p.area,x.area,'Coordinator') AS area,
-                      d.note,d.reason,1 AS offer,x.area AS pickup FROM offers o
+                      d.note,d.reason,1 AS offer,x.area AS pickup,h.mode AS handoffMode,h.window AS handoffWindow,h.bag_tag AS bagTag,h.relay_pin AS relayPin FROM offers o
                       LEFT JOIN pickups x ON x.id=o.id LEFT JOIN offer_details d ON d.id=o.id
+                      LEFT JOIN offer_handoffs h ON h.id=o.id
                       LEFT JOIN partners p ON p.id=o.partner"""
         if op=='history':
             return rows('SELECT c.status,c.kind,c.area,c.qty,d.desk,d.engine,c.km,d.changed FROM decisions d JOIN cases c ON c.id=d.id ORDER BY d.changed DESC LIMIT 20')
+        if op=='acceptedOffers':
+            return rows(offers_sql+" WHERE o.status='Accepted' ORDER BY o.created DESC")
         if op=='desk':
             pending=rows(offers_sql+" WHERE o.status IN ('Review','Verify quantity') ORDER BY o.created DESC")
             entries=rows("SELECT c.*,o.band,o.consent,o.question,o.outcome,d.engine,d.desk FROM cases c LEFT JOIN observations o ON o.id=c.id LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Checking','Invited','Needs coordinator','Reserved','Referred','Published','Acknowledged') ORDER BY created DESC")
@@ -362,14 +440,27 @@ def action(op,d,key=''):
                     item['weatherCity']=weather_city(item['area'])
                     item['sightings']=outreach.confirmations(db,item['area'],item['kind'])
             return pending+entries
-        if op in ('track','offer','credit','verifyOffer','decline') and str(ident).startswith('offer-'):
+        if op in ('track','offer','credit','verifyOffer','decline','deliverOffer') and str(ident).startswith('offer-'):
             found=rows(offers_sql+' WHERE o.id=?',(ident,))
             if not found:
                 raise ValueError('Check your tracking code.')
             offer=found[0]
             if op in ('track','offer'):
                 allocated=db.execute('SELECT team FROM allocated_offers WHERE id=?',(ident,)).fetchone()
-                return (dict(recipient=allocated[0]) if allocated else {}) | (dict(pickup=offer['pickup']) if offer['pickup'] else {}) | {k:offer[k] for k in ('id','area','kind','qty','status','offer')}
+                impact=db.execute('SELECT note,delivered_at FROM offer_impacts WHERE id=?',(ident,)).fetchone()
+                handoff={k:offer[k] for k in ('handoffMode','handoffWindow','bagTag','relayPin') if offer.get(k)}
+                if impact:handoff['deliveredNote']=impact[0]
+                return (dict(recipient=allocated[0]) if allocated else {}) | (dict(pickup=offer['pickup']) if offer['pickup'] else {}) | handoff | {k:offer[k] for k in ('id','area','kind','qty','status','offer')}
+            if op=='deliverOffer':
+                if offer['status']!='Accepted':
+                    raise ValueError('Only an Accepted offer can be marked Delivered.')
+                from datetime import datetime,timezone,timedelta
+                ist_now=datetime.now(timezone(timedelta(hours=5,minutes=30))).strftime('%I:%M %p IST').lstrip('0')
+                area_label=offer['pickup'] or offer['area']
+                impact_note=f"Distributed locally at {area_label} · {ist_now}"
+                db.execute("UPDATE offers SET status='Delivered' WHERE id=?",(ident,))
+                db.execute('INSERT OR REPLACE INTO offer_impacts VALUES(?,?,?)',(ident,impact_note,time.time()))
+                return dict(status='Delivered',deliveredNote=impact_note)
             if offer['status']=='Verify quantity':
                 if op=='verifyOffer':
                     db.execute("UPDATE offers SET status='Review' WHERE id=?",(ident,))
@@ -529,22 +620,23 @@ class Web(BaseHTTPRequestHandler):
             assets['/'+name]=(name,'video/mp4' if name.endswith('.mp4') else 'text/css' if name.endswith('.css') else 'text/javascript')
         for font in ('gotu.ttf','berkshireswash.ttf'):
             assets['/'+font]=(font,'font/ttf')
-        if self.path in assets:
-            name,mime=assets[self.path]
+        req_path=self.path.split('?',1)[0]
+        if req_path in assets:
+            name,mime=assets[req_path]
             if mime=='video/mp4' and (ROOT/name).is_file():self.video_range(ROOT/name)
             elif (ROOT/name).is_file():self.reply(200,(ROOT/name).read_bytes(),mime)
             else:self.send_error(404)
-        elif self.path=='/street-index.json':
+        elif req_path=='/street-index.json':
             self.reply(200,(ROOT/'street-index.json').read_bytes())
-        elif self.path=='/roads.json':
+        elif req_path=='/roads.json':
             self.reply(200,(ROOT/'roads.json').read_bytes())
-        elif self.path=='/sample-street.png':
+        elif req_path=='/sample-street.png':
             self.reply(200,(ROOT/'sample-street.png').read_bytes(),'image/png')
-        elif self.path=='/favicon.ico':
+        elif req_path=='/favicon.ico':
             self.reply(204,b'')
-        elif self.path in ('/theme.css','/patna.svg','/skyline.svg'):
-            self.reply(200,(ROOT/self.path[1:]).read_bytes(),'text/css' if self.path.endswith('.css') else 'image/svg+xml')
-        elif self.path=='/':
+        elif req_path in ('/theme.css','/patna.svg','/skyline.svg'):
+            self.reply(200,(ROOT/req_path[1:]).read_bytes(),'text/css' if req_path.endswith('.css') else 'image/svg+xml')
+        elif req_path in ('/','/report','/track','/help','/desk','/donate'):
             self.reply(200,(ROOT/'winter.html').read_bytes(),'text/html')
         else:
             self.send_error(404)

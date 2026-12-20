@@ -2,6 +2,8 @@
 from pathlib import Path
 import argparse,threading,tempfile,subprocess
 from playwright.sync_api import sync_playwright,expect
+import os
+os.environ.setdefault('GROQ_API_KEY','')  # Keep checks local and deterministic.
 import app,context_local
 
 def check(page,base,opts,tmp):

@@ -1,4 +1,6 @@
 """Synthetic fixtures only. Each positive requires an exact three-field match."""
+import os
+os.environ.setdefault('GROQ_API_KEY','')  # Keep checks local and deterministic.
 from app import draft
 
 CLEAR = [

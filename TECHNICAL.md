@@ -6,6 +6,12 @@ SQLite BEGIN IMMEDIATE serializes state changes. The first valid reservation cha
 
 Tracking codes are bearer secrets. Local users can read the database. The key is temporary, not production authentication. No encryption at rest, rate limits or automatic deletion. Close the browser after a shared demo. Do not host this server publicly. Keep personal data, exact locations and images of people out.
 
+### Optional Groq assistant
+
+`groq_guide.py` calls the Groq chat completions API (default model `openai/gpt-oss-120b`) only when `GROQ_API_KEY` is set in the environment or in `.env`. It powers three features: Ask Sahaara replies, structured reading of free-text reports (`suggest` with `ai: true`) and dispatch briefs for duplicate clusters on the desk. Emergency and child-distress text is matched by fixed rules first and never sent. Negated text stays local. The browser removes phone, Aadhaar-style, email and link patterns before sending. Every model answer is filtered to the allowed sections, areas, needs and group sizes; anything else is dropped. Timeouts, errors or a missing key fall back to the local rules, so the app behaves the same without the key. The server does not log or store Groq requests or responses; suggested fields are only saved if the person confirms the report. Unit and browser checks run with the key cleared and mock the API.
+
+The hosted demo has no Python server, so on Netlify a Netlify Function (`pwa/netlify-groq.mjs`, written to `../netlify-functions/groq.mjs` by `pwa/build.py`) does the same job in JavaScript. The build copies the allowed lists, safety patterns and fixed emergency replies from the Python modules into it, so both editions share one policy. `pwa/bridge.js` asks `/api/status` once; only `{"ai":true}` routes Ask Sahaara, `suggest` and `clusterBrief` through the function, after the in-browser simulation has answered. The build forces the page's initial `ai` flag off, so a key on the build machine never leaks into the static files. `node pwa/netlify_check.mjs` tests the function with Groq stubbed.
+
 ### Decisions and public data
 
 The browser loads winter.html, winter.js, season.js, near.js, tools.js, theme.css, portal.css and winter.css. The release excludes superseded JavaScript screens. The current map uses Leaflet, an offline Indian place index, offline Patna geometry and automatic online street tiles when the map is visible. A coordinator simulates the assigned teams. No real organisation is authenticated or contacted.

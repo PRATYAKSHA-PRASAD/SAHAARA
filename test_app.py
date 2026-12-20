@@ -16,6 +16,10 @@ class Flow(unittest.TestCase):
         cls.host.shutdown()
         cls.host.server_close()
     def setUp(self):
+        # Never reach the live Groq API from tests, even when a local .env has a key.
+        env=patch.dict('os.environ',{'GROQ_API_KEY':''})
+        env.start()
+        self.addCleanup(env.stop)
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         patcher=patch.multiple(app,DB=Path(tmp.name)/'db',SAM=False)
@@ -600,3 +604,106 @@ class Flow(unittest.TestCase):
             get.assert_not_called()
             self.assertEqual(self.post('weather',dict(area='fictional')),{'unavailable':True})
             get.assert_called_once_with(context_local.URL,timeout=6)
+
+    def test_spa_routes_and_enriched_public(self):
+        for route in ('/report','/donate','/track','/help','/desk','/report?type=civic&step=2'):
+            html=urlopen(f'http://127.0.0.1:{self.host.server_port}{route}',timeout=5).read().decode('utf-8')
+            self.assertIn('Outfit',html)
+            self.assertIn('Noto+Sans+Devanagari',html)
+        pub=self.post('public')
+        self.assertTrue(pub['hubs'])
+        self.assertIn('hours',pub['hubs'][0])
+        self.assertTrue(any(s['area']=='Patna Junction' for s in pub['shortages']))
+
+    def test_blind_drop_handoff_and_seed_demo(self):
+        drop=self.post('offer',dict(kind='Blankets',qty=4,note='Four wool blankets',pickup='Gandhi Maidan',handoffMode='dropoff',handoffWindow='Today · 6:00–8:00 PM'))
+        self.assertTrue(drop['bagTag'].startswith('BAG-'))
+        self.assertEqual(drop['handoffMode'],'dropoff')
+        self.assertNotIn('relayPin',drop)
+        relay=self.post('offer',dict(kind='Meals',qty=20,note='Packed hot meals',pickup='Patna Junction',handoffMode='relay',handoffWindow='Today · 7:00–7:30 PM'))
+        self.assertTrue(relay['bagTag'].startswith('BAG-'))
+        self.assertEqual(len(relay['relayPin']),4)
+        self.assertEqual(self.post('track',dict(id=relay['id']))['relayPin'],relay['relayPin'])
+        self.assertEqual(self.post('seedDemo',{},True),dict(seeded=True))
+        rows=self.post('desk',{},True)
+        self.assertGreaterEqual(len(rows),4)
+        self.assertTrue(any(r.get('flag') for r in rows))
+
+    def test_hub_stock_is_per_kind(self):
+        hubs={h['area']:h for h in self.post('public',{})['hubs']}
+        junction={s['kind']:s['stock'] for s in hubs['Patna Junction']['stock']}
+        self.assertEqual(junction,{'Blankets':1,'Meals':40})
+        maidan={s['kind']:s['stock'] for s in hubs['Gandhi Maidan']['stock']}
+        self.assertEqual(maidan,{'Blankets':12})  # Welfare checks are not stock.
+
+    def test_cluster_brief_validates_input(self):
+        for bad in [dict(area='Nowhere',kind='Blankets',count=2),dict(area='Patna Junction',kind='<b>',count=2),
+                    dict(area='Patna Junction',kind='Blankets',count=[1]),dict(area='Patna Junction',kind='Blankets',count=2,totalQty='9')]:
+            with self.assertRaises(HTTPError) as err:self.post('clusterBrief',bad,True)
+            self.assertEqual(err.exception.code,400)
+        self.assertFalse(self.post('public',{})['ai'])
+
+    def test_guide_groq_and_safety(self):
+        import os
+        urgent=self.post('guide',dict(query='An accident happened on the road',lang='en'))
+        self.assertTrue(urgent['urgent'])
+        self.assertEqual(urgent['provider'],'safety-rule')
+        self.assertIn('112',urgent['reply'])
+        child=self.post('guide',dict(query='एक बच्चा खो गया है',lang='hi'))
+        self.assertTrue(child['urgent'])
+        self.assertIn('1098',child['reply'])
+        mock_payload=json.dumps({
+            'model':'openai/gpt-oss-120b',
+            'choices':[{'message':{'content':json.dumps({
+                'reply':'Open Private assistance to request blankets near Patna Junction.',
+                'routes':['private'],
+                'kind':'Blankets',
+                'area':'Patna Junction'
+            })}}]
+        }).encode('utf-8')
+        fake_resp=type('Resp',(),{'__enter__':lambda s:s,'__exit__':lambda *a:None,'read':lambda s:mock_payload})()
+        with patch.dict(os.environ,{'GROQ_API_KEY':'test-key'}),patch('groq_guide.urllib.request.urlopen',return_value=fake_resp) as req_mock:
+            res=self.post('guide',dict(query='Someone needs blankets at Patna Junction',lang='en'))
+        req_mock.assert_called_once()
+        self.assertEqual(res['provider'],'groq')
+        self.assertEqual(res['model'],'openai/gpt-oss-120b')
+        self.assertEqual(res['routes'],['private'])
+        self.assertEqual(res['kind'],'Blankets')
+        self.assertEqual(res['area'],'Patna Junction')
+
+    def test_hackathon_ai_intake_cluster_and_blind_impact(self):
+        import os
+        # 1. Groq Hinglish intake parsing (mocked) while negations stay local
+        self.assertEqual(self.post('suggest',dict(message='no garbage',ai=True)),{})
+        intake_payload=json.dumps({
+            'model':'openai/gpt-oss-120b',
+            'choices':[{'message':{'content':json.dumps({
+                'kind':'Blankets',
+                'area':'Patna Junction',
+                'qty':4,
+                'band':'Two to five'
+            })}}]
+        }).encode('utf-8')
+        fake_resp=type('Resp',(),{'__enter__':lambda s:s,'__exit__':lambda *a:None,'read':lambda s:intake_payload})()
+        with patch.dict(os.environ,{'GROQ_API_KEY':'test-key'}),patch('groq_guide.urllib.request.urlopen',return_value=fake_resp):
+            parsed=self.post('suggest',dict(message='Patna Jn gate 2 pe 4 buzurg bina kambal thand me baithe hain',ai=True,channel='private'))
+        self.assertEqual(parsed['provider'],'groq')
+        self.assertEqual(parsed['kind'],'Blankets')
+        self.assertEqual(parsed['area'],'Patna Junction')
+        self.assertEqual(parsed['qty'],4)
+
+        # 2. Cluster merge + brief + Blind Impact delivery
+        self.post('seedDemo',{},True)
+        brief=self.post('clusterBrief',dict(area='Patna Junction',kind='Blankets',count=2,totalQty=7,lang='en'),True)
+        self.assertIn('Patna Junction',brief['brief'])
+        merged=self.post('mergeCluster',dict(area='Patna Junction',kind='Blankets'),True)
+        self.assertEqual(merged['mergedCount'],1)
+        self.assertEqual(merged['qty'],7)
+        accepted=self.post('acceptedOffers',{},True)
+        self.assertTrue(any(o['id']=='offer-demo-accepted' for o in accepted))
+        delivered=self.post('deliverOffer',dict(id='offer-demo-accepted'),True)
+        self.assertEqual(delivered['status'],'Delivered')
+        self.assertIn('Distributed locally',delivered['deliveredNote'])
+        tracked=self.post('track',dict(id='offer-demo-accepted'))
+        self.assertEqual(tracked['status'],'Delivered')
+        self.assertIn('Distributed locally',tracked['deliveredNote'])

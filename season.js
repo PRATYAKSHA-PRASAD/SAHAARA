@@ -15,9 +15,9 @@ function paint(){
  $('identity').insertAdjacentHTML('afterbegin',`<svg class="gar" viewBox="0 0 1400 170" aria-hidden="true"><defs><radialGradient id="glow"><stop stop-color="#ffdb73" stop-opacity=".73"/><stop offset="1" stop-color="#ff9e38" stop-opacity="0"/></radialGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#693448"/><stop offset=".35" stop-color="#46263f"/><stop offset="1" stop-color="#211934"/></linearGradient></defs><g transform="translate(0 -20) scale(1.04)"><path d="M0 0Q210 205 420 0" fill="none" stroke="#140f20" stroke-width="3"/><g transform="translate(18.9 17.61975) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(60.9 50.82975) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(102.9 75.83975000000001) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(144.9 92.64975000000001) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(186.9 101.25974999999998) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(228.9 101.66975) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(270.90000000000003 93.87974999999999) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(312.9 77.88974999999999) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(354.9 53.69975000000001) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(396.9 21.30975000000002) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g></g><g transform="translate(1400 0) scale(-1 1)"><g transform="translate(0 -20) scale(1.04)"><path d="M0 0Q210 205 420 0" fill="none" stroke="#140f20" stroke-width="3"/><g transform="translate(18.9 17.61975) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(60.9 50.82975) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(102.9 75.83975000000001) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(144.9 92.64975000000001) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(186.9 101.25974999999998) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(228.9 101.66975) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(270.90000000000003 93.87974999999999) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(312.9 77.88974999999999) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(354.9 53.69975000000001) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g><g transform="translate(396.9 21.30975000000002) scale(1)"><path d="M0 0v14" stroke="#191523" stroke-width="3"/><circle cx="0" cy="16" r="23" fill="url(#glow)"/><ellipse cy="16" rx="5" ry="8" fill="#ffdd87"/></g></g></g></svg>`);
  $('feature').src='/shawl.png';
  $('condition').textContent=t('Winter care','सर्दी में साथ');
- $('motto').lang='hi';
- $('motto').innerHTML='फ़र्क पड़ता है, <em>जब कोई रुकता है।</em>';
- $('seasonLine').textContent=t('Let’s make winter warm for everyone.','आइए, इस सर्दी में सबको गर्माहट दें।');
+ $('motto').lang=hi?'hi':'en';
+ $('motto').innerHTML=hi?'फ़र्क पड़ता है, <em>जब कोई रुकता है।</em>':'It matters <em>when someone stops.</em>';
+ $('seasonLine').textContent=hi?'आइए, इस सर्दी में सबको गर्माहट दें।':'Let’s make winter warm for everyone.';
 }
 function restyle(){
  $('word').innerHTML=stamp()+'<span class="letters">Sahaara<small lang="hi">सहारा</small></span>';
@@ -43,9 +43,10 @@ function campaign(){
  $('seeNearby').onclick=()=>show(2);
  $('quickTrack').onclick=()=>show(1);
  $('quickOffer').onclick=()=>show(4);
- $('give').hidden=page===0;$('give').onclick=()=>show(4);
- $('checkWeather').hidden=page===3;
- $('checkWeather').onclick=()=>{const w=$('alerts')?.closest('article');if(w)w.scrollIntoView({block:'start'});else $('chooseCity').click()};
+ $('give').hidden=true;$('give').onclick=()=>show(4);
+ $('startHere').hidden=page===4;
+ $('checkWeather').hidden=page!==0;
+ $('checkWeather').onclick=()=>{const w=$('alerts')?.closest('article');if(w)w.scrollIntoView({block:'start'});else show(2)};
  $('stories').hidden=page!==0;
  $('stories').innerHTML=`<div class="journey"></div><div class="story follow"><img src="/follow.png" alt="${t('A fictional coordinator reading a message','संदेश पढ़ती एक काल्पनिक समन्वयक')}" decoding="async"><div>
  <small>${t('Private follow-up','निजी बातचीत')}</small>
@@ -66,7 +67,7 @@ function campaign(){
  <small>${t('Child Helpline · India','चाइल्ड हेल्पलाइन · भारत')}</small>
  <h2>${t('Child in distress?','बच्चा संकट में है?')}</h2>
  <p>${t('Call 1098 directly. For immediate danger, call 112. Do not post a child’s photo or location. Sahaara cannot contact emergency services.','सीधे 1098 पर कॉल करें। तत्काल खतरे में 112 पर कॉल करें। बच्चे की तस्वीर या स्थान पोस्ट न करें। सहारा सहायता नहीं भेज सकता।')}</p>
- <button id="childAsk">${t('Explore local services','स्थानीय सेवाएँ देखें')} →</button></div></div>
+ <div class="urgentActions"><a class="callBtn" href="tel:1098">${icon('phone')}${t('Call 1098 · Childline','1098 पर कॉल करें')}</a><a class="callBtn secondary" href="tel:112">${icon('phone')}${t('Call 112 · Emergency','112 पर कॉल करें')}</a><button id="childAsk" class="outline">${t('Explore local services','स्थानीय सेवाएँ देखें')} →</button></div></div></div>
   <p class="note">${t('Local demonstration · AI-generated scenes · Fictional organisations and supplies','स्थानीय अभ्यास · एआई से बने दृश्य · काल्पनिक संस्थाएँ और सामान')}</p>`;
  $('storyGive').onclick=()=>show(4);
  $('storyMap').onclick=()=>show(2);
@@ -108,8 +109,10 @@ function campaign(){
    <h3>${t('Before you share','जानकारी देने से पहले')}</h3>
    <p>${t('Private reports stay on this computer and off the public map. Anyone with your tracking code can read your updates. Keep it secret.','निजी रिपोर्ट इसी कंप्यूटर पर रहती है और सार्वजनिक नक्शे पर नहीं आती। कोड रखने वाला आपकी जानकारी देख सकता है। इसे गुप्त रखें।')}</p>
    <p>${t('Location is optional. City weather uses Open-Meteo. Map tiles use OpenStreetMap. These services can see your IP address and the requested city or map area.','स्थान देना ज़रूरी नहीं है। Open-Meteo मौसम और OpenStreetMap नक्शा दिखाते हैं। ये सेवाएँ आपका आईपी पता और चुना शहर या नक्शे का क्षेत्र देख सकती हैं।')}</p>
+   <p id="aiNote" hidden></p>
   </section>`);
   $('localPrompt').before(overview);
+  aiNotice();
  }
 
 }
@@ -172,4 +175,11 @@ function ngoStatus(c){
  ${c.declined.map(n=>'<p>'+esc(n)+' · '+t('Declined','अस्वीकार')+'</p>').join('')}
  <b>${c.target?esc(c.target)+' · '+status:t('Still open. A coordinator must find another team.','अनुरोध खुला है। समन्वयक दूसरी टीम खोजेंगे।')}</b>
  ${c.base?'<p>'+label(c.base)+'</p>':''}</section>`
+}
+
+// Filled once /public says whether Sahaara AI is on; the overview is drawn before that.
+function aiNotice(){
+ const note=$('aiNote');if(!note)return;
+ note.hidden=!data?.ai;
+ note.textContent=data?.ai?t('Sahaara AI is on for this demo. Text you ask it to read, and questions to Ask Sahaara, go to Groq after phone numbers, IDs, emails and links are removed. Reports themselves stay here.','इस डेमो में सहारा AI चालू है। जो लिखा हुआ आप पढ़वाते हैं और सहारा से पूछे सवाल, फ़ोन नंबर, आईडी, ईमेल और लिंक हटाकर Groq को जाते हैं। रिपोर्ट यहीं रहती है।'):'';
 }

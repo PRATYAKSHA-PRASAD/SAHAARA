@@ -1,6 +1,8 @@
 """Integration rehearsal. Uses mocked location and an isolated database."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+import os
+os.environ.setdefault('GROQ_API_KEY','')  # Keep checks local and deterministic.
 import app,threading,tempfile,os
 
 def check(browser,port):

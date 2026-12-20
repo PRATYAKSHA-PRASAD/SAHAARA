@@ -2,6 +2,8 @@
 from pathlib import Path
 import tempfile, threading
 from playwright.sync_api import sync_playwright,expect
+import os
+os.environ.setdefault('GROQ_API_KEY','')  # Keep checks local and deterministic.
 import app
 questions={
  'child':['I found a lost child','An unattended boy near the gate','एक बच्चा खो गया','ek bacha akela hai','बच्चा रास्ता भूल गया है','bachcha kho gaya'],

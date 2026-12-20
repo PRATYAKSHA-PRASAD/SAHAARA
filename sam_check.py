@@ -1,5 +1,7 @@
 """Explicit local integration test. Run with SAHAARA_SAM set to wsl or 1."""
 import unittest
+import os
+os.environ.setdefault('GROQ_API_KEY','')  # Keep checks local and deterministic.
 import app
 import test_app
 

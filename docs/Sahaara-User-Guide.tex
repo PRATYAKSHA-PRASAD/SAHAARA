@@ -1,0 +1,358 @@
+% Sahaara user guide. Build with:  xelatex Sahaara-User-Guide.tex  (run twice for the contents)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\newfontfamily\deva{Noto Sans Devanagari}[Script=Devanagari]
+\newcommand{\hi}[1]{{\deva #1}}
+
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage[most]{tcolorbox}
+
+\definecolor{forest}{HTML}{163F30}
+\definecolor{rust}{HTML}{9E2A1B}
+\definecolor{wash}{HTML}{F4F7F0}
+\definecolor{sand}{HTML}{FFF3D5}
+
+\special{pdf:docinfo<</Title(Sahaara User Guide)/Subject(How to use every part of the Sahaara winter-help demo)>>}
+
+\pretocmd{\section}{\needspace{8\baselineskip}}{}{}
+\titleformat{\section}{\Large\bfseries\color{forest}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{forest}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{}{0em}{}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{forest} Sahaara \hi{सहारा} · User Guide}
+\fancyhead[R]{\small\color{gray} Simulation only · Emergency: call 112}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% A button or label exactly as it appears on screen.
+\newcommand{\btn}[1]{\textbf{#1}}
+\newtcolorbox{note}[1][Note]{colback=wash,colframe=forest,fonttitle=\bfseries,title=#1,arc=2mm,boxrule=0.6pt}
+\newtcolorbox{warn}[1][Important]{colback=sand,colframe=rust,fonttitle=\bfseries,title=#1,arc=2mm,boxrule=0.6pt}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Title
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\fontsize{40}{44}\selectfont\bfseries\color{forest} Sahaara\par}
+\vspace{4pt}
+{\deva\fontsize{26}{30}\selectfont\color{forest} सहारा\par}
+\vspace{1.2cm}
+{\LARGE User Guide\par}
+\vspace{0.4cm}
+{\large How to ask for help privately, report a hazard, give supplies,\\ follow a request and run the response desk\par}
+\vspace{0.8cm}
+{\itshape It makes a difference when someone stops. · \hi{फ़र्क पड़ता है, जब कोई रुकता है।}\par}
+\vfill
+\begin{warn}[Read this first]
+Sahaara is a \textbf{practice simulation}. All teams, NGOs and stock are fictional, and no help is ever sent.
+\textbf{In an emergency, call 112. For a child in danger or distress, call 1098 (Childline).} Do not wait for this app.
+\end{warn}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------- 1
+\section{What Sahaara is}
+
+Sahaara is a privacy-first winter-help app for India. It lets a passer-by do four things:
+
+\begin{itemize}
+\item \textbf{Ask for help privately} for someone (or an animal) who is cold, hungry or unsafe. Private requests never appear on the public map.
+\item \textbf{Report a public hazard} such as an open manhole, a fallen tree or dense fog. A coordinator checks it before it is shown publicly.
+\item \textbf{Offer supplies} (blankets, meals, warm clothing) without sharing a name, phone number or address.
+\item \textbf{Follow up} on any of these with a private tracking code.
+\end{itemize}
+
+A \textbf{coordinator} uses the \btn{Response desk} to review requests, invite one fictional team at a time, verify hazards and accept donations.
+
+\begin{note}[Two editions]
+\begin{description}[leftmargin=0pt]
+\item[Web demo] runs entirely in your browser. Each browser tab has its own fictional data, and reloading the page clears it. Both roles (reporter and coordinator) share the same tab.
+\item[Laptop edition] runs a small server on a computer (see Section~\ref{sec:laptop}). Data is kept until the server stops, the desk is protected by a key, and two windows can play the two roles.
+\end{description}
+\end{note}
+
+% ---------------------------------------------------------------- 2
+\section{Getting around}
+
+\subsection{The screen at a glance}
+\begin{description}[leftmargin=1.2em,style=nextline]
+\item[Top bar] Always shows \textbf{112} (emergency) and \textbf{1098} (child helpline). On a phone, tap a number to call it. The bar also has \btn{How to use} (video tutorial) and the language switch (\hi{हिन्दी} / \btn{English}).
+\item[City] \btn{Choose a city} sets the city used for weather and nearby alerts. Patna is the default. \btn{Use my location} is optional; only a city centre is ever sent for weather.
+\item[Tabs] \btn{Report}, \btn{Donate}, \btn{Track}, \btn{Find help} and \btn{Response desk}. On a phone the tabs form one row you can swipe sideways.
+\item[Quick Guide] The round button in the bottom-right corner opens \emph{Ask Sahaara} (Section~\ref{sec:ask}).
+\end{description}
+
+\subsection{The home page}
+The home page starts with three shortcuts: \btn{Someone needs help}, \btn{Report a hazard} and \btn{Give supplies}, plus links to \btn{Nearby alerts} and \btn{Track}. Below them:
+\begin{itemize}
+\item \textbf{What happens after you speak up?} Choose \btn{A neighbour needs warmth} or \btn{A tree blocks the road} to see the three steps of each journey.
+\item \textbf{Before you share} explains what stays private and which outside services are used. When Sahaara AI is switched on, this box says so.
+\item Short stories link to tracking, donating, public hazards, and the child helpline (\btn{Call 1098 · Childline}, \btn{Call 112 · Emergency}).
+\end{itemize}
+
+\subsection{Language}
+Press \hi{हिन्दी} in the top bar to switch the whole app, including the tutorial videos, to Hindi. Press \btn{English} to switch back. Anything you have typed is kept.
+
+\subsection{Installing the app}
+On supported browsers a button \btn{Install Sahaara} appears at the top of the web demo; you can also use the browser menu (\emph{Install app} or \emph{Add to Home screen}). After one online visit, the installed app can show emergency information offline. It never stores reports offline or sends them later.
+
+% ---------------------------------------------------------------- 3
+\section{Report: ask for help privately}
+
+Open the \btn{Report} tab (or \btn{Someone needs help} on the home page) and choose \btn{Private assistance}. The form has three steps; \btn{Show all steps} puts them on one page and \btn{Step by step} goes back.
+
+\begin{warn}[If someone is in danger]
+If you type words such as \emph{accident}, \emph{trapped}, \emph{unconscious} or \emph{fire}, or mention a child in distress, Sahaara stops and tells you to call \textbf{112} (and \textbf{1098} for a child) straight away. These messages are handled by fixed safety rules and are never sent to an AI service.
+\end{warn}
+
+\subsection{Step 1: describe the need}
+\begin{enumerate}
+\item Tick what is needed. The choices are grouped:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Group} & \textbf{Needs}\\
+\midrule
+Clothing \& shelter & Warm clothing, Blankets, Shelter beds, Welfare check\\
+Food \& water & Meals, Drinking water\\
+Health \& access & Health support, Mobility assistance, Hygiene supplies\\
+Child welfare & Child unwell, Child safety\\
+Personal safety & Bullying, Harassment, Unsafe surroundings\\
+Animal welfare & Animal in distress, Animal shelter, Animal food or water\\
+Community support & Older person needs help, Other assistance\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\item Or write a short message in the text box and press \btn{Read sample message}. Sahaara suggests the need, area and count. The sample buttons \hi{हिन्दी}, \btn{English} and \btn{Hinglish} fill in an example you can try.
+\item Check every suggestion. You can always change it.
+\end{enumerate}
+
+\textbf{Privacy Shield.} Before a message is read, phone numbers, Aadhaar-style ID numbers, email addresses and links are replaced with \texttt{[redacted]}. A badge tells you how many were removed and whether the rest of the text stays on your device or is sent to Groq (only when Sahaara AI is on).
+
+\textbf{Voice note.} Choose \btn{Voice note} (\btn{Voice typing} in the laptop edition), then \btn{Record voice} to describe the need in your own voice (up to 20 seconds), or choose an audio file. Pick English or Hindi and tap \btn{Transcribe on device} (\btn{Transcribe locally} on the laptop). Never record another person. Correct the transcript before using it. The speech model downloads once (about 55\,MB) and the audio stays on your device.
+
+\subsection{Step 2: choose the place}
+Search for a city, town or locality, tap the map, or press \btn{Use my location}. Only a broad area is stored, never an exact address. \btn{Load streets online} shows detailed street tiles from OpenStreetMap; an offline Patna road map is always available.
+
+\subsection{Step 3: review and send}
+\begin{itemize}
+\item \textbf{How many?} is optional. Leave it blank if you are unsure.
+\item \textbf{Approximate group size} (One, 2--5, 6--10, 11+, Unsure) is also optional.
+\item Tick \btn{Allow a private follow-up through Track} if you are happy for the coordinator to ask you a question later. You never share a phone number.
+\item Press \btn{Confirm private request →}.
+\end{itemize}
+
+\subsection{Your tracking code}
+After sending you receive a private tracking code.
+\begin{itemize}
+\item \btn{Copy code} copies it. \btn{Save receipt (.txt)} downloads a small receipt.
+\item \btn{Remember on this browser} keeps the code on this device until you clear it.
+\end{itemize}
+\begin{warn}[Keep the code secret]
+Anyone with the code can read the updates on that request. In the web demo, codes stop working when the page is reloaded.
+\end{warn}
+
+% ---------------------------------------------------------------- 4
+\section{Report: a public hazard}
+
+On the \btn{Report} tab choose \btn{Public hazard} (or \btn{Report a hazard} on the home page).
+
+\begin{enumerate}
+\item Choose the category and the area. Each category goes to a simulated city desk:
+\begin{center}\small
+\begin{tabular}{@{}ll@{\qquad}ll@{}}
+\toprule
+\textbf{Hazard} & \textbf{Desk} & \textbf{Hazard} & \textbf{Desk}\\
+\midrule
+Fallen tree & Road access & Street waste & Sanitation\\
+Road closure & Road access & Overflowing drain & Sanitation\\
+Blocked road & Road access & Open manhole & Sanitation\\
+Construction & Road maintenance & Waterlogging & Drainage\\
+Unsafe footpath & Road maintenance & Broken streetlight & Street lighting\\
+Road damage & Road maintenance & Closed facility & Service directory\\
+Thunderstorm & Travel advisory & Felt shaking & Safety review\\
+Dense fog & Travel advisory & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\item Optionally add a \btn{Photo / video} of the scene and press \btn{Suggest hazard on device}. Use only people-free scenes: no faces, number plates, injured people or anyone in distress. You must confirm this before analysis. Videos are analysed from three frames without sound; clips can be up to 20 seconds and files up to 20\,MB. The vision model downloads once (about 100\,MB).
+\item Press \btn{Send for review}. You get a tracking code, as for private requests.
+\end{enumerate}
+
+\begin{note}[When does a hazard become public?]
+Only after a coordinator presses \btn{Verify \& publish}. Then the hazard appears on the public map with its broad area until it expires or is closed. Dense fog and thunderstorms need extra confirmation: matching city weather, or a second report from the same area within 30 minutes. \emph{Felt shaking} always needs two reports. These alerts expire sooner than others.
+\end{note}
+
+% ---------------------------------------------------------------- 5
+\section{Track a request}
+
+Open \btn{Track}, paste your code and press \btn{Check status}. You will see:
+\begin{itemize}
+\item \textbf{Progress steps}. A private request goes \emph{Review → Invited} (or \emph{Referred} or \emph{Reserved}) \emph{→ Acknowledged → Resolved}; a hazard goes \emph{Review → Published → Acknowledged → Resolved}; a donation goes (\emph{Verify quantity} →) \emph{Review → Accepted} (or \emph{Declined}) \emph{→ Delivered}.
+\item \textbf{Who was invited}: which fictional team was asked, who declined and who accepted.
+\item \textbf{Questions from the desk.} If you agreed to follow-up, the desk may ask how many people or animals you saw. Pick an estimate and press \btn{Reply privately}.
+\item \textbf{Private messages} with the desk, using \btn{Send reply}. No contact details are exchanged.
+\item \textbf{Shared pin.} If you shared a map pin, \btn{Stop sharing pin} removes it.
+\item \textbf{After resolution} you are asked whether help arrived: \btn{Help received}, \btn{Still needed} or \btn{Unsure}. \emph{Still needed} reopens the case for the desk.
+\item For donations: the Bag Tag, handoff window, relay PIN, verification status and, once delivered, an impact note.
+\end{itemize}
+
+% ---------------------------------------------------------------- 6
+\section{Donate supplies}
+
+Open \btn{Donate} (or \btn{Give supplies} on the home page).
+
+\begin{enumerate}
+\item \textbf{Supplies}: Blankets, Surplus meals, Warm clothing or Other supplies.
+\item \textbf{Describe the items}: items only, no names, addresses or contact details.
+\item \textbf{Quantity}: a whole number. For meals, enter how many people it can feed.
+\item \textbf{Anonymous handoff method}:
+  \begin{description}[leftmargin=1.2em]
+  \item[Drop-Off Box] leave the tagged bag at a hub locker during a two-hour window.
+  \item[Landmark Relay] a volunteer meets you at a public landmark and checks a 4-digit PIN.
+  \end{description}
+\item \textbf{Hub or landmark area}: choose one, or leave \emph{Auto-assign nearest hub}. You can also search or tap the map.
+\item \textbf{Time window}: choose a slot.
+\item Press \btn{Generate Bag Tag \& Submit}.
+\end{enumerate}
+
+Your receipt shows a \textbf{Bag Tag} (write it on the bag), the window and, for a relay, the \textbf{Handshake PIN}. Save the tracking code to follow verification.
+
+\begin{note}[Large offers]
+Offers above 100 must be checked by a (simulated) NGO before they can be accepted. The largest single offer is 1,000,000; split anything bigger. Verification alone never changes stock, and an offer never closes someone else's request on its own.
+\end{note}
+
+\textbf{Local shortages.} The \emph{Needed right now} panel lists hubs that are running low. \btn{Match this need} fills in the supply, quantity and area for you.
+
+% ---------------------------------------------------------------- 7
+\section{Find help}
+
+The \btn{Find help} tab gathers public information:
+\begin{itemize}
+\item \textbf{Public service map} with demo teams and reviewed alerts. The area buttons under the map jump to each area.
+\item \textbf{Nearby teams}: fictional outreach teams with opening hours, the items they accept and the simulated stock for that area (low stock is highlighted). \btn{Donate here} opens a donation for that hub; \btn{Request help} starts a private request there.
+\item \textbf{Public alerts}: only hazards a coordinator has verified, shown by broad area.
+\item \textbf{Travel conditions}: city temperature and fog from Open-Meteo. A \emph{Cold-Wave Watch} appears on cold nights, with \btn{Report cold-wave need}.
+\item \textbf{Where hazards go}: which simulated desk handles each hazard type.
+\end{itemize}
+
+% ---------------------------------------------------------------- 8
+\section{Response desk (coordinators)}
+
+\subsection{Getting in}
+\begin{description}[leftmargin=1.2em,style=nextline]
+\item[Web demo] No key is needed: press \btn{Load cases} to see the cases created in this tab, or \btn{Load sample cases} to add realistic examples.
+\item[Laptop edition] Enter the \textbf{desk key} printed in the terminal when the server started (see \btn{Where is my key?}), then \btn{Load cases}. \btn{Clear \& lock} forgets the key and saved codes on this browser. Keep the key out of screenshots and recordings.
+\end{description}
+
+\subsection{The overview}
+\begin{itemize}
+\item \textbf{Open cases} counts cases \emph{In review}, \emph{Offers}, \emph{Assigned} and \emph{Shortages}.
+\item \textbf{View simulated inbox} filters the list by the desk a case was routed to.
+\item \textbf{Recent decisions} shows the last five decisions and how each was checked.
+\end{itemize}
+
+\subsection{Duplicate reports}
+When two or more open requests share the same need and area, a \textbf{Duplicate cluster detected} card appears.
+\begin{itemize}
+\item \btn{AI Dispatch Brief} writes a one-line summary for the team (with Sahaara AI on; otherwise a local summary).
+\item \btn{Merge \& Keep Primary} combines them into one case so a team is not sent twice.
+\end{itemize}
+
+\subsection{Private requests}
+\begin{description}[leftmargin=1.2em,style=nextline]
+\item[\btn{Request nearest NGO}] invites one suitable fictional team.
+\item[\btn{NGO accepts} / \btn{Decline \& try next}] simulate the team's answer. A decline moves the invitation to the next eligible team; if nobody accepts, the request stays open.
+\item[\btn{Hold for verification}] pauses a case until details are checked independently; resume it afterwards.
+\item[\btn{Ask about group size}] sends the reporter a private question (only if they agreed to follow-up).
+\item[\btn{Dismiss}] closes a case that cannot be acted on.
+\item[Optional local stock simulation] \btn{Match \& reserve} picks the nearest hub with enough stock and reserves it. A request bigger than any hub can cover stays in review and counts as a shortage.
+\item[\btn{Simulate desk acknowledgement} / \btn{Mark resolved}] complete the case. A pending question must be answered (or checked independently) before closing.
+\end{description}
+Night-time cases for shelter, blankets or welfare checks are flagged \emph{Nighttime · Check winter needs}.
+
+\subsection{Public hazards}
+Check the report, then \btn{Verify \& publish} to put it on the public map, or dismiss it. The case shows how many reporting sessions came from that area in the last 30 minutes.
+
+\subsection{Donations}
+\begin{itemize}
+\item Bulk offers show \emph{Verify quantity}: press \btn{Simulate NGO quantity check}, then \btn{Accept offer} or \btn{Decline}. The desk re-checks local demand on acceptance.
+\item \textbf{Accepted offers} lists offers ready for handoff. \btn{Mark Delivered (Blind Impact)} records delivery; the donor then sees an impact note in Track, without learning who received it.
+\end{itemize}
+
+% ---------------------------------------------------------------- 9
+\section{Ask Sahaara (Quick Guide)}\label{sec:ask}
+
+Press \btn{Quick Guide} (bottom right) or \btn{Not sure where to start? Ask Sahaara}.
+\begin{enumerate}
+\item Type a short question, for example ``A tree has fallen'' or ``How do I donate blankets?'', or tap an example.
+\item Press \btn{Ask guide}. Sahaara answers in one or two sentences and offers buttons that open the right form, with the need and area filled in where possible.
+\end{enumerate}
+The badge shows where the answer came from: \emph{Local guide} (built-in rules), \emph{Sahaara AI} (Groq, when switched on) or \emph{Instant safety check} (emergency rules). Ask Sahaara only explains where to go: it never files, saves or sends anything for you. Leave out names and personal details.
+
+% ---------------------------------------------------------------- 10
+\section{How to use videos}
+\btn{How to use} in the top bar opens narrated walkthroughs in English and Hindi (the language switch changes the video too). Chapters are grouped as \emph{1--4 Reporting \& locations} and \emph{5--9 Tracking, donations \& desk review}; choose a chapter to jump to it.
+
+% ---------------------------------------------------------------- 11
+\section{Privacy and safety}
+\begin{itemize}
+\item No account, name or phone number is needed for anything.
+\item Private requests never appear on the public map. Public hazards appear only after review, and only by broad area.
+\item Your tracking code is the only key to your updates. Do not share it.
+\item Location is optional. Open-Meteo (weather) and OpenStreetMap (map tiles) can see your IP address and the city or map area you view.
+\item \textbf{Sahaara AI.} When it is switched on, text you ask Sahaara to read, Ask Sahaara questions and desk briefs are sent to Groq, after phone numbers, IDs, emails and links are removed. Emergency text is never sent. The \emph{Before you share} box and the Privacy Shield badge tell you when it is on.
+\item Voice and photo analysis happen on your device; recordings and images are not uploaded.
+\item Never photograph people, faces, number plates or anyone in distress.
+\end{itemize}
+
+% ---------------------------------------------------------------- 12
+\section{Running the laptop edition}\label{sec:laptop}
+You need Python 3.11 or newer. In a terminal, inside the \texttt{Sahaara} folder:
+\begin{center}
+\texttt{python3 -B app.py --fresh --port 8795}
+\end{center}
+Then open the local address printed in the terminal in your browser, and keep the terminal open.
+\begin{itemize}
+\item \texttt{--fresh} uses a temporary database that is deleted when you stop the server (Ctrl+C). Leave it out to keep data in \texttt{local.sqlite}.
+\item The terminal prints the \textbf{desk key}. To choose your own, start with \texttt{SAHAARA\_DESK\_KEY=} followed by a secret of at least 12 characters.
+\item Sahaara AI turns on when a Groq key is set in a \texttt{.env} file (copy \texttt{.env.example}). Start with \texttt{GROQ\_API\_KEY=} (empty) to keep everything local.
+\item Use one window as the reporter and a second window as the coordinator.
+\end{itemize}
+
+% ---------------------------------------------------------------- 13
+\section{Troubleshooting}
+\begin{description}[leftmargin=1.2em,style=nextline]
+\item[The web demo says ``Loading Sahaara\ldots'' for a long time] The first visit downloads the in-browser engine. Wait a moment, check your connection and reload.
+\item[My tracking code no longer works] In the web demo, reloading clears all cases. Create the request again.
+\item[Cases are missing on the Response desk] The web demo shows only cases from the same tab. Use \btn{Load sample cases} to try the desk.
+\item[``Choose what you noticed''] Sahaara could not read the message. Pick the need and area yourself; the count can stay blank.
+\item[Voice or photo is slow] The models download once and run on your device. Slower phones may need extra time, or type the details instead.
+\item[No weather or street tiles] These come from online services. The offline Patna map and all forms still work.
+\item[A request is stuck in Review] No fictional team had enough stock. It stays open until stock changes or a team accepts.
+\end{description}
+
+\vfill
+\begin{warn}[Remember]
+Sahaara is a demonstration with fictional teams and data. It cannot call, verify or dispatch anyone. \textbf{Emergency: 112 · Child helpline: 1098.}
+\end{warn}
+
+\end{document}

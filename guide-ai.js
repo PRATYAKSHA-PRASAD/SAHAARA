@@ -60,33 +60,35 @@ function openAssistant(){
  const box=$('assistant');
  const demos=[t('A child is lost','बच्चा खो गया है'),t('A road is blocked','सड़क बंद है'),t('Someone needs shelter','रहने की जगह चाहिए'),t('I have extra food','खाना बचा है')];
  box.innerHTML=`<div class="line"><h2 id="askTitle">${t('Ask Sahaara','सहारा से पूछें')}</h2><button id="exitAsk" aria-label="${t('Close','बंद करें')}">×</button></div>
- <p>${t('Local AI guide for finding a section. It can misunderstand. Use fictional examples without names or addresses.','सही भाग खोजने के लिए स्थानीय एआई। गलती हो सकती है। काल्पनिक उदाहरण ही दें। नाम या पता न लिखें।')}</p>
+ <p>${t('Fast AI guide for finding the right section. Never enter names, phone numbers, or home addresses.','सही भाग खोजने के लिए त्वरित एआई गाइड। नाम, फ़ोन नंबर या घर का पता न लिखें।')}</p>
  <p class="direct">${t('India · Emergency 112 · Child Helpline 1098. Call directly. This demo cannot send help.','भारत · आपातकाल 112 · चाइल्ड हेल्पलाइन 1098। सीधे कॉल करें। यह अभ्यास मदद नहीं भेज सकता।')}</p>
- <form id="askForm"><label>${t('What do you want to do?','आप क्या करना चाहते हैं?')}<input id="query" autocomplete="off" maxlength="220" required></label><button>${t('Show me where','रास्ता दिखाएँ')} →</button></form>
+ <form id="askForm"><label>${t('What do you want to do?','आप क्या करना चाहते हैं?')}<input id="query" autocomplete="off" maxlength="220" required></label><button id="askSubmit">${t('Ask guide','सहायता पूछें')} →</button></form>
  <div class="demoQueries">${demos.map((x,i)=>`<button data-q="${i}">${x}</button>`).join('')}</div>
  <div id="answer" role="status"></div>`;
  $('exitAsk').onclick=()=>box.close();
  $('query').oninput=()=>$('answer').replaceChildren();
  box.onclose=()=>box.replaceChildren();
- function reply(){
-  const id=classify($('query').value),hint=id==='civic'?civicHint($('query').value):'';
-  const child=t('In India call Child Helpline 1098 directly for a lost child or a child in distress. For immediate danger call 112. Do not wait for this app. Keep names, locations and photos off the public board.','भारत में खोए या संकट में बच्चे की मदद के लिए सीधे 1098 पर कॉल करें। तुरंत खतरा हो तो 112। ऐप का इंतज़ार न करें। नाम, पता और फ़ोटो सार्वजनिक न करें।');
-  const urgent=t('For an emergency in India, call 112 directly now. Do not wait to file a report or take a photo.','भारत में आपात स्थिति में अभी 112 पर कॉल करें। रिपोर्ट या फ़ोटो के लिए न रुकें।');
-  const answers={
-   child,urgent,urgentChild:urgent+' '+child,
-   private:t('Choose Private assistance. Tick all needs or write your own, choose an area and review. Only the desk and the private tracking view show the request.','निजी सहायता चुनें। सभी ज़रूरतें चुनें या लिखें, क्षेत्र चुनकर जाँचें। केवल डेस्क और निजी ट्रैक में अनुरोध दिखेगा।'),
-   civic:t('Choose Public hazard for an issue with a place. Select the issue and area. A coordinator reviews it before publication. Leave people and personal details out.','जगह की समस्या के लिए सार्वजनिक खतरा चुनें। समस्या और क्षेत्र चुनें। प्रकाशन से पहले जाँच होगी। व्यक्ति की जानकारी न दें।'),
-   mixed:t('Keep the person’s needs private. Report the street issue separately without identifying anyone.','व्यक्ति की ज़रूरत निजी रखें। सड़क की समस्या अलग से दर्ज करें।'),
-   track:t('Open Track and enter your code there, never in this chat. Read desk questions and check progress.','स्थिति खोलकर वहीं कोड डालें। यहाँ कोड न लिखें।'),
-   give:t('Use Donate to offer blankets or surplus meals. The demo coordinator must accept first.','दान में कंबल या बचा भोजन दें। पहले टीम की स्वीकृति चाहिए।'),
-   map:t('Find help shows fictional team inboxes and reviewed public alerts. No private cases appear on the map.','नक्शे पर काल्पनिक संस्थाएँ और जाँची गई सार्वजनिक सूचनाएँ हैं। निजी मामले नहीं दिखते।'),
-   voice:t('Choose a report type, then Voice typing. Record only yourself and correct the transcript before review.','रिपोर्ट का प्रकार चुनें और बोलकर लिखें। अपनी ही आवाज़ रिकॉर्ड करें और लिखे शब्द जाँचें।'),
-   photo:t('Only use people-free public scenes for Photo / video. For a person, use private text or your own voice.','फ़ोटो या वीडियो में कोई व्यक्ति नहीं होना चाहिए। किसी व्यक्ति की मदद के लिए निजी संदेश या अपनी आवाज़ चुनें।'),
-   unsure:t('I’m unsure. Is this about helping someone, a public place, or an existing request?','स्पष्ट नहीं है। क्या किसी व्यक्ति को मदद चाहिए, सार्वजनिक जगह की समस्या है या पहले की रिपोर्ट है?')
-  };
-  const routes={private:[0,t('Private assistance','निजी सहायता')],civic:[0,t('Public hazard','सार्वजनिक खतरा')],track:[1,t('Track','स्थिति')],map:[2,t('Find help','नक्शा')],give:[4,t('Donate','दान')],voice:[0,t('Voice typing','बोलकर लिखें')],photo:[0,t('People-free public scene','बिना लोगों का दृश्य')]};
-  const allowed=id==='mixed'?['private','civic']:id==='unsure'?['private','civic','track']:id==='photo'?['private','photo']:routes[id]?[id]:[];
-  $('answer').innerHTML=(hint?'<strong>'+label(hint)+' · '+t('Public hazard','सार्वजनिक समस्या')+'</strong>':'')+'<p>'+answers[id]+'</p>'+allowed.map(k=>`<button data-route="${k}">${routes[k][1]} →</button>`).join('');
+ const routes={private:[0,t('Private assistance','निजी सहायता')],civic:[0,t('Public hazard','सार्वजनिक खतरा')],track:[1,t('Track','स्थिति')],map:[2,t('Find help','नक्शा')],give:[4,t('Donate','दान')],voice:[0,t('Voice typing','बोलकर लिखें')],photo:[0,t('People-free public scene','बिना लोगों का दृश्य')]};
+ const child=t('In India call Child Helpline 1098 directly for a lost child or a child in distress. For immediate danger call 112. Do not wait for this app. Keep names, locations and photos off the public board.','भारत में खोए या संकट में बच्चे की मदद के लिए सीधे 1098 पर कॉल करें। तुरंत खतरा हो तो 112। ऐप का इंतज़ार न करें। नाम, पता और फ़ोटो सार्वजनिक न करें।');
+ const urgent=t('For an emergency in India, call 112 directly now. Do not wait to file a report or take a photo.','भारत में आपात स्थिति में अभी 112 पर कॉल करें। रिपोर्ट या फ़ोटो के लिए न रुकें।');
+ const localAnswers={
+  child,urgent,urgentChild:urgent+' '+child,
+  private:t('Choose Private assistance. Tick all needs or write your own, choose an area and review. Only the desk and the private tracking view show the request.','निजी सहायता चुनें। सभी ज़रूरतें चुनें या लिखें, क्षेत्र चुनकर जाँचें। केवल डेस्क और निजी ट्रैक में अनुरोध दिखेगा।'),
+  civic:t('Choose Public hazard for an issue with a place. Select the issue and area. A coordinator reviews it before publication. Leave people and personal details out.','जगह की समस्या के लिए सार्वजनिक खतरा चुनें। समस्या और क्षेत्र चुनें। प्रकाशन से पहले जाँच होगी। व्यक्ति की जानकारी न दें।'),
+  mixed:t('Keep the person’s needs private. Report the street issue separately without identifying anyone.','व्यक्ति की ज़रूरत निजी रखें। सड़क की समस्या अलग से दर्ज करें।'),
+  track:t('Open Track and enter your code there, never in this chat. Read desk questions and check progress.','स्थिति खोलकर वहीं कोड डालें। यहाँ कोड न लिखें।'),
+  give:t('Use Donate to offer blankets or surplus meals. Choose Drop-off Box or Landmark Relay.','दान में कंबल या बचा भोजन दें। ड्रॉप-ऑफ़ बॉक्स या लैंडमार्क रिले चुनें।'),
+  map:t('Find help shows fictional team hubs, hours, and reviewed public alerts. No private cases appear on the map.','नक्शे पर काल्पनिक संस्थाएँ, समय और जाँची गई सूचनाएँ हैं। निजी मामले नहीं दिखते।'),
+  voice:t('Choose a report type, then Voice typing. Record only yourself and correct the transcript before review.','रिपोर्ट का प्रकार चुनें और बोलकर लिखें। अपनी ही आवाज़ रिकॉर्ड करें और लिखे शब्द जाँचें।'),
+  photo:t('Only use people-free public scenes for Photo / video. For a person, use private text or your own voice.','फ़ोटो या वीडियो में कोई व्यक्ति नहीं होना चाहिए। किसी व्यक्ति की मदद के लिए निजी संदेश या अपनी आवाज़ चुनें।'),
+  unsure:t('I’m unsure. Is this about helping someone, a public place, or an existing request?','स्पष्ट नहीं है। क्या किसी व्यक्ति को मदद चाहिए, सार्वजनिक जगह की समस्या है या पहले की रिपोर्ट है?')
+ };
+ function renderAnswer({text,badge,allowed,hint,areaHint,isUrgent}){
+  const urgentHtml=isUrgent?`<div class="urgentActions"><a class="callBtn" href="tel:112">${icon('phone')}112</a><a class="callBtn secondary" href="tel:1098">${icon('phone')}1098</a></div>`:'';
+  $('answer').innerHTML=`${badge?`<div class="aiBadge">${esc(badge)}</div>`:''}`+
+   `${hint?'<div><strong>'+label(hint)+(areaHint?' · '+label(areaHint):'')+'</strong></div>':''}`+
+   `<p>${esc(text)}</p>${urgentHtml}`+
+   allowed.map(k=>`<button data-route="${k}">${routes[k][1]} →</button>`).join('');
   for(const btn of box.querySelectorAll('[data-route]'))btn.onclick=async()=>{
    const k=btn.dataset.route,tab=routes[k][0];
    const target=k==='photo'?'vision':k;
@@ -99,13 +101,54 @@ function openAssistant(){
    if(tab===0){
     if(k==='photo'&&channel!=='civic')$('civic').click();
     if(k==='voice'||k==='photo'||k!==channel)$(target).click();
-    if(k==='civic'&&hint&&$('kind')&&[...$('kind').options].some(o=>o.value===hint)){
+    if(hint&&$('kind')&&[...$('kind').options].some(o=>o.value===hint)){
      $('kind').value=hint;$('kind').dispatchEvent(new Event('change'))
+    }
+    if(areaHint&&$('area')&&[...$('area').options].some(o=>o.value===areaHint)){
+     $('area').value=areaHint;$('area').dispatchEvent(new Event('change'))
     }
     goStep(2)
    }
   };
   $('answer').scrollIntoView({block:'nearest'})
+ }
+ async function reply(){
+  const raw=$('query').value.trim();if(!raw)return;
+  const localId=classify(raw),localHint=localId==='civic'?civicHint(raw):'';
+  if(['urgent','child','urgentChild'].includes(localId)){
+   renderAnswer({text:localAnswers[localId],badge:t('Instant safety check','तत्काल सुरक्षा जाँच'),allowed:[],hint:'',isUrgent:true});
+   return
+  }
+  const btn=$('askSubmit');btn.disabled=true;btn.textContent=t('Thinking…','सोच रहा है…');
+  let remote=null;
+  try{
+   // Only ask the server when it has Sahaara AI configured; otherwise answer locally.
+   if(data?.ai){
+    const r=await fetch('/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:raw,lang:hi?'hi':'en'})});
+    if(r.ok)remote=await r.json();
+   }
+  }catch{}finally{
+   if(btn.isConnected){btn.disabled=false;btn.textContent=t('Ask guide','सहायता पूछें')+' →'}
+  }
+  if(!box.isConnected)return;
+  if(remote&&!remote.fallback&&remote.reply){
+   if(remote.urgent){
+    renderAnswer({text:remote.reply,badge:t('Instant safety check','तत्काल सुरक्षा जाँच'),allowed:[],hint:'',isUrgent:true});
+    return
+   }
+   const allowed=(remote.routes||[]).filter(k=>routes[k]);
+   renderAnswer({
+    text:remote.reply,
+    badge:`${t('Sahaara AI','सहारा AI')} · ${remote.ms} ms`,
+    allowed:allowed.length?allowed:['private','civic'],
+    hint:remote.kind||localHint,
+    areaHint:remote.area||'',
+    isUrgent:false
+   });
+   return
+  }
+  const allowed=localId==='mixed'?['private','civic']:localId==='unsure'?['private','civic','track']:localId==='photo'?['private','photo']:routes[localId]?[localId]:[];
+  renderAnswer({text:localAnswers[localId],badge:t('Local guide','स्थानीय गाइड'),allowed,hint:localHint,areaHint:'',isUrgent:false})
  }
  $('askForm').onsubmit=e=>{e.preventDefault();reply()};
  for(const b of box.querySelectorAll('[data-q]'))b.onclick=()=>{$('query').value=demos[b.dataset.q];reply()};

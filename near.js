@@ -131,7 +131,10 @@ async function attachPicker(id){
 }
 async function localRoads(map,el){
  const offline=L.layerGroup().addTo(map);
- map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> · © OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>');
+ if(!map._sahaaraAttributed){
+  map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> · © OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>');
+  map._sahaaraAttributed=true;
+ }
  if(!offlineRoads)offlineRoads=(await (await fetch('/roads.json')).json()).ways;
  if(!el.isConnected)return;
  const renderer=L.canvas();

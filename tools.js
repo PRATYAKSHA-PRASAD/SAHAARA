@@ -105,11 +105,14 @@ function weather(){
   conditionsTimer=setTimeout(weather,Math.max(100,ttl-age+100));return
  }
  const summary=!now?t('Checking local conditions…','स्थानीय स्थिति जाँच रहे हैं…'):climate(now.code,now.temperature);
+ const coldWave=now&&!now.unavailable&&(now.temperature<=15||[45,48].includes(now.code));
  el.innerHTML=`<div class="line"><small>${t('Travel conditions','रास्ते की स्थिति')}</small><b>${esc(city)}</b></div>
+ ${coldWave?`<div class="coldWatch"><strong>${t('Cold-Wave Watch Active','शीतलहर चेतावनी सक्रिय')}</strong><span>${t('Blankets & shelter prioritised tonight.','आज रात कंबल और आश्रय को प्राथमिकता।')}</span><button type="button" class="outline" id="coldQuick">${t('Report cold-wave need','शीतलहर मदद दर्ज करें')} →</button></div>`:''}
  <p role="status" id="nearStatus">${summary}</p>
  ${now&&!now.unavailable?`<small><span class="temp">${esc(now.temperature)}°C</span> · ${esc(now.at.replace('T',' '))} IST</small>`:''}
  <p class="note"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · ${t('City estimate only. No report or pin is sent.','केवल शहर का अनुमान। रिपोर्ट या बिंदु नहीं भेजे जाते।')}</p>
 `;
+ if($('coldQuick'))$('coldQuick').onclick=()=>{channel='private';mode='text';show(0).then(()=>{$('private')?.click();goStep(2)})};
  if(!now){loadConditions(city);return}
  conditionsTimer=setTimeout(weather,Math.max(100,ttl-age+100))
 }
@@ -117,22 +120,24 @@ function tutorial(){
  const dialog=$('guide');
  dialog.innerHTML=`<div class="line"><h2>${t('How to use Sahaara','सहारा का उपयोग')}</h2><button class="outline" id="backGuide">${t('Close','बंद करें')}</button></div>
  <div class="actions" id="chapters"></div>
- <video controls playsinline preload="none" aria-label="Walkthrough" src="/winter-${hi?'hi':'en'}.mp4"></video>
+ <video controls playsinline preload="none" poster="/shawl.png" aria-label="Walkthrough" src="/winter-${hi?'hi':'en'}.mp4"></video>
  <p class="note">${t('English walkthrough · fictional examples','हिन्दी वीडियो · काल्पनिक उदाहरण')}</p>
- <ol>${[
+ <details class="stepGroup" open><summary>${t('1–4 · Reporting & locations','1–4 · रिपोर्ट और स्थान')}</summary><ol>${[
  t('For immediate danger in India, call 112 directly. This simulation cannot send help.','भारत में तत्काल खतरे पर सीधे 112 पर कॉल करें। यह अभ्यास सहायता नहीं भेजता।'),
  t('For a person or animal choose Private assistance. Type a fictional situation or use Group in need. Never photograph a vulnerable person.','व्यक्ति या पशु के लिए निजी सहायता चुनें। स्थिति लिखें। किसी असुरक्षित व्यक्ति का फोटो न लें।'),
  t('Search your town, use the location button or tap the map. Zoom with + and −. Keep precise sharing off unless using a fictional meeting point.','शहर खोजें, स्थान चुनें या नक्शे पर दबाएँ। + और − से ज़ूम करें। सटीक स्थान के लिए सिर्फ काल्पनिक बिंदु लें।'),
- t('Tick all relevant needs and add a private description. Leave quantities blank if unsure.','सभी ज़रूरतें और विवरण भरें। संख्या पता नहीं तो खाली छोड़ें।'),
+ t('Tick all relevant needs and add a private description. Leave quantities blank if unsure.','सभी ज़रूरतें और विवरण भरें। संख्या पता नहीं तो खाली छोड़ें।')
+ ].map(v=>`<li>${v}</li>`).join('')}</ol></details>
+ <details class="stepGroup"><summary>${t('5–9 · Tracking, donations & desk review','5–9 · स्थिति, दान और डेस्क जाँच')}</summary><ol start="5">${[
  t('Opt in to messaging and save your private code. Reopen Track to see questions. You can skip replies or report Still needed.','संदेश की अनुमति दें और निजी कोड रखें। ट्रैक में सवाल देखें। उत्तर वैकल्पिक है।'),
  t('Use Public hazard for closures, construction, open manholes or fog. The desk reviews before publishing. Find help shows reviewed alerts.','सड़क बंद, निर्माण, खुले मैनहोल या कोहरे की रिपोर्ट सार्वजनिक खतरे में दें। जाँच के बाद ही यह प्रकाशित होती है।'),
  t('For a hazard, use Photo / video and choose a fictional empty street file. Confirm the suggested category yourself.','खतरे के लिए फ़ोटो या वीडियो में काल्पनिक खाली सड़क की फ़ाइल चुनें। श्रेणी खुद जाँचें।'),
  t('Response desk lets coordinators invite one demo team at a time. If all decline, the request stays open.','डेस्क एक बार में एक संस्था से पूछती है। सभी मना करें तो भी अनुरोध खुला रहता है।'),
  t('Choose Donate beside Report. Describe the items, count garments or estimate people fed and pick a handoff. Above 100, the demo team verifies the quantity before acceptance. Follow the offer in Track.','रिपोर्ट के बाद दान चुनें। सामान, मात्रा और संग्रह का विकल्प दें। भोजन के लिए लोगों की संख्या लिखें। सौ से अधिक होने पर स्वीकृति से पहले मात्रा की पुष्टि होगी। कोड से स्थिति देखें।')
- ].map(v=>`<li>${v}</li>`).join('')}</ol>`;
+ ].map(v=>`<li>${v}</li>`).join('')}</ol></details>`;
  const movie=dialog.querySelector('video');
  const chapters={"en": [0.0, 28.2, 44.33, 68.6, 83.8, 112.67, 133.0, 148.53, 187.8], "hi": [0.0, 26.53, 41.93, 67.53, 82.67, 111.2, 132.2, 146.13, 181.33]};
- const labels=hi?['शुरू करें','निजी मदद','स्थान','स्थिति','खतरा और फ़ाइल','नक्शा','डेस्क','दान','बड़े दान की जाँच']:['Start','Private help','Location','Track','Hazards & files','Map','Desk','Donate','Bulk verification'];
+ const labels=hi?['शुरू करें','निजी मदद','स्थान','स्थिति','खतरा और फ़ाइल','नक्शा','डेस्क','दान','बड़े दान की जाँच']:['Start','Private help','Location','Track','Hazards & files','Map','Desk','Donate','Large donation check'];
  labels.forEach((name,i)=>{
   const btn=document.createElement('button');btn.className='outline';btn.textContent=name;
   btn.onclick=()=>{const seek=()=>{movie.currentTime=chapters[hi?'hi':'en'][i]};

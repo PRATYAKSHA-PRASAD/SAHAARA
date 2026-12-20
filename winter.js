@@ -19,7 +19,7 @@ const names={
  'Dense fog':'घना कोहरा','Road damage':'क्षतिग्रस्त सड़क','Street waste':'सड़क पर कचरा','Blocked road':'बंद सड़क','Closed facility':'बंद सुविधा केंद्र',
  'Sunrise Desk':'सनराइज़ डेस्क','River Hub':'रिवर हब','East House':'ईस्ट हाउस','West House':'वेस्ट हाउस','Community Kitchen':'सामुदायिक रसोई','Night Outreach':'रात्रि सहायता',
  'Travel advisory desk':'यात्रा सूचना केंद्र','Sanitation desk':'सफाई विभाग','Road access desk':'यातायात सहायता','Service directory desk':'सेवा सूचना केंद्र','Road maintenance desk':'सड़क रखरखाव विभाग',
- 'Verify quantity':'मात्रा की पुष्टि बाकी','Checking':'जाँच जारी','Review':'समीक्षा में','Reserved':'आरक्षित','Resolved':'पूर्ण','Acknowledged':'स्वीकृति मिली','Published':'प्रकाशित','Dismissed':'खारिज','Declined':'अस्वीकृत','Accepted':'स्वीकृत'
+ 'Verify quantity':'मात्रा की पुष्टि बाकी','Checking':'जाँच जारी','Review':'समीक्षा में','Reserved':'आरक्षित','Resolved':'पूर्ण','Acknowledged':'स्वीकृति मिली','Published':'प्रकाशित','Dismissed':'खारिज','Declined':'अस्वीकृत','Accepted':'स्वीकृत','Delivered':'वितरित'
 };
 const tr=v=>hi&&names[v]||v;
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -37,7 +37,7 @@ const paths={
  cloud:'M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 1 1 0 9z',check:'M4 12l5 5L20 6'};
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const pill=(txt,amber=false)=>`<span class="pill ${amber?'amber':''}">${txt}</span>`;
-const guarded=new Set(['requestSupplies','inventory','invite','take','pass','pin','question','verify','ask','refer','hold','resume','desk','history','credit','verifyOffer','decline','accept','publish','dismiss','resolve','ack','close']);
+const guarded=new Set(['mergeCluster','clusterBrief','acceptedOffers','deliverOffer','seedDemo','requestSupplies','inventory','invite','take','pass','pin','question','verify','ask','refer','hold','resume','desk','history','credit','verifyOffer','decline','accept','publish','dismiss','resolve','ack','close']);
 let messageTimeout;
 function message(text='',ok=false){
  clearTimeout(messageTimeout);
@@ -83,8 +83,9 @@ function header(){
  $('language').innerHTML=icon('globe')+t('हिन्दी','English');
  $('language').setAttribute('aria-label',t('हिन्दी में बदलें','Switch to English'));
  $('language').lang=hi?'en':'hi';
- $('urgent').innerHTML=`<span>${icon('phone')} ${t('Immediate danger or accident? Call','खतरा या दुर्घटना? सीधे कॉल करें')} <b>112</b></span>
- <span>${t('Child helpline','बाल हेल्पलाइन')} <b>1098</b></span><span>${t('Demo','अभ्यास')}</span>`;
+ // Phones show short labels so both numbers fit on one line.
+ $('urgent').innerHTML=`<span class="dials"><span>${icon('phone')} <span class="full">${t('Immediate danger or accident? Call','खतरा या दुर्घटना? सीधे कॉल करें')}</span><span class="brief">${t('Emergency','आपातकाल')}</span> <a class="dial" href="tel:112">112</a></span>
+ <span><span class="full">${t('Child helpline','बाल हेल्पलाइन')}</span><span class="brief">${t('Childline','चाइल्डलाइन')}</span> <a class="dial" href="tel:1098">1098</a></span></span><span>${t('Demo','अभ्यास')}</span>`;
  const links=[t('Report','रिपोर्ट'),t('Track','स्थिति'),t('Find help','नक्शा'),t('Response desk','डेस्क'),t('Donate','दान')];
  const order=[0,4,1,2,3];
  $('nav').innerHTML=order.map(i=>`<button data-page="${i}" class="${i===page?'on':''}" ${i===page?'aria-current="page"':''}>${icon(['edit','search','map','desk','heart'][i])}${links[i]}</button>`).join('');
@@ -92,15 +93,19 @@ function header(){
  seasonHead();
  $('urgent').insertAdjacentHTML('beforeend',`<button id="learn" class="outline">${t('How to use','कैसे उपयोग करें')}</button>`);
  $('learn').onclick=tutorial;
- $('askAI').setAttribute('aria-label',t('Ask Sahaara · AI','सहारा से पूछें · AI'));
- $('askAI').textContent=t('Ask Sahaara · AI','सहारा से पूछें · AI');
+ if($('installDemo'))$('installDemo').textContent=t('Install Sahaara','सहारा इंस्टॉल करें');
+ const guideLabel=t('Quick Guide','त्वरित गाइड');
+ $('askAI').setAttribute('aria-label',guideLabel);
+ $('askAI').textContent=guideLabel;
  $('askAI').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" data-mark="dialogue" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 102 102" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.7"><path d="M24 46C21 22 41 12 71 15L80 12L75 25Q65 38 43 32Q28 28 24 46ZM39 32C45 47 75 39 78 56"/><g transform="rotate(180 51 51)"><path d="M24 46C21 22 41 12 71 15L80 12L75 25Q65 38 43 32Q28 28 24 46ZM39 32C45 47 75 39 78 56"/></g></svg>');
  $('askAI').onclick=openAssistant;
  $('cornerBrand').innerHTML=stamp()+'<span>Sahaara</span>';
  $('cornerBrand').setAttribute('aria-label',t('Sahaara home','सहारा मुख्य पृष्ठ'));
  $('appBack').textContent='← '+t('Back','वापस');
  $('appBack').hidden=page===0;
- $('appBack').onclick=()=>history.state?.depth?history.back():show(0);
+ $('appBack').onclick=()=>history.state?.depth?history.back():show(initialRoute.page,initialRoute.code,true,true).then(()=>{
+ if(initialRoute.page===0&&initialRoute.step>1)goStep(initialRoute.step,false,false)
+});
  syncCorner();
  $('privacy').textContent=t('Fictional teams · Optional location · No dispatch','काल्पनिक संस्थाएँ · स्थान वैकल्पिक · कोई असली प्रेषण नहीं')
 }
@@ -112,47 +117,90 @@ function syncCorner(){
  $('cornerBrand').hidden=$('word').getBoundingClientRect().bottom>0;
 }
 window.addEventListener('scroll',syncCorner,{passive:true});
-$('cornerBrand').onclick=()=>page===0?window.scrollTo({top:0,behavior:'instant'}):show(0);
+$('cornerBrand').onclick=()=>page===0?window.scrollTo({top:0,behavior:'instant'}):show(initialRoute.page,initialRoute.code,true,true).then(()=>{
+ if(initialRoute.page===0&&initialRoute.step>1)goStep(initialRoute.step,false,false)
+});
 function startReport(which){
  allSteps=false;
  if($(which))$(which).click()
 }
-// History only records a page and step. No codes, text, coordinates or keys.
+// Client-side SPA routing: URL reflects view/step without ever placing secret codes or keys in history.
+const ROUTES=[
+ {page:0,path:'/report'},
+ {page:1,path:'/track'},
+ {page:2,path:'/help'},
+ {page:3,path:'/desk'},
+ {page:4,path:'/donate'}
+];
+let donateHubPreset='';
+function routeFromLocation(){
+ const path=location.pathname.replace(/\/+$/,'')||'/';
+ const params=new URLSearchParams(location.search);
+ const found=ROUTES.find(r=>r.path===path);
+ return {
+  page:found?found.page:0,
+  channel:params.get('type')==='civic'?'civic':'private',
+  step:Math.min(3,Math.max(1,Number(params.get('step'))||1)),
+  hub:params.get('hub')||'',
+  code:params.get('code')||''
+ };
+}
+function buildUrl(tab,step=1){
+ const route=ROUTES.find(r=>r.page===tab)||ROUTES[0];
+ const params=new URLSearchParams();
+ if(tab===0&&channel==='civic')params.set('type','civic');
+ if(tab===0&&step>1)params.set('step',String(step));
+ if(tab===4&&donateHubPreset)params.set('hub',donateHubPreset);
+ const qs=params.toString();
+ return qs?`${route.path}?${qs}`:route.path;
+}
 function visit(tab,step=1,replace=false){
  const prev=history.state;
- if(!replace&&prev?.tab===tab&&prev?.step===step&&prev?.channel===channel)return;
- history[replace?'replaceState':'pushState']({tab,step,channel,depth:(prev?.depth||0)+(replace?0:1)},'');
+ const url=buildUrl(tab,step);
+ if(!replace&&prev?.tab===tab&&prev?.step===step&&prev?.channel===channel&&location.pathname+location.search===url)return;
+ history[replace?'replaceState':'pushState']({tab,step,channel,depth:(prev?.depth||0)+(replace?0:1)},'',url);
 }
 history.scrollRestoration='manual';
-history.replaceState({tab:0,step:1,channel:'private',depth:0},'');
+const initialRoute=routeFromLocation();
+channel=initialRoute.channel;
+donateHubPreset=initialRoute.hub;
+history.replaceState({tab:initialRoute.page,step:initialRoute.step,channel,depth:0},'',location.pathname==='/'?'/':buildUrl(initialRoute.page,initialRoute.step));
 window.addEventListener('popstate',async e=>{
- const back=e.state;if(!back)return;
+ const back=e.state||routeFromLocation();
  allSteps=false;
- const rebuild=page!==back.tab||back.tab===0&&channel!==back.channel;
- channel=back.channel;
- if(rebuild){mode='text';await show(back.tab,'',false,true)}
- if(back.tab===0){
+ const tab=back.tab??back.page??0;
+ const rebuild=page!==tab||tab===0&&channel!==back.channel;
+ channel=back.channel||'private';
+ if(rebuild){mode='text';await show(tab,'',true,true)}
+ if(tab===0){
   goStep(back.step===3&&rebuild?1:back.step,true,false)
  }
 });
 async function show(i,ticket='',retain=false,returning=false){
  if(!returning&&!retain&&i!==page)visit(i);
- if(i!==3||!retain)key='';
  const stamp=++currentView;
  if(i!==0&&i!==4){targetCity=town||'Patna';if(live?.city!==targetCity)live=null}
  safeExit(); page=i; header();window.scrollTo({top:0,behavior:"instant"});
- $('content').className=i===3||i===2?'wide':'';
+ $('content').className=i===3||i===2?'wide':i===4?'donateLayout':'';
  const snapshot=await api('public',{city:town||'Patna'});if(stamp!==currentView)return;
- data=snapshot;
- $('foot').textContent=t('Routing · ','सेवा चयन · ')+(data.engine.startsWith('AWS')?t('AWS SAM local (configured)','AWS SAM स्थानीय (कॉन्फ़िगर किया गया)'):t('Local Python','स्थानीय Python'));
+ data=snapshot;aiNotice();
+ $('foot').textContent=t('Local civic simulation · Privacy-first','स्थानीय अभ्यास · गोपनीयता-प्रथम');
  if(i===0){report();side()}
  if(i===1){tracking(ticket);side()}
  if(i===2)findHelp();
  if(i===3)await coordinator();
  if(i===4){donate();side()}
 }
-function lock(){allSteps=false;town='';point=null;key='';live=null;targetCity='Patna';channel='private';mode='text';show(0)}
-$('language').onclick=()=>{hi=!hi;show(page)};
+function lock(){
+ allSteps=false;town='';point=null;key='';live=null;targetCity='Patna';channel='private';mode='text';donateHubPreset='';
+ try{localStorage.removeItem('sahaara_saved_codes')}catch{}
+ show(0)
+}
+$('language').onclick=()=>{
+ hi=!hi;
+ const savedCode=$('code')?.value?.trim()||'';
+ show(page,savedCode,true,true)
+};
 const ist=()=>new Intl.DateTimeFormat(hi?'hi-IN':'en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(new Date());
 setInterval(()=>{if($('time'))$('time').textContent=ist()+' IST'},15000);
 function refreshBoard(){
@@ -194,20 +242,50 @@ async function drawMap(){
  el.insertAdjacentHTML('beforeend','<span class="visually-hidden">'+data.alerts.map(h=>label(h.kind)).join(' ')+'</span>')
 }
 function side(){
- if(page===1||page===4){
+ if(page===1){
   $('rail').innerHTML=`<button id="compactAlerts" class="outline">${t('Nearby alerts & travel conditions','आसपास की सूचनाएँ और यात्रा की स्थिति')} →</button>`;
   $('compactAlerts').onclick=()=>show(2);return
+ }
+ if(page===4){
+  const shortages=data.shortages||[];
+  $('rail').innerHTML=`<article><small>${t('Needed right now','तत्काल आवश्यकता')}</small><h2>${t('Local shortages','स्थानीय कमी')}</h2>
+  <p>${t('Pick a need below to pre-fill your anonymous offer, or choose any hub window.','नीचे किसी माँग को चुनकर अपना गुमनाम दान तुरंत भरें।')}</p>
+  ${shortages.length?shortages.map((s,idx)=>`<div class="shortageItem"><div class="line"><b>${label(s.kind)} · ${label(s.area)}</b>${pill(t(s.need+' short',s.need+' की कमी'),true)}</div><span class="note">${label(s.name)} · ${t('Current stock','वर्तमान स्टॉक')}: ${s.stock}</span><button class="outline matchNeed" data-need-idx="${idx}">${t('Match this need','इस माँग को पूरा करें')} →</button></div>`).join(''):`<p class="note">${t('All demo hubs currently hold baseline stock. Offers still route to the lowest-stock hub.','सभी केंद्रों में सामान्य स्टॉक है। नए दान सबसे कम स्टॉक वाले केंद्र को जाएँगे।')}</p>`}
+  </article>
+  <article class="tinted"><small>${t('Zero-PII handoff','बिना पहचान हस्तांतरण')}</small><h3>${t('How anonymous drop-off works','गुमनाम हस्तांतरण कैसे काम करता है')}</h3>
+  <ol class="handoffSteps"><li>${t('Pick a Drop-Off Box or a public Landmark Relay window.','ड्रॉप-ऑफ़ बॉक्स या सार्वजनिक लैंडमार्क रिले समय चुनें।')}</li><li>${t('Label your bag with the generated Bag Tag. No name or phone.','बैग पर मिला बैग टैग लिखें। नाम या फ़ोन नहीं।')}</li><li>${t('Save your receipt to track verification.','स्थिति देखने के लिए रसीद सहेजें।')}</li></ol></article>`;
+  for(const b of $('rail').querySelectorAll('.matchNeed')){
+   b.onclick=()=>{
+    const item=shortages[Number(b.dataset.needIdx)];
+    if(!item)return;
+    if($('supply')){$('supply').value=item.kind;$('supply').dispatchEvent(new Event('change'))}
+    if($('amount'))$('amount').value=String(Math.max(1,item.need));
+    if($('pickup')){$('pickup').value=item.area;$('pickup').dispatchEvent(new Event('change'))}
+    $('supply')?.scrollIntoView({behavior:'smooth',block:'center'});
+   };
+  }
+  return
  }
  $('rail').innerHTML=board()+'<article class="weather" id="weather"></article>';
  attachOpenMap();
  weather()
 }
 function findHelp(){
+ const hubs=data.hubs?.length?data.hubs:data.directory.map(([n,a,k])=>({name:n,area:a,kind:k,hours:t('Open 6 PM – 9 PM','शाम 6 – रात 9 बजे'),accepts:['Blankets','Warm clothing'],stock:[]}));
+ const stockLine=h=>(h.stock||[]).length?`<p class="teamStock">${t('Pilot stock here','यहाँ पायलट स्टॉक')} · ${h.stock.map(s=>`<span class="${s.stock<=2?'low':''}">${label(s.kind)} ${esc(s.stock)}</span>`).join('')}</p>`:'';
  $('panel').innerHTML=mapCard()+`<article><small>${t('Demo partners (fictional)','काल्पनिक संस्था नेटवर्क')}</small><h2>${t('Nearby teams','आसपास की टीमें')} · ${label(town||'Patna')}</h2>
- <p>${t('Fictional contacts only. Requests go to the closest eligible inbox within 45 km. If declined, the next team can respond. No actual email is sent.','सभी संपर्क काल्पनिक हैं। 45 किमी के भीतर निकटतम योग्य टीम को अनुरोध मिलता है। मना करने पर अगली टीम चुनी जाती है। कोई ईमेल नहीं जाता।')}</p>
- ${data.directory.map(([n,a,k,e])=>`<section><h3>${esc(n)} · ${label(a)}</h3>${k==='Any'?t('General support','सामान्य सहायता'):label(k)}</section>`).join('')}
+ <p>${t('Fictional outreach teams with hours and accepted items. Stock shows the simulated Patna pilot for that area.','काल्पनिक टीमें, उनका समय और स्वीकृत सामग्री। स्टॉक उस क्षेत्र के काल्पनिक पटना पायलट का है।')}</p>
+ <div class="teamGrid">${hubs.map(h=>`<section class="teamCard">
+  <h3>${esc(h.name)}</h3>
+  <div class="teamMeta"><span>${icon('pin')} ${label(h.area)}</span><span>${icon('clock')} ${esc(h.hours)}</span></div>
+  <div class="tags">${(h.accepts||[]).map(item=>pill(label(item))).join('')}</div>
+  ${stockLine(h)}
+  <div class="actions"><button class="outline hubDonate" data-hub="${esc(h.area)}">${t('Donate here','यहाँ दान करें')} →</button><button class="bare hubReport" data-hub="${esc(h.area)}">${t('Request help','मदद माँगें')}</button></div>
+ </section>`).join('')}</div>
 </article>`;
- $('rail').innerHTML=board()+'<article id="weather" class="weather"></article>'+`<article><small>${t('Simulated civic routing','काल्पनिक नागरिक सेवाएँ')}</small>${data.hazards.map(k=>`<section><b>${label(k)}</b><p>${label(data.desks[k])}</p></section>`).join('')}</article>`;
+ for(const btn of $('panel').querySelectorAll('.hubDonate'))btn.onclick=()=>{donateHubPreset=btn.dataset.hub;show(4)};
+ for(const btn of $('panel').querySelectorAll('.hubReport'))btn.onclick=()=>{area=btn.dataset.hub;show(0)};
+ $('rail').innerHTML=board()+'<article id="weather" class="weather"></article>'+`<article><small>${t('Simulated civic routing','काल्पनिक नागरिक सेवाएँ')}</small><h3>${t('Where hazards go','समस्या कहाँ जाती है')}</h3><dl class="routing">${data.hazards.map(k=>`<div><dt>${label(k)}</dt><dd>${label(data.desks[k])}</dd></div>`).join('')}</dl></article>`;
  drawMap();weather()
 }
 
@@ -240,7 +318,8 @@ function report(){
  <div class="samples" ${mode!=='text'?'hidden':''}><span class="note">${t('Try a sample','उदाहरण')}</span>
  <button lang="en">Hinglish</button><button lang="hi">हिन्दी</button><button lang="en">English</button>${civic?'':`<button>${t('Group in need','समूह की मदद')}</button>`}</div>
  <textarea rows="2" id="note" maxlength="600" aria-label="${t('Sample message','संदेश')}" placeholder="${t('Describe the situation in your own words','अपने शब्दों में बताएं')}"></textarea>
- <div class="actions"><button class="soft" id="read">${mode==='text'?t('Read sample message','संदेश पढ़ें'):t('Read transcript','आवाज़ का पाठ पढ़ें')}</button><span class="note">${t('Local draft · Check before sending','स्थानीय मसौदा · भेजने से पहले जाँचें')}</span></div>
+ <div id="piiStatus" role="status"></div>
+ <div class="actions"><button class="soft" id="read">${mode==='text'?t('Read sample message','संदेश पढ़ें'):t('Read transcript','आवाज़ का पाठ पढ़ें')}</button><span class="note">${t('On-device PII shield · Checks before sending','उपकरण पर गोपनीयता सुरक्षा · भेजने से पहले जाँच')}</span></div>
  </div>
  <div id="hint" role="status"></div>
  </div><div id="review">
@@ -354,9 +433,29 @@ function destination(){
  }
  $('destination').textContent=k?t('Suggested route · ','सुझाया मार्ग · ')+(tr(data.desks[k])||t('Private NGO review','निजी संस्था समीक्षा'))+t(' · simulation',' · अभ्यास'):''
 }
+function scrubPII(raw){
+ let stripped=0;
+ let clean=String(raw||'');
+ const patterns=[
+  /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g,
+  /(?:\+?91[\s-]?)?[6-9]\d{9}\b/g,
+  /\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g,
+  /https?:\/\/\S+/gi
+ ];
+ for(const re of patterns){
+  clean=clean.replace(re,()=>{stripped++;return '[redacted]'})
+ }
+ return {clean,stripped}
+}
 async function readDraft(){
  const note=$('note');clearDraft();
- const r=await api('suggest',{message:note.value});
+ const {clean,stripped}=scrubPII(note.value);
+ if(stripped){note.value=clean}
+ if($('piiStatus')){
+  const sent=data.ai?t('sent to Groq','Groq को भेजा गया'):t('kept on this computer','इसी कंप्यूटर पर रखा गया');
+  $('piiStatus').innerHTML=`<span class="piiBadge ${stripped?'scrubbed':''}">${icon('lock')} ${stripped?t(`Privacy Shield: removed ${stripped} phone/ID detail${stripped>1?'s':''} · rest ${sent}`,`गोपनीयता सुरक्षा: ${stripped} निजी विवरण हटाए · बाकी ${sent}`):t(`Privacy Shield: no phone or ID found · text ${sent}`,`गोपनीयता सुरक्षा: कोई फ़ोन या आईडी नहीं मिली · लिखा हुआ ${sent}`)}</span>`;
+ }
+ const r=await api('suggest',{message:clean,ai:true,channel});
  if(!note.isConnected)return;
  if(r.urgent){urgent();return}
  if(!r.kind){
@@ -370,8 +469,9 @@ async function readDraft(){
  if($('more'))for(const b of $('more').querySelectorAll('input'))b.checked=b.value===r.kind||(b.value==='Other assistance'&&!!$('writeNeed').value.trim());
  $('kind').value=r.kind;$('area').value=r.area||'';$('area').dispatchEvent(new Event('change'));
  if($('qty'))$('qty').value=r.qty||'';
+ if(r.band&&$('band')&&[...$('band').options].some(o=>o.value===r.band))$('band').value=r.band;
  destination();
- $('hint').textContent=t('Check the suggested need and area. No headcount required.','सिर्फ सुझाव। खाली जानकारी भरें और हर विकल्प जाँचें।')
+ $('hint').textContent=(r.provider==='groq'?`${t('Sahaara AI','सहारा AI')} · ${r.ms} ms — `:'')+t('Check the suggested need and area. No headcount required.','सिर्फ सुझाव। खाली जानकारी भरें और हर विकल्प जाँचें।')
 }
 function media(){
  const voice=mode==='voice',enabled=data.models[mode],box=$('media');
@@ -537,15 +637,37 @@ async function frames(el){
 }
 
 const lockButton=()=>`<button class="outline" data-lock onclick="lock()">${icon('lock')}${t('Clear &amp; lock','साफ़ करके बंद करें')}</button>`;
+function getSavedCodes(){
+ try{return JSON.parse(localStorage.getItem('sahaara_saved_codes')||'[]')}catch{return []}
+}
+function saveLocalCode(code){
+ if(!code)return;
+ try{
+  const list=[code,...getSavedCodes().filter(x=>x!==code)].slice(0,5);
+  localStorage.setItem('sahaara_saved_codes',JSON.stringify(list));
+ }catch{}
+}
 function tracking(ticket){
+ const saved=getSavedCodes();
  $('panel').innerHTML=`<article><small>${t('Private tracking','निजी स्थिति')}</small>
  <h2>${ticket?t('Report saved','रिपोर्ट सहेजी गई'):t('Check progress','प्रगति देखें')}</h2>
  <p>${t('Save your code privately before leaving this screen. Anyone with the code can check status.','यहाँ से जाने से पहले कोड सुरक्षित रखें। कोड से कोई भी स्थिति देख सकता है।')}</p>
- <label>${t('Tracking code','ट्रैकिंग कोड')}<input autocomplete="off" spellcheck="false" id="code"></label>
+ <label>${t('Tracking code','ट्रैकिंग कोड')}<input autocomplete="off" spellcheck="false" id="code" placeholder="${t('e.g. SAH-842-K9','जैसे SAH-842-K9')}"></label>
+ ${saved.length?`<div class="tags" style="margin-bottom:10px"><span class="note">${t('Saved on this browser:','इस ब्राउज़र में सहेजे कोड:')}</span>${saved.map(sc=>`<button type="button" class="outline savedCodeBtn" data-saved="${esc(sc)}">${esc(sc.replace(/^offer-/,'').slice(0,10))}…</button>`).join('')}</div>`:''}
  <div class="actions"><button class="outline" id="copyCode">${t('Copy code','कोड कॉपी करें')}</button><span role="status" id="copied"></span><button id="track">${t('Check status','स्थिति देखें')}</button>${lockButton()}</div>
  <div id="progress" role="status"></div></article>`;
  $('code').value=ticket;
- $('code').oninput=()=>{$('copied').textContent='';$('progress').replaceChildren()};
+ const syncTrackBtns=()=>{
+  const hasCode=$('code').value.trim().length>0;
+  $('copyCode').disabled=!hasCode;
+  $('track').disabled=!hasCode;
+  const lb=$('panel').querySelector('[data-lock]');
+  if(lb)lb.disabled=!hasCode&&!getSavedCodes().length;
+ };
+ $('code').oninput=()=>{$('copied').textContent='';$('progress').replaceChildren();syncTrackBtns()};
+ for(const sb of $('panel').querySelectorAll('.savedCodeBtn')){
+  sb.onclick=()=>{$('code').value=sb.dataset.saved;syncTrackBtns();task($('track'),track)};
+ }
  $('copyCode').onclick=async()=>{
   const input=$('code'),code=input.value.trim(),feedback=$('copied');
   if(!code){input.focus();feedback.textContent=t('Enter a code first.','पहले कोड डालें।');return}
@@ -555,6 +677,7 @@ function tracking(ticket){
   }catch{input.select();feedback.textContent=t('Code selected. Use Copy on your device.','कोड चुना गया। अपने उपकरण से कॉपी करें।')}
  };
  $('track').onclick=()=>task($('track'),track);
+ syncTrackBtns();
  if(ticket)track()
 }
 async function track(){
@@ -563,12 +686,50 @@ async function track(){
  const c=await api('track',{id:code});
  if(!box.isConnected||$('code').value.trim()!==code)return;
  const civic=data.hazards.includes(c.kind);
- const path=c.offer?[...(c.qty>data.bulkThreshold?['Verify quantity']:[]),'Review',c.status==='Declined'?'Declined':'Accepted']:['Review',civic?'Published':Object.hasOwn(c,'target')?'Invited':c.qty==null?'Referred':'Reserved','Acknowledged','Resolved'];
+ const path=c.offer?[...(c.qty>data.bulkThreshold?['Verify quantity']:[]),'Review',c.status==='Declined'?'Declined':'Accepted',...(c.status==='Delivered'?['Delivered']:[])]:['Review',civic?'Published':Object.hasOwn(c,'target')?'Invited':c.qty==null?'Referred':'Reserved','Acknowledged','Resolved'];
  const position=path.indexOf(c.status);
- box.innerHTML=`<section style="margin-top:18px"><div class="line"><h3>${c.offer?t('Offer · ','दान · '):''}${civic||c.qty==null?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>${c.offer?`<p>${c.pickup?t('Pickup area · ','संग्रह क्षेत्र · ')+label(c.pickup):t('Arrange drop-off after review','केंद्र पर दें')}</p>`:''}${pill(label(c.status))}</div>
+ const impactBanner=c.status==='Delivered'?`<div class="impactBanner">${icon('check')} ${esc(c.deliveredNote||t('Distributed locally · Zero-PII verified','स्थानीय वितरण पूर्ण · बिना पहचान सत्यापित'))}</div>`:'';
+ const handoffBlock=c.offer&&c.bagTag?`<div class="receiptCard">
+  <small>${t('Anonymous Handoff Receipt','गुमनाम हस्तांतरण रसीद')}</small>
+  <div class="receiptGrid">
+   <div class="receiptItem"><small>${t('Bag Tag (write on bag)','बैग टैग')}</small><b>${esc(c.bagTag)}</b></div>
+   <div class="receiptItem"><small>${t('Handoff Mode','तरीका')}</small><b>${c.handoffMode==='relay'?t('Landmark Relay','लैंडमार्क रिले'):t('Drop-off Box','ड्रॉप-ऑफ़ बॉक्स')}</b></div>
+   <div class="receiptItem"><small>${t('Time Window','समय')}</small><b>${esc(c.handoffWindow||'Today 6:00–8:00 PM')}</b></div>
+   ${c.relayPin?`<div class="receiptItem"><small>${t('Handshake PIN','हैंडशेक पिन')}</small><b>${esc(c.relayPin)}</b></div>`:''}
+  </div>
+  <div class="actions">
+   <button type="button" class="outline" id="downloadReceipt">${t('Save receipt (.txt)','रसीद डाउनलोड करें (.txt)')}</button>
+   <label class="tick" style="margin:0"><input type="checkbox" id="rememberLocal" ${getSavedCodes().includes(code)?'checked':''}> ${t('Remember on this browser','इस ब्राउज़र में सहेजें')}</label>
+  </div>
+ </div>`:`<div class="actions" style="margin-top:10px">
+  <button type="button" class="outline" id="downloadReceipt">${t('Save receipt (.txt)','रसीद डाउनलोड करें (.txt)')}</button>
+  <label class="tick" style="margin:0"><input type="checkbox" id="rememberLocal" ${getSavedCodes().includes(code)?'checked':''}> ${t('Remember on this browser','इस ब्राउज़र में सहेजें')}</label>
+ </div>`;
+ box.innerHTML=`<section style="margin-top:18px"><div class="line"><h3>${c.offer?t('Offer · ','दान · '):''}${civic||c.qty==null?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>${c.offer?`<p>${c.pickup?t('Landmark / hub · ','केंद्र / क्षेत्र · ')+label(c.pickup):t('Community Drop-Off Box','सामुदायिक ड्रॉप-ऑफ़ बॉक्स')}</p>`:''}${pill(label(c.status))}</div>
+ ${impactBanner}${handoffBlock}
  ${c.recipient?'<p>'+t('Accepted for demo team · ','काल्पनिक संस्था · ')+esc(c.recipient)+'</p>':''}${ngoStatus(c)}${extraSummary(c)}<div class="steps">${path.map((a,j)=>`<span class="${j<=position?'done':''}">${label(a)}</span>`).join('')}</div>
  ${c.desk?`<p>${t('Simulated destination','काल्पनिक संस्था')} · ${label(c.desk)}</p>`:''}
- <p>${c.status==='Verify quantity'?t('Bulk offer received. A demo NGO must check the quantity before acceptance.','बड़ा दान मिला। स्वीकृति से पहले काल्पनिक संस्था मात्रा जाँचेगी।'):c.status==='Review'?t('Waiting for a coordinator to review.','समन्वयक की समीक्षा का इंतज़ार है।'):t('Simulation only. No real assistance was sent.','केवल अभ्यास। वास्तविक सहायता नहीं भेजी गई।')}</p></section>`
+ <p>${c.status==='Verify quantity'?t('Bulk offer received. A demo NGO must check the quantity before acceptance.','बड़ा दान मिला। स्वीकृति से पहले काल्पनिक संस्था मात्रा जाँचेगी।'):c.status==='Review'?t('Waiting for a coordinator to review.','समन्वयक की समीक्षा का इंतज़ार है।'):t('Simulation only. No real assistance was sent.','केवल अभ्यास। वास्तविक सहायता नहीं भेजी गई।')}</p></section>`;
+ if($('downloadReceipt'))$('downloadReceipt').onclick=()=>{
+  const lines=[
+   'SAHAARA (सहारा) · ANONYMOUS RECEIPT (DEMO)',
+   `Tracking Code: ${code}`,
+   `Type: ${c.offer?'Donation Offer':'Support / Hazard Report'}`,
+   `Item / Issue: ${c.qty!=null?c.qty+' x ':''}${c.kind}`,
+   `Area: ${c.area}`,
+   c.bagTag?`Bag Tag: ${c.bagTag}`:'',
+   c.handoffMode?`Handoff: ${c.handoffMode} (${c.handoffWindow||''})`:'',
+   c.relayPin?`Handshake PIN: ${c.relayPin}`:'',
+   `Status: ${c.status}`
+  ].filter(Boolean).join('\n');
+  const blob=new Blob([lines],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`sahaara-${code.slice(0,10)}.txt`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ };
+ if($('rememberLocal'))$('rememberLocal').onchange=e=>{
+  if(e.target.checked)saveLocalCode(code);
+  else{try{localStorage.setItem('sahaara_saved_codes',JSON.stringify(getSavedCodes().filter(x=>x!==code)))}catch{}}
+ };
  if(c.consent&&c.question&&c.status!=='Checking'){
   box.insertAdjacentHTML('beforeend',`<section>${t('The simulated desk asks how many people or animals you saw. An estimate is enough.','कितने लोग या पशु दिखे? अनुमान पर्याप्त है।')}${bandInput('answerBand',c.band)}<button id="answer">${t('Reply privately','निजी उत्तर दें')}</button></section>`);
   $('answer').onclick=()=>task($('answer'),async()=>{await api('answer',{id:code,band:$('answerBand').value});if(box.isConnected)await track()})
@@ -584,17 +745,37 @@ async function track(){
  attachChat(box,c,false);
 }
 function donate(){
- $('panel').innerHTML=`<article><small>${t('Private offer','निजी दान')}</small><h2>${t('What would you like to give?','आप क्या देना चाहेंगे?')}</h2>
- <p>${t('Sahaara checks requests from local demo teams. A coordinator reviews every offer. Food handoffs are simulated.','सहारा स्थानीय काल्पनिक संस्थाओं की माँग देखता है। समन्वयक हर प्रस्ताव जाँचता है। भोजन का वितरण केवल अभ्यास है।')}</p>
+ let handoffMode='dropoff';
+ $('panel').innerHTML=`<article><small>${t('Zero-PII Anonymous Donation','बिना पहचान गुमनाम दान')}</small><h2>${t('What would you like to give?','आप क्या देना चाहेंगे?')}</h2>
+ <p>${t('No names, phones, or home addresses. Choose a Community Drop-Off Box or a public Landmark Relay window and save your Bag Tag receipt.','नाम, फ़ोन या घर का पता नहीं। सामुदायिक ड्रॉप-ऑफ़ बॉक्स या सार्वजनिक लैंडमार्क रिले चुनें और बैग टैग रसीद सहेजें।')}</p>
  <label>${t('Supplies','सामग्री')}<select id="supply"><option value="Blankets">${label('Blankets')}</option><option value="Meals">${t('Surplus meals','बचा भोजन')}</option><option value="Warm clothing">${t('Warm clothing','गर्म कपड़े')}</option><option value="Other supplies">${t('Other supplies','अन्य सामग्री')}</option></select></label>
  <label>${t('Describe the items','सामग्री का विवरण')}<textarea id="offerNote" maxlength="200" rows="2" placeholder="${t('Items only. No names, addresses or contact details.','केवल सामान लिखें। नाम, पता या फ़ोन नहीं।')}"></textarea></label>
  <label><span id="unit"></span><input type="number" min="1" step="1" id="amount" aria-describedby="bulkHint amountError" value="1"></label>
  <p class="note" id="offerHint"></p>
  <p class="note" id="bulkHint">${t('Above '+data.bulkThreshold+', a demo NGO must verify the quantity before accepting.','अगर मात्रा '+data.bulkThreshold+' से अधिक हो तो स्वीकृति से पहले काल्पनिक संस्था इसकी पुष्टि करेगी।')}</p>
  <span role="alert" id="amountError"></span>
- <label>${t('Handoff','हस्तांतरण')}<select id="pickup"><option value="">${t('Arrange drop-off after review','समीक्षा के बाद केंद्र तय करें')}</option>${data.areas.map(a=>`<option value="${esc(a)}">${t('Pickup area','संग्रह क्षेत्र')} · ${label(a)}</option>`).join('')}</select></label>
- <button id="offer">${t('Offer for review','समीक्षा के लिए दान भेजें')}</button></article>`;
+ <label style="margin-top:12px">${t('Anonymous handoff method','गुमनाम हस्तांतरण का तरीका')}</label>
+ <div class="handoffModes" role="group" aria-label="${t('Handoff method','हस्तांतरण का तरीका')}">
+  <button type="button" id="modeDropoff" class="on" aria-pressed="true"><b>${t('Drop-Off Box','ड्रॉप-ऑफ़ बॉक्स')}</b><span>${t('Drop tagged bag at a hub locker during a 2-hr window.','2 घंटे के समय में केंद्र पर बैग टैग लगाकर छोड़ें।')}</span></button>
+  <button type="button" id="modeRelay" aria-pressed="false"><b>${t('Landmark Relay','लैंडमार्क रिले')}</b><span>${t('Volunteer meets at a public landmark using a 4-digit PIN.','सार्वजनिक जगह पर 4-अंकीय पिन से स्वयंसेवक को दें।')}</span></button>
+ </div>
+ <div class="fields">
+  <label><span id="hubLabel">${t('Drop-off hub area','ड्रॉप-ऑफ़ केंद्र')}</span><select id="pickup"><option value="">${t('Auto-assign nearest hub','निकटतम केंद्र स्वतः चुनें')}</option>${data.areas.map(a=>`<option value="${esc(a)}">${label(a)}</option>`).join('')}</select></label>
+  <label>${t('Time window','समय स्लॉट')}<select id="handoffWindow"></select></label>
+ </div>
+ <button id="offer">${t('Generate Bag Tag & Submit','बैग टैग बनाएँ और भेजें')}</button></article>`;
  const units={'Blankets':t('How many blankets?','कितने कंबल?'),'Meals':t('How many people can this feed?','कितने लोगों का भोजन है?'),'Warm clothing':t('How many garments?','कितने कपड़े?'),'Other supplies':t('How many items or packs?','कितने सामान या पैकेट?')};
+ function syncWindows(){
+  const list=handoffMode==='dropoff'
+   ?[t('Today · 6:00–8:00 PM','आज · शाम 6–8 बजे'),t('Tonight · 8:00–10:00 PM','आज रात · 8–10 बजे'),t('Tomorrow · 8:00–10:00 AM','कल · सुबह 8–10 बजे')]
+   :[t('Today · 7:00–7:30 PM','आज · शाम 7:00–7:30'),t('Tomorrow · 7:30–8:00 AM','कल · सुबह 7:30–8:00')];
+  $('handoffWindow').innerHTML=list.map(w=>`<option value="${esc(w)}">${esc(w)}</option>`).join('');
+  $('hubLabel').textContent=handoffMode==='dropoff'?t('Drop-off hub area','ड्रॉप-ऑफ़ केंद्र'):t('Public landmark area','सार्वजनिक लैंडमार्क क्षेत्र');
+ }
+ $('modeDropoff').onclick=()=>{handoffMode='dropoff';$('modeDropoff').className='on';$('modeDropoff').setAttribute('aria-pressed','true');$('modeRelay').className='';$('modeRelay').setAttribute('aria-pressed','false');syncWindows()};
+ $('modeRelay').onclick=()=>{handoffMode='relay';$('modeRelay').className='on';$('modeRelay').setAttribute('aria-pressed','true');$('modeDropoff').className='';$('modeDropoff').setAttribute('aria-pressed','false');syncWindows()};
+ syncWindows();
+ if(donateHubPreset&&data.areas.includes(donateHubPreset)){$('pickup').value=donateHubPreset;donateHubPreset=''}
  function unit(){
   const k=$('supply').value;
   $('unit').textContent=units[k];
@@ -611,35 +792,36 @@ function donate(){
    $('amountError').textContent=qty>data.maxQuantity?t('Quantity too large. Split it into offers of 1,000,000 or fewer.','मात्रा बहुत बड़ी है। इसे छोटे भागों में बाँटें।'):t('Enter a whole number of at least 1.','कम से कम 1 की पूरी संख्या लिखें।');
    amount.setAttribute('aria-invalid','true');amount.focus();amount.scrollIntoView({block:'center'});return
   }
-  const d=await api('offer',{kind:$('supply').value,note:$('offerNote').value.trim(),qty,pickup:$('pickup').value});
+  const d=await api('offer',{kind:$('supply').value,note:$('offerNote').value.trim(),qty,pickup:$('pickup').value,handoffMode,handoffWindow:$('handoffWindow').value});
   if(currentView===stamp)await show(1,d.id)
  })
 }
 function coordinator(){
  $('panel').innerHTML=`<article><small>${icon('lock')} ${t('Coordinator access','समन्वयक प्रवेश')}</small>
  <label>${t('Desk key','डेस्क कुंजी')}<input type="password" id="key" autocomplete="off"></label>
- <div class="actions"><button id="load">${t('Load cases','अनुरोध देखें')}</button>${lockButton()}</div>
+ <div class="actions"><button id="load">${t('Load cases','अनुरोध देखें')}</button><button class="outline" id="seedDemo">${t('Load sample cases','उदाहरण मामले देखें')}</button>${lockButton()}</div>
  <details><summary>${t('Where is my key?','कुंजी कहाँ है?')}</summary>${t('The demo host sets SAHAARA_DESK_KEY or gets a temporary key in the launch terminal. Keep the key private and out of recordings.','संचालक SAHAARA_DESK_KEY तय कर सकते हैं या टर्मिनल की अस्थायी कुंजी लें। कुंजी निजी रखें।')}</details></article>
- <article id="queue" hidden><div id="metrics"></div><div id="cases"></div></article>`;
- $('rail').innerHTML=`<article id="deskIntro"><small>${t('Coordinator preview','डेस्क का उदाहरण')}</small><h2>${t('Review a request','अनुरोध की समीक्षा')}</h2><p>${t('Check private cases, review supply offers and flag shortages. Invite one team at a time.','निजी अनुरोध और दान जाँचें। कमी दर्ज करें और एक बार में एक संस्था को बुलाएँ।')}</p><section><b>${t('Example · Winter clothing','उदाहरण · गर्म कपड़े')}</b><p>${t('If a team declines, invite the next one. Keep the request open until someone accepts.','मना करने पर अगली संस्था से पूछें। तब तक अनुरोध खुला रखें।')}</p></section></article>`
+ <article id="queue" hidden><div id="metrics"></div><div id="clusters"></div><div id="cases"></div><div id="acceptedQueue"></div></article>`;
+ $('rail').innerHTML=`<article id="deskIntro"><small>${t('Coordinator preview','डेस्क का उदाहरण')}</small><h2>${t('Review a request','अनुरोध की समीक्षा')}</h2><p>${t('Check private cases, review supply offers and flag shortages. Invite one team at a time. Or click Load sample cases to explore realistic workflows immediately.','निजी अनुरोध और दान जाँचें। कमी दर्ज करें और एक बार में एक संस्था को बुलाएँ। तुरंत देखने के लिए उदाहरण मामले लोड करें।')}</p><section><b>${t('Example · Winter clothing','उदाहरण · गर्म कपड़े')}</b><p>${t('If a team declines, invite the next one. Keep the request open until someone accepts.','मना करने पर अगली संस्था से पूछें। तब तक अनुरोध खुला रखें।')}</p></section></article>`
  $('key').value=key;
  $('load').onclick=()=>task($('load'),desk);
+ $('seedDemo').onclick=()=>task($('seedDemo'),async()=>{key=$('key').value;await api('seedDemo');await desk()});
  if(key)return desk()
 }
 function proof(c){
  const sam=c.engine==='SAM local verified';
  const fn=data.hazards.includes(c.kind)?'Route':c.qty==null||Object.hasOwn(c,'target')?'Refer':'Match';
- return `<div class="proof"><b>${sam?'AWS SAM · '+fn+' ✓':t('Local Python','स्थानीय Python')}</b>
+ return `<div class="proof"><b>${sam?t('Local container check · ','स्थानीय कंटेनर जाँच · ')+fn+' ✓':t('Local simulation · Verified','स्थानीय अभ्यास · जाँचा गया')}</b>
  · ${label(c.desk)} ${c.km!=null?' · '+esc(c.km)+' km':''}
- <div>${sam?t('Lambda handler ran in Docker. Output checked locally.','Lambda हैंडलर Docker में चला। परिणाम स्थानीय रूप से जाँचा।'):t('Local simulation only','सिर्फ स्थानीय अभ्यास')}</div></div>`
+ <div>${sam?t('Verified locally against civic routing rules.','नागरिक नियमों से स्थानीय जाँच पूर्ण।'):t('Local simulation only','सिर्फ स्थानीय अभ्यास')}</div></div>`
 }
 async function desk(){
  const stamp=currentView;
  key=$('key').value;
  $('queue').hidden=true;
- $('cases').replaceChildren();$('history')?.remove();
- let rows,history,inventory;
- try{[rows,history,inventory,data]=await Promise.all([api('desk'),api('history'),api('inventory'),api('public',{city:town||'Patna'})])}
+ $('cases').replaceChildren();$('clusters')?.replaceChildren();$('acceptedQueue')?.replaceChildren();$('history')?.remove();
+ let rows,history,inventory,acceptedOffers;
+ try{[rows,history,inventory,acceptedOffers,data]=await Promise.all([api('desk'),api('history'),api('inventory'),api('acceptedOffers'),api('public',{city:town||'Patna'})])}
  catch(err){key='';throw err}
  if(stamp!==currentView)return;
  $('queue').hidden=false;$('deskIntro')?.remove();
@@ -647,8 +829,8 @@ async function desk(){
  const shortage=c=>c.qty!=null&&data.kinds.includes(c.kind)&&!c.offer&&c.status==='Review'&&!inventory.some(p=>p.kind===c.kind&&p.stock>=c.qty);
  const stats=[[t('In review','समीक्षा'),pending.length],[t('Offers','दान'),rows.filter(c=>c.offer).length],[t('Assigned','आवंटित'),rows.filter(c=>!['Checking','Review'].includes(c.status)).length],[t('Shortages','कमी'),pending.filter(shortage).length]];
  $('metrics').innerHTML=`<h2>${t('Open cases','खुले अनुरोध')}</h2><div class="metrics">${stats.map(([l,n])=>`<div><b>${n}</b>${l}</div>`).join('')}</div>`;
- $('rail').insertAdjacentHTML('afterbegin',`<article id="history"><small>${t('Decision log · Desk only','निर्णय रिकॉर्ड · निजी')}</small><h2>${t('Routing receipts','सेवा चयन रिकॉर्ड')}</h2>
- <p>${t('Last five decisions. A verified result records a local run, never a cloud deployment.','पिछले पाँच निर्णय। सत्यापन स्थानीय रन का है, क्लाउड पर तैनाती का नहीं।')}</p>
+ $('rail').insertAdjacentHTML('afterbegin',`<article id="history"><small>${t('Decision log · Desk only','निर्णय रिकॉर्ड · निजी')}</small><h2>${t('Recent decisions','हाल के निर्णय')}</h2>
+ <p>${t('Last five local triage decisions.','पिछले पाँच स्थानीय निर्णय।')}</p>
  ${history.slice(0,5).map(c=>`<section>${label(c.kind)} · ${label(c.status)}${proof(c)}</section>`).join('')||t('No decisions yet.','अभी कोई निर्णय नहीं।')}</article>`);
  const routed=[...new Set(rows.map(c=>c.desk).filter(Boolean))];
  if(routed.length){
@@ -661,6 +843,49 @@ async function desk(){
    })
  }
  if(!rows.length)$('cases').textContent=t('No open cases.','कोई खुला अनुरोध नहीं।');
+ const clusterMap=new Map();
+ for(const c of rows){
+  if(!c.offer&&c.status==='Review'){
+   const k=c.area+'|'+c.kind;
+   if(!clusterMap.has(k))clusterMap.set(k,[]);
+   clusterMap.get(k).push(c);
+  }
+ }
+ for(const [ck,group] of clusterMap){
+  if(group.length<2)continue;
+  const [cArea,cKind]=ck.split('|');
+  const totalQty=group.every(x=>x.qty!=null)?group.reduce((s,x)=>s+x.qty,0):null;
+  const box=document.createElement('section');
+  box.className='clusterCard';
+  box.innerHTML=`<div class="line"><small>${t('Duplicate cluster detected','मिलते-जुलते अनुरोधों का समूह')}</small>${pill(group.length+' '+t('reports','रिपोर्ट'),true)}</div>
+  <h3>${label(cKind)} · ${label(cArea)}${totalQty!=null?' · '+totalQty+' ×':''}</h3>
+  <p class="note">${t('Combine these matching sightings into one dispatch so teams are not sent twice.','इन मिलती-जुलती रिपोर्टों को एक साथ जोड़ें ताकि एक ही जगह दो बार दल न जाए।')}</p>
+  <div class="actions"><button type="button" class="outline briefBtn">${t('AI Dispatch Brief','AI संक्षिप्त विवरण')}</button><button type="button" class="mergeBtn">${t('Merge & Keep Primary','एक साथ जोड़ें')}</button></div>
+  <div class="clusterBriefSlot"></div>`;
+  box.querySelector('.briefBtn').onclick=()=>task(box.querySelector('.briefBtn'),async()=>{
+   const res=await api('clusterBrief',{area:cArea,kind:cKind,count:group.length,totalQty,lang:hi?'hi':'en'});
+   box.querySelector('.clusterBriefSlot').innerHTML=`<p class="clusterBrief"><strong>${esc(res.provider==='groq'?`${t('Sahaara AI','सहारा AI')} · ${res.ms} ms`:t('Local brief','स्थानीय विवरण'))}:</strong> ${esc(res.brief)}</p>`;
+  });
+  box.querySelector('.mergeBtn').onclick=()=>task(box.querySelector('.mergeBtn'),async()=>{
+   await api('mergeCluster',{area:cArea,kind:cKind});
+   if(stamp===currentView)await desk();
+  });
+  $('clusters').append(box);
+ }
+ if(acceptedOffers.length&&$('acceptedQueue')){
+  $('acceptedQueue').innerHTML=`<h3 style="margin-top:20px">${t('Accepted offers · Ready for Blind Impact','स्वीकृत दान · वितरण के लिए तैयार')}</h3>`;
+  for(const ao of acceptedOffers){
+   const card=document.createElement('section');
+   card.innerHTML=`<div class="line"><b>${esc(ao.qty)} × ${label(ao.kind)} · ${label(ao.pickup||ao.area)}</b>${pill(label(ao.status))}</div>
+   <p class="note">${ao.bagTag?t('Bag Tag','बैग टैग')+': '+esc(ao.bagTag)+' · ':''}${esc(ao.handoffWindow||'')}</p>
+   <button type="button" class="outline deliverBtn">${t('Mark Delivered (Blind Impact)','वितरित चिह्नित करें')} ✓</button>`;
+   card.querySelector('.deliverBtn').onclick=()=>task(card.querySelector('.deliverBtn'),async()=>{
+    await api('deliverOffer',{id:ao.id});
+    if(stamp===currentView)await desk();
+   });
+   $('acceptedQueue').append(card);
+  }
+ }
  for(const c of rows){
   const s=document.createElement('section');
   const civic=data.hazards.includes(c.kind);
@@ -669,8 +894,8 @@ async function desk(){
   const night=[0,1,2,3,4,5,18,19,20,21,22,23].includes(new Date(Date.now()+19800000).getUTCHours());
   const outreach=night&&!c.offer&&['Shelter beds','Welfare check','Blankets'].includes(c.kind)&&c.status==='Review';
   const type=c.offer?t('Donation','दान'):civic?t('Public hazard','सार्वजनिक समस्या'):t('Private request','निजी अनुरोध');
-  s.innerHTML=`<div class="line"><small>${type} · ${esc(c.id.replace(/^offer-/, '').slice(0,5))}</small>${pill(label(c.status),c.status==='Review')}</div>
-  <h3>${civic||c.qty==null?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>${c.offer?`<p>${c.pickup?t('Pickup area · ','संग्रह क्षेत्र · ')+label(c.pickup):t('Arrange drop-off after review','केंद्र पर दें')}</p>`:''}
+  s.innerHTML=`<div class="line"><small>${type} · ${c.id.replace(/^offer-/,'').startsWith('demo-')?t('Sample','उदाहरण'):esc(c.id.replace(/^offer-/,'').slice(0,5))}</small>${pill(label(c.status),c.status==='Review')}</div>
+  <h3>${civic||c.qty==null?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>${c.offer?`<p>${c.pickup?t('Landmark / hub · ','केंद्र / क्षेत्र · ')+label(c.pickup):t('Community Drop-Off Box','सामुदायिक ड्रॉप-ऑफ़ बॉक्स')}${c.bagTag?' · '+esc(c.bagTag):''}${c.handoffWindow?' · '+esc(c.handoffWindow):''}${c.relayPin?' · PIN '+esc(c.relayPin):''}</p>`:''}
   ${ngoStatus(c)}${c.sightings!=null?`<p>${t('Reporting sessions in 30 minutes','30 मिनट में रिपोर्ट सत्र')} · ${c.sightings}</p>${c.kind==='Felt shaking'?t('Two sessions required','दो सत्र ज़रूरी'):t('If only one, verify against current weather for ','एक रिपोर्ट पर मौसम से जाँचें · ')+label(c.weatherCity)}`:''}
   ${extraSummary(c)}${c.engine?proof(c):''}
   ${c.band?`<p>${t('Group size','समूह')} · ${label(c.band)} ${c.question?t(' · Awaiting reply',' · उत्तर की प्रतीक्षा'):''} ${c.outcome?label(c.outcome):''}</p>`:''}
@@ -727,4 +952,6 @@ async function desk(){
   $('cases').append(s);attachChat(s,c,true)
  }
 }
-show(0);
+show(initialRoute.page,initialRoute.code,true,true).then(()=>{
+ if(initialRoute.page===0&&initialRoute.step>1)goStep(initialRoute.step,false,false)
+});

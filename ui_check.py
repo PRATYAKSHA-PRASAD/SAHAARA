@@ -1,8 +1,11 @@
 """Run with Python Playwright and installed Chrome. Uses a separate loopback port."""
+import re
 import tempfile
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+import os
+os.environ.setdefault('GROQ_API_KEY','')  # Keep browser checks local and deterministic.
 import app
 
 def exercise(browser, width, height, port):
@@ -16,7 +19,8 @@ def exercise(browser, width, height, port):
     def click(name):
         page.get_by_role('button',name=name,exact=True).click()
         if name=='Response desk':
-            expect(page.locator('#key')).to_have_value('')
+            # The key stays in memory for this tab until "Clear & lock".
+            expect(page.locator('#key')).to_have_value(re.compile(r'^$|^'+re.escape(app.KEY)+'$'))
             page.fill('#key',app.KEY)
             click('Load cases')
         if name=='Track':
@@ -74,7 +78,7 @@ def exercise(browser, width, height, port):
     print(width, 'SAM' if app.SAM else 'Python', 'River Hub 12 -> 9, Resolved',flush=True)
     click('Donate')
     page.fill('#amount','2')
-    click('Offer for review')
+    click('Generate Bag Tag & Submit')
     expect(page.locator('#progress')).to_contain_text('Review')
     click('Response desk')
     click('Accept offer')

@@ -2,6 +2,8 @@
 import tempfile,threading,io,wave
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+import os
+os.environ.setdefault('GROQ_API_KEY','')  # Keep browser checks local and deterministic.
 import app
 
 def check(browser,host):
