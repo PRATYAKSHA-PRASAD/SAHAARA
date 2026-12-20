@@ -1,6 +1,6 @@
 # Sahaara
 
-*It makes a difference when someone stops.*
+*It matters when someone stops.*
 
 A privacy-first winter-help web app for India. A bystander can ask for help privately, flag a public hazard for review, or offer supplies. A coordinator invites one nearby fictional team at a time. If a team declines, the invitation moves to the next eligible team. If nobody accepts, the request stays open.
 
