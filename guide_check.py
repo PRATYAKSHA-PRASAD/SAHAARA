@@ -5,16 +5,16 @@ from playwright.sync_api import sync_playwright,expect
 import app
 questions={
  'child':['I found a lost child','An unattended boy near the gate','एक बच्चा खो गया','ek bacha akela hai','बच्चा रास्ता भूल गया है','bachcha kho gaya'],
- 'urgent':['An accident on the road','Someone is unconscious','घायल व्यक्ति','ambulance needed'],
+ 'urgent':['Someone is trapped under a fallen tree','An accident on the road','Someone is unconscious','घायल व्यक्ति','ambulance needed'],
  'urgentChild':['injured child near a pothole'],
- 'civic':['There is a pothole','How can I report an open manhole?', 'सड़क पर कचरा है','sadak band hai'],
+ 'civic':['a tree has fallen','ped gir gaya','सड़क पर पेड़ गिर गया है','road under construction','a branch fell across the path','There is a pothole','How can I report an open manhole?', 'सड़क पर कचरा है','sadak band hai'],
  'private':['someone needs a blanket','a family is homeless','कंबल चाहिए','kambal chahiye'],
  'track':['where can I check the status?','How can I reply to a message?'],
  'give':['Can I donate blankets?','मेरे पास खाना बचा है','khana bacha hai','भोजन बचा है'],
  'map':['How can I find nearby services?'],
  'photo':['upload a photo'],
  'voice':['How do I record audio?'],
- 'unsure':['xyz123','I am not sure']
+ 'unsure':['No tree has fallen','xyz123','I am not sure']
 }
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw,app.ThreadingHTTPServer(('127.0.0.1',0),app.Web) as server:
  app.DB=Path(tmp)/'test'
@@ -40,8 +40,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw,app.ThreadingH
   p.click('[data-q="0"]')
   expect(p.locator('#answer')).to_contain_text('1098')
   assert not p.locator('[data-route]').count()
-  p.click('[data-q="1"]')
+  p.fill('#query','A tree has fallen')
+  p.press('#query','Enter')
   p.click('[data-route="civic"]')
+  expect(p.locator('#kind')).to_have_value('Fallen tree')
   p.select_option('#kind','Road closure')
   p.click('#toPlace')
   expect(p.locator('#recap')).to_contain_text('Road closure')

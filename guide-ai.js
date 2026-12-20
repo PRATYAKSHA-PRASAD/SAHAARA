@@ -8,6 +8,15 @@ const topics={
  voice:['voice typing','record audio','microphone','voice note','bol kar','आवाज़','बोलकर'],
  photo:['photo','video','upload image','तस्वीर','फोटो','फ़ोटो','वीडियो']
 };
+function civicHint(text){
+ const q=text.normalize('NFC').toLowerCase();
+ if(/\b(no|not|never|cleared|removed|hasn.t|isn.t|nahi|nahin)\b|नहीं|हटा दिया/.test(q))return '';
+ if(/(tree|branch|ped\b|पेड़|पेड़|पेड़|डाल)/.test(q)&&/fallen|fell|falling|down|uproot|across|block|gir|गिर|उखड़/.test(q))return 'Fallen tree';
+ if(/construction|road ?works?|निर्माण|kaam chal/.test(q))return 'Construction';
+ if(/manhole|मैनहोल/.test(q))return 'Open manhole';
+ if(/(road|street|path|sadak|rasta|रास्ता|सड़क)/.test(q)&&/block|obstruct|band\b|बंद/.test(q))return 'Blocked road';
+ return ''
+}
 const classify=(()=>{
  function grams(q){
   const tokens=q.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M} ]/gu,' ').split(/\s+/);
@@ -28,13 +37,15 @@ const classify=(()=>{
   const s=text.toLowerCase().normalize('NFC');
   const leftover=/khana (?:bach+a|bach gaya) hai|खाना बचा है|भोजन बचा है/.test(s);
   const child=/child|kid\b|boy\b|girl\b|baby|bachch|bacch|bachi|बच्च|बच्‍च|बालक|बालिका|लड़का|लड़की/.test(s)||/\bbacha\b/.test(s.replace(/khana bacha hai/g,''));
-  const emergency=/accident|crash|ambulance|bleed|unconscious|injur|wounded|emergency|immediate danger|can.t breathe|not breathing|fire\b|attack|kidnap|behosh|ghayal|khoon|हादसा|दुर्घटना|घायल|खून|बेहोश|आग लगी|साँस|सांस|चोट/.test(s);
+  const emergency=/trapped|pinned under|(?:fell|fallen) on (?:a |the )?(?:man|woman|person|someone|him|her|me)\b|दबा हुआ|फँस|accident|crash|ambulance|bleed|unconscious|injur|wounded|emergency|immediate danger|can.t breathe|not breathing|fire\b|attack|kidnap|behosh|ghayal|khoon|हादसा|दुर्घटना|घायल|खून|बेहोश|आग लगी|साँस|सांस|चोट/.test(s);
   if(emergency)return child?'urgentChild':'urgent';
   if(child)return 'child';
   if(leftover)return 'give';
   if(/\b(lost|missing) (person|woman|man)|लापता|गुमशुदा/.test(s))return 'urgent';
   if(/\b(donate|donating|donation|donations|give away|surplus|spare|extra food|extra blankets)\b|दान|देना है/.test(s))return 'give';
   if(/\b(track|status|tracking)\b|स्थिति/.test(s))return 'track';
+  if(civicHint(s))return /blanket|shelter|food|कंबल|खाना/.test(s)?'mixed':'civic';
+  if(/tree|branch|ped\b|पेड़/.test(s)&&/not |no |cleared|removed|hasn.t|nahi|नहीं/.test(s))return 'unsure';
   const q=grams(s),set=new Set(q),len=norm(q),scores={};
   for(const [id,v] of corpus){
    const overlap=v.reduce((n,g)=>n+(set.has(g)?weight(g):0),0);
@@ -58,7 +69,7 @@ function openAssistant(){
  $('query').oninput=()=>$('answer').replaceChildren();
  box.onclose=()=>box.replaceChildren();
  function reply(){
-  const id=classify($('query').value);
+  const id=classify($('query').value),hint=id==='civic'?civicHint($('query').value):'';
   const child=t('In India call Child Helpline 1098 directly for a lost child or a child in distress. For immediate danger call 112. Do not wait for this app. Keep names, locations and photos off the public board.','भारत में खोए या संकट में बच्चे की मदद के लिए सीधे 1098 पर कॉल करें। तुरंत खतरा हो तो 112। ऐप का इंतज़ार न करें। नाम, पता और फ़ोटो सार्वजनिक न करें।');
   const urgent=t('For an emergency in India, call 112 directly now. Do not wait to file a report or take a photo.','भारत में आपात स्थिति में अभी 112 पर कॉल करें। रिपोर्ट या फ़ोटो के लिए न रुकें।');
   const answers={
@@ -75,7 +86,7 @@ function openAssistant(){
   };
   const routes={private:[0,t('Private assistance','निजी सहायता')],civic:[0,t('Public hazard','सार्वजनिक खतरा')],track:[1,t('Track','स्थिति')],map:[2,t('Find help','नक्शा')],give:[4,t('Donate','दान')],voice:[0,t('Voice typing','बोलकर लिखें')],photo:[0,t('People-free public scene','बिना लोगों का दृश्य')]};
   const allowed=id==='mixed'?['private','civic']:id==='unsure'?['private','civic','track']:id==='photo'?['private','photo']:routes[id]?[id]:[];
-  $('answer').innerHTML='<p>'+answers[id]+'</p>'+allowed.map(k=>`<button data-route="${k}">${routes[k][1]} →</button>`).join('');
+  $('answer').innerHTML=(hint?'<strong>'+label(hint)+' · '+t('Public hazard','सार्वजनिक समस्या')+'</strong>':'')+'<p>'+answers[id]+'</p>'+allowed.map(k=>`<button data-route="${k}">${routes[k][1]} →</button>`).join('');
   for(const btn of box.querySelectorAll('[data-route]'))btn.onclick=async()=>{
    const k=btn.dataset.route,tab=routes[k][0];
    const target=k==='photo'?'vision':k;
@@ -87,6 +98,9 @@ function openAssistant(){
    if(page!==tab)await show(tab);
    if(tab===0){
     if(k==='voice'||k==='photo'||k!==channel)$(target).click();
+    if(k==='civic'&&hint&&$('kind')&&[...$('kind').options].some(o=>o.value===hint)){
+     $('kind').value=hint;$('kind').dispatchEvent(new Event('change'))
+    }
     goStep(2)
    }
   };
@@ -98,8 +112,9 @@ function openAssistant(){
 }
 // Keep form controls mounted while stepping back so edits and map state survive.
 let allSteps=false;
-function goStep(n,scroll=true){
+function goStep(n,scroll=true,remember=true){
  const root=$('intake');if(!root)return;
+ if(scroll&&remember&&!allSteps)visit(0,n);
  root.dataset.step=allSteps?'all':n;
  $('allSteps').textContent=allSteps?t('Step by step','एक-एक चरण'):t('Show all steps','सभी चरण');
  if(n===3||allSteps)requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
@@ -109,8 +124,13 @@ function setupSteps(civic){
  const kind=$('kind').closest('label');
  if(civic)$('needArea').prepend(kind);
  $('allSteps').onclick=()=>{allSteps=!allSteps;if(mode==='text'&&allSteps&&!$('note').value&&!$('area').value&&!$('writeNeed')?.value&&!$('more')?.querySelector('input:checked')){report();return}goStep(1)};
- $('toStart').onclick=()=>goStep(1);
- $('backDetails').onclick=()=>goStep(2);
+ function stepBack(to){
+  allSteps=false;
+  if(history.state?.depth&&history.state?.step===to+1)history.back();
+  else {visit(0,to,true);goStep(to,true,false)}
+ }
+ $('toStart').onclick=()=>stepBack(1);
+ $('backDetails').onclick=()=>stepBack(2);
  $('toPlace').onclick=()=>{
   if($('review').hidden){$('hint').scrollIntoView({block:'center'});return}
   if(civic?!$('kind').value:!checkedNeeds().length){

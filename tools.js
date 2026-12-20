@@ -80,25 +80,40 @@ function attachChat(root,c,staff){
   field.value='';await read()
  })
 }
+let conditionsTimer, weatherRequest=0, fetchingCity=null;
+async function loadConditions(city){
+ if(fetchingCity===city)return;
+ const request=++weatherRequest;
+ fetchingCity=city;
+ let reading;
+ try{reading=await api('weather',{city})}catch{reading={unavailable:true}}
+ if(request!==weatherRequest)return;
+ fetchingCity=null;
+ if(city!==targetCity)return;
+ live={...reading,city,loaded:Date.now()};
+ weather();
+}
 function weather(){
  const el=$('weather');if(!el)return;
- const city=targetCity,now=live&&live.city===city&&Date.now()-live.loaded<900000?live:null;
- el.innerHTML=`<div class="line"><b>${esc(city)}</b><span id="time">${ist()} IST</span></div>
- ${now?`<strong class="temp">${esc(now.temperature)}°C</strong><p>${esc(now.at.replace('T',' '))} IST · ${climate(now.code,now.temperature)}</p>`:`<p>${t('Current weather has not been loaded.','वर्तमान मौसम लोड नहीं किया गया।')}</p>`}
- <button id="lookup" class="outline">${t('Check current weather','वर्तमान मौसम देखें')}</button>
- <p class="note">${t('Only the city centre goes to','सिर्फ शहर का केंद्र भेजा जाता है')} <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>. ${t('No report or precise pin.','रिपोर्ट या सटीक बिंदु नहीं।')}</p>`;
- const btn=$('lookup');
- btn.onclick=()=>task(btn,async()=>{
-  const r=await api('weather',{city});
-  if(!btn.isConnected)return;
-  if(r.unavailable){live=null;weather();el.querySelector('p').textContent=t('Weather unavailable. Try again later.','मौसम उपलब्ध नहीं।');return}
-  live={...r,city,loaded:Date.now()};weather();
-  setTimeout(()=>{if(targetCity===city)weather()},900100)
- })
+ clearTimeout(conditionsTimer);
+ const city=targetCity;
+ const age=live?.city===city?Date.now()-live.loaded:Infinity;
+ const ttl=live?.unavailable?120000:900000;
+ const now=age<ttl?live:null;
+ const summary=!now?t('Checking local conditions…','स्थानीय स्थिति जाँच रहे हैं…'):now.unavailable?t('Conditions unavailable. Check reviewed reports below or on the map.','मौसम उपलब्ध नहीं है। जाँची गई सूचनाएँ नक्शे पर देखें।'):climate(now.code,now.temperature);
+ el.innerHTML=`<div class="line"><small>${t('Travel conditions','रास्ते की स्थिति')}</small><b>${esc(city)}</b></div>
+ <p role="status" id="nearStatus">${summary}</p>
+ ${now&&!now.unavailable?`<small><span class="temp">${esc(now.temperature)}°C</span> · ${esc(now.at.replace('T',' '))} IST</small>`:''}
+ <p class="note"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · ${t('City estimate only. No report or pin is sent.','केवल शहर का अनुमान। रिपोर्ट या बिंदु नहीं भेजे जाते।')}</p>
+ ${now?.unavailable?`<button id="retryWeather" class="outline">${t('Retry','दोबारा कोशिश करें')}</button>`:''}`;
+ if($('retryWeather'))$('retryWeather').onclick=()=>{live=null;weather()};
+ if(!now){loadConditions(city);return}
+ conditionsTimer=setTimeout(weather,Math.max(100,ttl-age+100))
 }
 function tutorial(){
  const dialog=$('guide');
  dialog.innerHTML=`<div class="line"><h2>${t('How to use Sahaara','सहारा का उपयोग')}</h2><button class="outline" id="backGuide">${t('Close','बंद करें')}</button></div>
+ <div class="actions" id="chapters"></div>
  <video controls playsinline preload="none" aria-label="Walkthrough" src="/winter-${hi?'hi':'en'}.mp4"></video>
  <p class="note">${t('English walkthrough · fictional examples','हिन्दी वीडियो · काल्पनिक उदाहरण')}</p>
  <ol>${[
@@ -108,7 +123,17 @@ function tutorial(){
  t('Tick all relevant needs and add a private description. Leave quantities blank if unsure.','सभी ज़रूरतें और विवरण भरें। संख्या पता नहीं तो खाली छोड़ें।'),
  t('Opt in to messaging and save your private code. Reopen Track to see questions. You can skip replies or report Still needed.','संदेश की अनुमति दें और निजी कोड रखें। ट्रैक में सवाल देखें। उत्तर वैकल्पिक है।'),
  t('Use Public hazard for closures, construction, open manholes or fog. The desk reviews before publishing. Find help shows reviewed alerts.','सड़क बंद, निर्माण, खुले मैनहोल या कोहरे की रिपोर्ट सार्वजनिक खतरे में दें। जाँच के बाद ही यह प्रकाशित होती है।'),
- t('Use Donate for a fictional offer. The Patna desk must accept it before stock changes.','दान में काल्पनिक प्रस्ताव दें। स्वीकृति पर ही स्टॉक बदलेगा।')
+ t('For a hazard, use Photo / video and choose a fictional empty street file. Confirm the suggested category yourself.','खतरे के लिए फ़ोटो या वीडियो में काल्पनिक खाली सड़क की फ़ाइल चुनें। श्रेणी खुद जाँचें।'),
+ t('Response desk lets coordinators invite one demo team at a time. If all decline, the request stays open.','डेस्क एक बार में एक संस्था से पूछती है। सभी मना करें तो भी अनुरोध खुला रहता है।'),
+ t('In Donate, describe the items, estimate how many people the food serves or count garments, then choose a pickup area or drop-off. Track with your code.','दान में सामान बताएँ। भोजन के लिए लोगों की संख्या या कपड़ों की गिनती दें। स्थान चुनें और कोड से स्थिति देखें।')
  ].map(v=>`<li>${v}</li>`).join('')}</ol>`;
+ const movie=dialog.querySelector('video');
+ const chapters={"en": [0.0, 28.2, 44.33, 68.6, 83.8, 112.67, 133.0, 148.53], "hi": [0.0, 26.53, 41.93, 67.53, 82.67, 111.2, 132.2, 146.13]};
+ const labels=hi?['शुरू करें','निजी मदद','स्थान','स्थिति','खतरा और फ़ाइल','नक्शा','डेस्क','दान']:['Start','Private help','Location','Track','Hazards & files','Map','Desk','Donate'];
+ labels.forEach((name,i)=>{
+  const btn=document.createElement('button');btn.className='outline';btn.textContent=name;
+  btn.onclick=()=>{movie.currentTime=chapters[hi?'hi':'en'][i];movie.play().catch(()=>{});movie.scrollIntoView({block:'nearest'})};
+  $('chapters').append(btn)
+ });
  $('backGuide').onclick=()=>dialog.close();dialog.onclose=()=>dialog.querySelector('video').pause();dialog.showModal()
 }

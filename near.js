@@ -17,14 +17,20 @@ function baseMap(el,center,z){
  return m
 }
 function streets(m,btn){
+ let tiles;
  btn.onclick=()=>{
-  btn.disabled=true;
-  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,updateWhenIdle:true,keepBuffer:1,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'});
-  tiles.on('tileerror',()=>{btn.textContent=t('Some streets unavailable','कुछ सड़कें उपलब्ध नहीं')});
-  tiles.addTo(m);btn.textContent=t('Street layer on','सड़कें चालू')
- }
+  if(tiles)m.removeLayer(tiles);
+  btn.hidden=true;
+  tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,updateWhenIdle:true,keepBuffer:1,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>'});
+  tiles.on('tileerror',()=>{btn.hidden=false;btn.textContent=t('Retry street map','सड़कें फिर दिखाएँ')});
+  tiles.addTo(m)
+ };
+ const observer=new IntersectionObserver(entries=>{
+  if(entries.some(e=>e.isIntersecting)){observer.disconnect();btn.click()}
+ });
+ observer.observe(m.getContainer())
 }
-function streetButton(){return `<button type="button" class="outline streets">${t('Load streets online','सड़कें ऑनलाइन दिखाएँ')}</button><p class="note">${t('Optional. OpenStreetMap receives the viewed map tiles and your IP. Zooming in can reveal the vicinity.','वैकल्पिक। OpenStreetMap को दिखाए गए क्षेत्र और आईपी का पता चलता है।')}</p>`}
+function streetButton(){return `<button type="button" class="outline streets">${t('Load streets online','सड़कें ऑनलाइन दिखाएँ')}</button><p class="note">${t('OpenStreetMap receives the viewed map tiles and your IP. Zooming in can reveal the vicinity.','OpenStreetMap को दिखाए गए क्षेत्र और आईपी का पता चलता है।')}</p>`}
 function dot(m,p){
  return L.circleMarker(p,{radius:9,color:'#fff',weight:3,fillColor:'#b13d20',fillOpacity:1}).addTo(m)
 }
@@ -46,7 +52,7 @@ async function attachPicker(id){
  selected.classList.add('mapSelection');
  el.querySelector('#street').after(selected);
  const input=$('searchArea'),hits=$('hits'),hint=$('placeHint'),share=$('sharePin');
- const map=baseMap($('street'),[25.606,85.126],12);
+ const map=baseMap($('street'),point||[25.606,85.126],13);
  streets(map,el.querySelector('.streets'));
  let marker,revision=0;
  const all=await cities;
@@ -69,7 +75,7 @@ async function attachPicker(id){
   marker=dot(map,center);
   map.setView(center,manual?Math.max(map.getZoom(),12):13);
   hint.textContent=t('Check selection · ','चयन जाँचें · ')+tr(name)+(manual?t(' · approximate area',' · अनुमानित क्षेत्र'):'');
-  const city=nearestPlace(all,...center)[0];
+  const city=all[name]?name:nearestPlace(all,...center)[0];
   targetCity=data.areas.includes(name)?'Patna':city;
   weather();
   if(id==='area')destination()
@@ -84,7 +90,7 @@ async function attachPicker(id){
  }
  target.onchange=()=>set(target.value);
  if(town&&!target.value&&id==='area')set(town);
- if(target.value)set(target.value);else if(town&&id==='area')set(town);else if(point)map.setView(point,11);
+ if(target.value)set(target.value);else if(town)set(town);else if(point)map.setView(point,11);
  const aliases={'bangalore':'Bengaluru','bombay':'Mumbai','calcutta':'Kolkata','पटना':'Patna','मुंबई':'Mumbai','दिल्ली':'Delhi','बिहटा':'Bihta','बेंगलुरु':'Bengaluru'};
  input.oninput=()=>{
   invalidate();target.value='';hits.replaceChildren();
@@ -105,13 +111,8 @@ async function attachPicker(id){
   if(!navigator.geolocation)return fail();
   navigator.geolocation.getCurrentPosition(({coords:c})=>{if(el.isConnected&&!target.disabled&&stamp===revision)choose(c.latitude,c.longitude,c.accuracy)},fail,{timeout:10000,maximumAge:0,enableHighAccuracy:true})
  };
- const offline=L.layerGroup().addTo(map);
- map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> · © OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>');
- if(!offlineRoads)offlineRoads=(await (await fetch('/roads.json')).json()).ways;
+ await localRoads(map,el);
  if(!el.isConnected)return;
- const renderer=L.canvas();
- const shape=offlineRoads.filter(([k])=>k!=='minor').map(([,line])=>line.map(([x,y])=>[y,x]));
- L.polyline(shape,{color:'#b0bfb7',weight:1,interactive:false,renderer,pane:'tilePane'}).addTo(offline);
  let layer=L.layerGroup().addTo(map);
  function labels(){
   layer.clearLayers();
@@ -127,4 +128,13 @@ async function attachPicker(id){
   }
  }
  map.on('moveend',labels);labels()
+}
+async function localRoads(map,el){
+ const offline=L.layerGroup().addTo(map);
+ map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> · © OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>');
+ if(!offlineRoads)offlineRoads=(await (await fetch('/roads.json')).json()).ways;
+ if(!el.isConnected)return;
+ const renderer=L.canvas();
+ const shape=offlineRoads.filter(([k])=>k!=='minor').map(([,line])=>line.map(([x,y])=>[y,x]));
+ L.polyline(shape,{color:'#96aba1',weight:1.5,interactive:false,renderer,pane:'tilePane'}).addTo(offline);
 }

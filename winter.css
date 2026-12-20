@@ -84,7 +84,7 @@ header #learn{margin-left:auto;text-decoration:underline;text-underline-offset:3
 .heroActions button{background:transparent;color:white;font-size:16px;border-radius:40px;padding:0;gap:9px}
 .heroActions #begin{background:var(--accent);color:#132f22;padding:14px 23px}
 #begin span{font-size:20px;line-height:1}
-#guideCTA span{display:grid;place-items:center;height:32px;width:32px;border-radius:100%;border:1px solid currentColor;font-size:11px}
+#goHazard span{display:grid;place-items:center;height:32px;width:32px;border-radius:100%;border:1px solid currentColor;font-size:11px}
 #nav{background:transparent;box-shadow:none;width:100%;max-width:none;gap:7px;border:0;border-bottom:1px solid #c6ccbf;border-radius:0;margin:0 auto 25px;padding:9px 0}
 #nav button{font-size:16px;font-weight:600;color:var(--forest);border-radius:36px;min-height:46px}
 #nav button.on,#intake .switch .on{background:var(--forest);color:white}
@@ -267,8 +267,8 @@ body[data-view="0"] #hero{overflow:hidden;position:relative;padding:0;isolation:
 #hero .cover #seasonLine{color:#573126;max-width:none;font:italic 500 clamp(20px,1.85vw,33px)/1.32 Georgia,serif;margin:12px auto 24px}
 #hero .heroActions{justify-content:center;gap:12px;flex-wrap:wrap}
 #hero .heroActions button{border-radius:40px;background:#174d3e;color:#fffaf0;padding:13px 21px;font-weight:650;border:2px solid #174d3e}
-#hero #guideCTA{background:transparent;color:#174d3e}
-#hero #guideCTA span{border-color:currentColor}
+#hero #goHazard{background:transparent;color:#174d3e}
+#hero #goHazard span{border-color:currentColor}
 .film{display:grid;grid-template-columns:4fr 5fr;gap:6%;margin:52px auto 0;align-items:center;max-width:1130px;padding:0 2% 52px;border-bottom:1px dashed #b68663}
 .film small,#overview .journey small{color:var(--brick);font-weight:750;letter-spacing:.12em;text-transform:uppercase}
 #overview .film h2{color:var(--ink);font:700 clamp(36px,4vw,64px)/1.03 Georgia,serif;margin:16px 0;letter-spacing:-.04em}
@@ -277,8 +277,8 @@ body[data-view="0"] #hero{overflow:hidden;position:relative;padding:0;isolation:
 #filmLink{background:transparent;color:#17523f;border:0;border-bottom:2px solid currentColor;padding:4px 0;border-radius:0}
 #filmPoster{position:relative;display:block;isolation:isolate;border:0;background:#542d22;padding:0;width:100%;aspect-ratio:1.58;overflow:hidden;border-radius:50% 50% 16px 16px / 42% 42% 16px 16px;box-shadow:8px 8px 0 #edaa47}
 #filmPoster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:90% center}
-#filmPoster span{position:absolute;left:12%;bottom:15%;display:grid;place-items:center;background:#fff3d6;color:#a53b1d;border-radius:50%;width:68px;height:68px;font-size:26px;padding-left:4px;box-shadow:0 0 0 8px #fff3d64d}
-#filmPoster:hover span{background:#ffce68}
+
+
 #overview .journey h2,#stories .story:not(.haze) h2{color:var(--ink)}
 #overview .routeSteps b{color:var(--brick)}
 #stories .story:nth-child(even){background:#ffebc6}
@@ -301,3 +301,81 @@ body[data-view="0"] #hero{overflow:hidden;position:relative;padding:0;isolation:
  .film .intro{font-size:16px}
 }
 @media(prefers-reduced-motion:no-preference){#filmPoster img{transition:transform .45s}#filmPoster:hover img{transform:scale(1.035)}}
+
+@font-face{font-family:Berkshire;src:url('/berkshireswash.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Gotu;src:url('/gotu.ttf') format('truetype');font-display:swap}
+body[data-view="0"] header{background:#1d1222}
+body[data-view="0"] #identity{background:#291429;position:relative;padding:clamp(34px,3.1vw,64px) 0 5px;isolation:isolate}
+#identity #word{font-family:Berkshire,Georgia,serif;letter-spacing:0}
+#word .letters{display:grid;justify-items:center;line-height:1.05;text-align:center;font-family:Berkshire,Georgia,serif;font-weight:400;letter-spacing:0}
+#word .letters small{color:inherit;font:400 .49em/1.25 Gotu,"Nirmala UI",sans-serif;letter-spacing:0;margin-top:.18em;text-transform:none}
+body[data-view="0"] #identity #word{font-size:clamp(48px,5.25vw,89px);color:#fff2d6;gap:.21em;position:relative}
+body[data-view="0"] #identity #word svg{background:#fff2d6;padding:.055em;border-radius:50%;width:1.14em;height:1.14em}
+.gar,.stars,.kinara{position:absolute;left:0;width:100%;pointer-events:none;display:block}
+#identity .gar{top:0;z-index:-1}
+body[data-view="0"] #hero{background:linear-gradient(#291429 0%,#562038 42%,#b75343 83%,#4b2640);border:0;padding:0}
+#hero #art{position:absolute;inset:0;height:100%;overflow:hidden}
+#art .stars{top:-4.8vw}
+#art .kinara{bottom:-1px}
+#hero .cover{width:64%;padding:clamp(22px,2.35vw,42px) 0 14vw}
+#hero #condition{display:none}
+#hero #motto:lang(hi){font-size:clamp(37px,4.15vw,73px);color:#fff3da;margin:0 auto 14px}
+#hero #motto em{color:#ffcc84}
+#hero .cover #seasonLine{color:#fff0d4;font-size:clamp(20px,1.9vw,33px);margin:10px auto 26px}
+#hero .heroActions #begin{color:#36182b;background:#ffcf87;border:1px solid #ffcf87}
+#hero .heroActions #goHazard{color:#fff4da;border:1px solid #f5cfadbb;background:#30122755}
+@media(max-width:740px){
+ #hero .cover{width:98%;padding:26px 0 36vw}
+ #hero #motto:lang(hi){font-size:clamp(30px,8.3vw,46px)}
+ #hero .cover #seasonLine{font-size:clamp(17px,4.7vw,24px);margin-bottom:21px}
+ #hero .heroActions{gap:9px}
+ #hero .heroActions button{padding:9px 12px;font-size:clamp(12px,3.1vw,15px)}
+ body[data-view="0"] #identity{padding:48px 0 4px}
+ #identity .gar{height:70px;width:100%}
+ #art .stars{top:-10vw;left:10%;width:100%}
+ #art .kinara{width:100%;height:34vw}
+
+}
+@keyframes drift{from{transform:translateX(-23px)}to{transform:translateX(23px)}}
+@keyframes ripple{from{transform:translateX(-15px)}to{transform:translateX(20px)}}
+@keyframes float{from{transform:translateY(-1.8px)}to{transform:translateY(1.8px)}}
+@keyframes flicker{0%,100%{opacity:.95;transform:skewX(-4deg)}45%{opacity:.78;transform:skewX(4deg)}}
+@keyframes steam{0%{transform:translateY(5px);opacity:0}45%{opacity:.65}100%{transform:translateY(-12px);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ .kinara .drift{animation:drift var(--period) ease-in-out var(--delay) infinite alternate}
+ .kinara .waves{animation:ripple 9s ease-in-out infinite alternate}
+ .kinara .bob,.kinara .shikara{animation:float 2.4s ease-in-out var(--delay,0s) infinite alternate}
+ .kinara .flame{animation:flicker 2.6s var(--delay) infinite}
+ .kinara .steam{animation:steam 4.6s ease-out infinite}
+ .kinara g:nth-of-type(2) .steam{animation-delay:-1.8s}
+
+}
+
+.heroLinks,.examples{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.heroLinks{margin-top:12px}
+.heroLinks button{background:transparent;color:#fff6dc;border:0;padding:7px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.examples button{background:transparent;color:#512936;border:1px solid #a4786a;border-radius:40px}
+.examples button[aria-pressed=true]{background:#522239;color:#fff2d7}
+#appBack{display:block;margin:14px 0;background:none;color:#712b40;padding:8px 0}
+#appBack[hidden]{display:none}
+#filmPoster{cursor:default}
+#rail #weather{background:#f8ead9}
+#rail #weather .temp{font-size:20px}
+#journeyNote{color:#673446}
+#nearStatus{margin:10px 0;font-size:15px}
+#intake,#map,.stepbar{scroll-margin-top:12px}
+@media(max-width:740px){#hero .heroActions button{font-size:clamp(12px,3.5vw,15px);padding:11px 10px}.heroLinks{gap:5px}.heroLinks button{font-size:13px}}
+
+html{scroll-padding:64px 0 80px}
+#cornerBrand{position:fixed;top:9px;left:12px;z-index:1350;background:#301527;color:#fff3de;padding:7px 16px 7px 8px;display:flex;align-items:center;gap:8px;font:24px Berkshire,Georgia;border-radius:40px;box-shadow:0 3px 14px #210c2320}
+#cornerBrand svg{width:34px;height:34px;padding:2px;background:#fff2d6;border-radius:50%}
+#cornerBrand[hidden]{display:none}
+#askAI{position:fixed;z-index:1350;right:16px;bottom:max(14px,env(safe-area-inset-bottom));margin:0;background:#37172d;color:#fff4dc;box-shadow:0 4px 18px #1f0f2e33;border:2px solid #ffeac9}
+body{padding-bottom:80px}
+
+@media(max-width:700px){
+ #cornerBrand{font-size:19px;top:5px;left:6px;padding:5px 10px 5px 5px}
+ #cornerBrand svg{width:28px;height:28px}
+ #askAI{right:7px;bottom:7px;padding:8px 12px;font-size:13px}
+ body{padding-bottom:64px}
+}

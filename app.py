@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from service.router import handler, AREAS, KINDS
 from context_local import weather, capabilities, infer
 from service import referral
-from service.router import LOCAL, INDIA
+from service.router import LOCAL, INDIA, distance
 import conversations as chat
 import outreach
 from service.civic import handler as route, DESKS
@@ -28,6 +28,9 @@ def init():
         CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY,name,area,kind,stock INTEGER CHECK(stock>=0));
         CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY,desk TEXT,engine TEXT,changed REAL);
         CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY, band TEXT, consent INTEGER, question INTEGER DEFAULT 0, outcome TEXT DEFAULT '');
+        CREATE TABLE IF NOT EXISTS requested_supplies(id TEXT, kind TEXT, PRIMARY KEY(id,kind));
+        CREATE TABLE IF NOT EXISTS allocated_offers(id TEXT PRIMARY KEY, team TEXT);
+        CREATE TABLE IF NOT EXISTS offer_details(id TEXT PRIMARY KEY, kind TEXT, note TEXT, reason TEXT);
         CREATE TABLE IF NOT EXISTS pickups(id TEXT PRIMARY KEY, area TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS offers(id TEXT PRIMARY KEY, partner INTEGER, qty INTEGER, created REAL, status TEXT);
         CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY,area,kind,qty,created,status,partner,km,flag);
@@ -75,7 +78,7 @@ def draft(message):
 
 def suggest(message):
     text=' '+message.casefold().strip(' .!?।')+' '
-    if re.search(r'ambulance|accident|crash|bleeding|injured|unconscious|emergency|दुर्घटना|हादसा|घायल|बेहोश|एम्बुलेंस|एक्सीडेंट|खून|चोट|behosh|hadsa|ghayal',text):
+    if re.search(r'trapped|pinned under|दबा हुआ|फँस|फंस|ambulance|accident|crash|bleeding|injured|unconscious|emergency|दुर्घटना|हादसा|घायल|बेहोश|एम्बुलेंस|एक्सीडेंट|खून|चोट|behosh|hadsa|ghayal',text):
         return {'urgent':True}
     try:
         return draft(message)
@@ -94,11 +97,12 @@ def suggest(message):
         'Street waste':['garbage','waste','rubbish','trash','kachra','kooda','कचरा','कूड़ा'],
         'Road damage':['pothole','damaged road','road damage','gaddha','गड्ढा','गड्ढे','सड़क टूटी','सड़क टूटी'],
         'Road closure':['road closed','road closure','road is closed','रास्ता बंद'],
-        'Construction':['construction','निर्माण'],
+        'Fallen tree':['fallen tree','tree fell','tree has fallen','tree is down','tree down','tree blocking','ped gir','ped gira','पेड़ गिरा','पेड़ गिर','गिरा पेड़'],
+        'Construction':['construction','roadwork','roadworks','निर्माण','सड़क बन रही है'],
         'Open manhole':['open manhole','खुला मैनहोल'],
         'Thunderstorm':['thunderstorm','storm','आंधी','आँधी'],
         'Felt shaking':['earthquake','tremors','भूकंप'],
-        'Blocked road':['road blocked','blocked road','road band','सड़क बंद'],
+        'Blocked road':['road blocked','road is blocked','blocked road','sadak band','road band','सड़क बंद'],
         'Dense fog':['fog','kohra','कोहरा']}
     vocabulary.update({
         'Warm clothing':['clothing','winter wear','sweaters','sweater','clothes','kapde','kapda','kapdon','kapdey','kapre','कपड़े','कपड़े','कपड़ों','कपडे','स्वेटर'],
@@ -113,6 +117,9 @@ def suggest(message):
         'Child safety':['child','children','बच्चे','बच्चा','बच्ची','bachcha','bachche']
     })
     labels=[k for k,words in vocabulary.items() if any(re.search(r'(?<!\w)'+re.escape(w)+r'(?!\w)',text) for w in words)]
+    if re.search(r'(?<!\w)(tree|trees|ped|पेड़|पेड़|पेड़ो|पेड़़)(?!\w)',text) and re.search(r'fallen|fell|down across|uproot|block|gir[ae]?|गिर|उखड़',text):
+        if 'Fallen tree' not in labels:labels.append('Fallen tree')
+    if 'Fallen tree' in labels:labels=[k for k in labels if k not in ('Blocked road','Road closure')]
     areas=[a for a,h in AREA_NAMES.items() if a.casefold() in text or h in text]
     areas.extend(a for a in LOCAL if a not in AREA_NAMES and a.casefold() in text)
     if 'Welfare check' in labels and len(labels)>1:labels.remove('Welfare check')
@@ -160,15 +167,69 @@ def receipt(db,ident,desk):
     db.execute('INSERT INTO decisions VALUES(?,?,?,?)',(ident,desk,engine,time.time()))
     return engine
 
+WEATHER_CODES={'Dense fog':{45,48},'Thunderstorm':{95,96,99}}
+
+def weather_city(area):
+    return 'Patna' if area in LOCAL else area
+
+def requested_team(db,offer):
+    # Recheck the team's outstanding request while accepting, under the same write lock.
+    origin=offer['pickup'] or offer['area']
+    if origin not in AREAS:return None
+    requests=db.execute('''SELECT c.id,c.area,o.target FROM requested_supplies s
+        JOIN cases c ON s.id=c.id JOIN outreach o ON o.id=c.id
+        WHERE c.status='Acknowledged' AND s.kind=? ORDER BY c.created''',(offer['kind'],))
+    return next((dict(row) for row in requests if weather_city(row['area'])==weather_city(origin)
+                 and distance(origin,row['area'])<=45),None)
+
+def donation_match(db,partners,kind,pickup):
+    # Assign each open request to its closest compatible demo desk for demand estimation.
+    hubs=[p for p in partners if p['kind']==kind]
+    demand={p['id']:0 for p in hubs}
+    if not hubs:return None,'Manual review'
+    for area,qty in db.execute("SELECT area,qty FROM cases WHERE kind=? AND status IN ('Review','Needs coordinator') AND qty IS NOT NULL",(kind,)):
+        nearest=min(hubs,key=lambda p:distance(area,p['area']))
+        if distance(area,nearest['area'])<=25:demand[nearest['id']]+=qty
+    eligible=[p for p in hubs if not pickup or distance(pickup,p['area'])<=25]
+    if not eligible:return None,'Outside pilot area'
+    def priority(p):
+        need=demand[p['id']]
+        return (-max(0,need-p['stock']),-need,p['stock'],distance(pickup,p['area']) if pickup else 0,p['id'])
+    best=min(eligible,key=priority)
+    gap,need=priority(best)[:2]
+    return best['id'],('Stock shortage' if gap else 'Open requests' if need else 'Lowest available stock')
+
+def city_weather(city):
+    return weather() if city=='Patna' else weather(*INDIA[city])
+
+def supports_hazard(kind,reading):
+    if kind not in WEATHER_CODES or reading.get('code') not in WEATHER_CODES[kind]:return False
+    # Open-Meteo timestamps are requested in India Standard Time.
+    from datetime import datetime,timezone,timedelta
+    try:
+        stamp=datetime.fromisoformat(reading['at'])
+        if stamp.tzinfo is None:stamp=stamp.replace(tzinfo=timezone(timedelta(hours=5,minutes=30)))
+        return 0<=time.time()-stamp.timestamp()<=1800
+    except (TypeError,ValueError,KeyError):return False
+
 def publish(db,ident):
+    # Fetch at most once outside the write transaction. Never accept client weather as proof.
+    initial=db.execute("SELECT area,kind FROM cases WHERE id=? AND status='Review'",(ident,)).fetchone()
+    reading={}
+    if initial and initial['kind'] in WEATHER_CODES and outreach.confirmations(db,initial['area'],initial['kind'])<2:
+        reading=city_weather(weather_city(initial['area']))
     def check():
-        row=db.execute("SELECT area,kind FROM cases WHERE id=? AND status='Review'",(ident,)).fetchone()
+        row=db.execute("SELECT area,kind,created FROM cases WHERE id=? AND status='Review'",(ident,)).fetchone()
         if not row or row['kind'] not in DESKS:
             raise ValueError('Only an open public hazard can be published.')
-        if row['kind'] in ('Thunderstorm','Dense fog','Felt shaking'):
-            if outreach.confirmations(db,row['area'],row['kind'])<2:
-                raise ValueError('Wait for a second session to report this issue in the same area within 30 minutes.')
-        return dict(row)
+        area,kind=row['area'],row['kind']
+        if kind in (*WEATHER_CODES,'Felt shaking'):
+            match=initial and (area,kind)==tuple(initial) and supports_hazard(kind,reading)
+            if row['created']<=time.time()-1800:
+                raise ValueError('This sighting is over 30 minutes old. A fresh report is required.')
+            if not match and outreach.confirmations(db,area,kind)<2:
+                raise ValueError('No matching current conditions. Wait for a second session in the same area within 30 minutes.')
+        return dict(area=area,kind=kind)
     event=check()
     desk=invoke('Route',route,event)['desk']
     db.execute('BEGIN IMMEDIATE')
@@ -179,7 +240,7 @@ def publish(db,ident):
 
 def refer(db,ident,invite=False):
     def check():
-        row=db.execute("SELECT area,kind FROM cases WHERE id=? AND status='Review' AND qty IS NULL",(ident,)).fetchone()
+        row=db.execute("SELECT area,kind FROM cases WHERE id=? AND status='Review' AND (qty IS NULL OR ? )",(ident,invite)).fetchone()
         if not row or row['kind'] not in referral.DESKS:
             raise ValueError('Only a private assessment can be referred.')
         event=dict(row)
@@ -228,12 +289,12 @@ def reserve(db,ident):
     return dict(status='Reserved',engine=receipt(db,ident,desk))
 
 def action(op,d,key=''):
-    if op in ('invite','take','pass','pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
+    if op in ('requestSupplies','inventory','invite','take','pass','pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
         raise ValueError('Enter the desk key printed in your terminal.')
     if op=='weather':
         city=d.get('city','Patna')
         if not isinstance(city,str) or city not in INDIA:raise ValueError('Choose a weather city.')
-        return weather() if city=='Patna' else weather(*INDIA[city])
+        return city_weather(city)
     if op=='suggest':
         return suggest(str(d.get('message','')))
     if op=='draft':
@@ -250,35 +311,44 @@ def action(op,d,key=''):
         def rows(sql,args=()):
             return [dict(r) for r in db.execute(sql,args)]
         partners=rows('SELECT * FROM partners')
+        if op=='inventory':return partners
         if op=='public':
-            return dict(directory=outreach.DIRECTORY,areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),partners=partners,desks=DESKS,
-                        alerts=rows("SELECT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
-                                    "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>?",(*HAZARDS,time.time()-7200,)),
+            return dict(directory=outreach.directory(d.get('city') if isinstance(d.get('city'),str) and d.get('city') else 'Patna'),areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),desks=DESKS,
+                        alerts=rows("SELECT DISTINCT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
+                                    "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>? AND (kind NOT IN ('Dense fog','Thunderstorm','Felt shaking') OR created>?)",(*HAZARDS,time.time()-7200,time.time()-1800)),
                         engine='AWS SAM local (configured)' if SAM else 'Local Python')
         ident=d.get('id','')
         if op=='offer':
-            partner,qty=d.get('partner'),d.get('qty')
-            if (type(qty)!=int or not 1<=qty<=100 or type(partner)!=int or
-                not any(p['id']==partner and p['kind'] in ('Blankets','Meals') for p in partners)):
-                raise ValueError('Choose a donation hub and 1 to 100 units.')
-            pickup=d.get('pickup','')
-            if pickup!='' and pickup not in AREAS:
-                raise ValueError('Select a pickup area or drop off at the hub.')
+            kind,qty,pickup,note=(d.get('kind'),d.get('qty'),d.get('pickup',''),d.get('note',''))
+            if 'partner' in d or kind not in ('Blankets','Meals','Warm clothing','Other supplies'):
+                raise ValueError('Choose a supply type. Sahaara selects the desk.')
+            if type(qty)!=int or not 1<=qty<=100 or not isinstance(pickup,str) or (pickup and pickup not in AREAS):
+                raise ValueError('Check the quantity and collection area.')
+            if not isinstance(note,str) or len(note)>200 or (kind=='Other supplies' and not note.strip()) or re.search(r'@|https?://|(?:\d[ .+-]*){7}',note):
+                raise ValueError('Describe the items only. Leave out contact details and addresses.')
+            partner,reason=donation_match(db,partners,kind,pickup)
             ident='offer-'+secrets.token_urlsafe(16)
             db.execute("INSERT INTO offers VALUES(?,?,?,?,'Review')",(ident,partner,qty,time.time()))
+            db.execute('INSERT INTO offer_details VALUES(?,?,?,?)',(ident,kind,note.strip(),reason))
             if pickup:db.execute('INSERT INTO pickups VALUES(?,?)',(ident,pickup))
-        offers_sql='''SELECT o.*,p.kind,p.area,1 AS offer,x.area AS pickup FROM offers o
-                      LEFT JOIN pickups x ON x.id=o.id
-                      JOIN partners p ON p.id=o.partner'''
+        offers_sql="""SELECT o.*,COALESCE(d.kind,p.kind) AS kind,COALESCE(p.area,x.area,'Coordinator') AS area,
+                      d.note,d.reason,1 AS offer,x.area AS pickup FROM offers o
+                      LEFT JOIN pickups x ON x.id=o.id LEFT JOIN offer_details d ON d.id=o.id
+                      LEFT JOIN partners p ON p.id=o.partner"""
         if op=='history':
             return rows('SELECT c.status,c.kind,c.area,c.qty,d.desk,d.engine,c.km,d.changed FROM decisions d JOIN cases c ON c.id=d.id ORDER BY d.changed DESC LIMIT 20')
         if op=='desk':
             pending=rows(offers_sql+" WHERE o.status='Review' ORDER BY o.created DESC")
             entries=rows("SELECT c.*,o.band,o.consent,o.question,o.outcome,d.engine,d.desk FROM cases c LEFT JOIN observations o ON o.id=c.id LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Checking','Invited','Needs coordinator','Reserved','Referred','Published','Acknowledged') ORDER BY created DESC")
+            for offer in pending:
+                team=requested_team(db,offer)
+                if team:offer['requestedBy']=team['target']
             for item in entries:
+                item['requested']=[row[0] for row in db.execute('SELECT kind FROM requested_supplies WHERE id=?',(item['id'],))]
                 item.update(chat.details(db,item['id']))
                 item.update(outreach.details(db,item['id']))
                 if item['kind'] in ('Thunderstorm','Dense fog','Felt shaking'):
+                    item['weatherCity']=weather_city(item['area'])
                     item['sightings']=outreach.confirmations(db,item['area'],item['kind'])
             return pending+entries
         if op in ('track','offer','credit','decline') and str(ident).startswith('offer-'):
@@ -287,11 +357,19 @@ def action(op,d,key=''):
                 raise ValueError('Check your tracking code.')
             offer=found[0]
             if op in ('track','offer'):
-                return (dict(pickup=offer['pickup']) if offer['pickup'] else {}) | {k:offer[k] for k in ('id','area','kind','qty','status','offer')}
+                allocated=db.execute('SELECT team FROM allocated_offers WHERE id=?',(ident,)).fetchone()
+                return (dict(recipient=allocated[0]) if allocated else {}) | (dict(pickup=offer['pickup']) if offer['pickup'] else {}) | {k:offer[k] for k in ('id','area','kind','qty','status','offer')}
             if offer['status']!='Review':
                 raise ValueError('Offer already reviewed.')
             status='Accepted' if op=='credit' else 'Declined'
             if op=='credit':
+                team=requested_team(db,offer)
+                if d.get('requestedBy')!=(team and team['target']):
+                    raise ValueError('Demand changed. Reload the response desk before accepting.')
+                if team:
+                    db.execute('INSERT INTO allocated_offers VALUES(?,?)',(ident,team['target']))
+                    db.execute('DELETE FROM requested_supplies WHERE id=? AND kind=?',(team['id'],offer['kind']))
+            if op=='credit' and offer['partner'] is not None:
                 db.execute('UPDATE partners SET stock=stock+? WHERE id=?',(offer['qty'],offer['partner']))
             db.execute('UPDATE offers SET status=? WHERE id=?',(status,ident))
             return dict(status=status)
@@ -324,6 +402,13 @@ def action(op,d,key=''):
         if not found:
             raise ValueError('Check your tracking code.')
         c=found[0]
+        if op=='requestSupplies':
+            team=outreach.details(db,ident).get('target')
+            kind=d.get('kind')
+            if not team or team!=d.get('target') or c['status']!='Acknowledged' or kind not in ('Blankets','Meals','Warm clothing') or kind not in chat.details(db,ident).get('needs',[]):
+                raise ValueError('Only an accepting demo team can flag a matching supply need.')
+            db.execute('INSERT OR IGNORE INTO requested_supplies VALUES(?,?)',(ident,kind))
+            return {'requested':kind}
         if op in ('take','pass'):return outreach.respond(db,c,d,op=='take')
         observation=rows('SELECT band,consent,question,outcome FROM observations WHERE id=?',(ident,))
         if op in ('pin','revoke','thread','question','reply','verify'):
@@ -366,6 +451,7 @@ def action(op,d,key=''):
         if status in ('Resolved','Dismissed') and observation:
             if observation[0]['question'] or chat.details(db,ident).get('pending'):
                 raise ValueError('An unanswered question requires a reply or team verification first.')
+            db.execute('DELETE FROM requested_supplies WHERE id=?',(ident,))
             chat.forget(ident)
         if status in ('Resolved','Dismissed'):
             db.execute("UPDATE observations SET question=0,outcome='' WHERE id=?",(ident,))
@@ -391,6 +477,8 @@ class Web(BaseHTTPRequestHandler):
             assets['/'+file]=(file,'text/css' if file.endswith('css') else 'text/javascript')
         for name in ('winter.js','guide-ai.js','season.js','near.js','winter.css','tools.js','winter-en.mp4','winter-hi.mp4'):
             assets['/'+name]=(name,'video/mp4' if name.endswith('.mp4') else 'text/css' if name.endswith('.css') else 'text/javascript')
+        for font in ('gotu.ttf','berkshireswash.ttf'):
+            assets['/'+font]=(font,'font/ttf')
         if self.path in assets:
             name,mime=assets[self.path]
             if (ROOT/name).is_file():self.reply(200,(ROOT/name).read_bytes(),mime)
@@ -473,7 +561,7 @@ def serve(port=8765,window=False):
         raise SystemExit(f'Cannot bind to 127.0.0.1:{port}. Check for another running demo.') from err
     with server:
         init()
-        print('Simulation inventory:',[(p['name'],p['stock']) for p in action('public',{})['partners']])
+        print('Simulation inventory:',[(p['name'],p['stock']) for p in action('inventory',{},KEY)])
         print(f'Open http://127.0.0.1:{port}   |   Desk key:',KEY,flush=True)
         if window:open_window(port)
         try:

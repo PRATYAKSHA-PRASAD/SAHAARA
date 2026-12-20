@@ -57,7 +57,7 @@ def check(browser,port):
     click('Help received')
     expect(p.locator('#outcome button')).to_have_count(0)
     assert not app.action('public',{})['alerts']
-    assert [p['stock'] for p in app.action('public',{})['partners']]==[r[-1] for r in app.SEED]
+    assert [p['stock'] for p in app.action('inventory',{},app.KEY)]==[r[-1] for r in app.SEED]
     print('Private assessment, question, reply, reopening and confirmation passed. Stock unchanged.')
     p.close()
 if __name__=='__main__':

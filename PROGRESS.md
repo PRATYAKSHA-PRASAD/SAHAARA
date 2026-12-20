@@ -1,3 +1,12 @@
+# Sahaara · 20 December 2026 · local release
+Check-in confirmed by Pratyaksha. Target 21:00 IST. No publication, deployment or submission. Approved direction is winter only, Kinara, fixed Hindi headline, Berkshire Swash and Gotu, three-person heart logo and dialogue S.
+- Sahaara-PreAWS-Final.zip has 69 source and asset files. SHA256 6a2947dd9aa37ddf1b76ed6f8bf3d55f82dbf014a02eb9cb65d0f5ef8bbf068d. Extraction verified byte for byte. Extracted tests passed 46 unit tests, campaign checks and desktop/mobile ui_check. Draft benchmark 10/10 clear and 16/16 deferred on development fixtures. Synthetic matching 724 fillable out of 1500.
+- Local SAM Docker tested Match on desktop and mobile including the shortage path, Route and a Delhi Refer workflow. Local UI verified one invitation, decline, acceptance, team meal demand, matching offer, private tracking, Back and corner controls. Removed public inventory. Current city desk list is fictional. No live NGO data.
+- Map check and photo and video tests passed with local models. Assistant got 37/37 scripted prompts including fallen trees. Narrated English and Hindi tutorials decoded and chapter playback tested. Cursor timing follows narration segments. Human review of speech and timing remains. Speech quality on personal recordings and live tile availability can vary.
+- Next actions are review recording kit, record actual SAM proof, inspect licences and privacy, and publish only with permission. Keep the pre-cloud build separate. After event evaluate service coverage, weather corroboration and abuse resistance, voluntary NGO onboarding, volunteer roles and actual outcomes. No real data before production privacy and security review.
+
+## Earlier checkpoints
+
 # Sahaara · December 18, 2026 IST
 
 ## Guided edition · 19 December 2026

@@ -5,6 +5,7 @@ else:
     from router import AREAS
 
 DESKS = {
+    'Fallen tree': 'Road access desk',
     'Road closure': 'Road access desk',
     'Construction': 'Road maintenance desk',
     'Open manhole': 'Sanitation desk',

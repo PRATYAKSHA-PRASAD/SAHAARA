@@ -13,10 +13,10 @@ _weather_lock=threading.Lock()
 _worker=threading.Lock()
 
 def weather(lat=25.61,lon=85.14):
-    # Called only after the user chooses live conditions. No report or user location.
+    # Only city centres are used. No report text, device coordinates or map pins.
     with _weather_lock:
         point=(round(lat,2),round(lon,2))
-        if _cache.get('point')==point and _cache.get('until',0)>time.monotonic():return _cache['data']
+        if point in _cache and _cache[point][0]>time.monotonic():return _cache[point][1]
         url=URL.replace('25.61',str(point[0])).replace('85.14',str(point[1]))
         try:
             with urlopen(url,timeout=6) as response:
@@ -26,7 +26,8 @@ def weather(lat=25.61,lon=85.14):
             result=dict(temperature=round(temp,1),code=int(cur['weather_code']),is_day=cur.get('is_day')==1,at=cur['time'])
         except (OSError,ValueError,KeyError,TypeError):
             return {'unavailable':True}
-        _cache.update(point=point,until=time.monotonic()+900,data=result)
+        if len(_cache)>=64:_cache.pop(next(iter(_cache)))
+        _cache[point]=(time.monotonic()+900,result)
         return result
 
 def capabilities():

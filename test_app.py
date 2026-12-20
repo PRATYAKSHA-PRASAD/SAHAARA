@@ -35,13 +35,13 @@ class Flow(unittest.TestCase):
         return {'id':self.post('new',dict(kind=kind,area='Patna Junction',qty=qty))['id']}
     def test_pickup_private(self):
         for bad in ['Exact street 42',None,'25.6,85.1']:
-            with self.assertRaises(HTTPError):self.post('offer',dict(partner=1,qty=2,pickup=bad))
-        o=self.post('offer',dict(partner=1,qty=2,pickup='Danapur'))
+            with self.assertRaises(HTTPError):self.post('offer',dict(kind='Blankets',qty=2,pickup=bad))
+        o=self.post('offer',dict(kind='Blankets',qty=2,pickup='Danapur'))
         self.assertEqual(self.post('desk',{},True)[0]['pickup'],'Danapur')
         self.assertNotIn('pickup',json.dumps(self.post('public')))
         self.assertEqual(self.post('track',dict(id=o['id']))['area'],'Patna Junction')
         self.post('credit',dict(id=o['id']),True)
-        self.assertEqual(self.post('public')['partners'][0]['stock'],3)
+        self.assertEqual(self.post('inventory',{},True)[0]['stock'],3)
 
     def test_verification_hold(self):
         for kind,op in [('Blankets','accept'),('Street waste','publish')]:
@@ -55,7 +55,7 @@ class Flow(unittest.TestCase):
             self.post('dismiss',c,True)
             self.assertEqual(self.post('track',c)['status'],'Dismissed')
         self.assertFalse(self.post('public')['alerts'])
-        self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+        self.assertEqual(self.post('inventory',{},True)[1]['stock'],12)
 
     def test_observations(self):
         for phrase,kind in [('Rajendra Nagar mein bahut logon ko kapde chahiye','Warm clothing'),
@@ -98,7 +98,7 @@ class Flow(unittest.TestCase):
         self.post('close',c,True)
         self.post('feedback',c|dict(outcome='Still needed'))
         self.assertEqual(self.post('track',c)['status'],'Acknowledged')
-        self.assertEqual(self.post('public')['partners'][4]['stock'],40)
+        self.assertEqual(self.post('inventory',{},True)[4]['stock'],40)
         self.assertNotIn('band',json.dumps(self.post('public')['alerts']))
 
     def test_hold_during_referral(self):
@@ -158,7 +158,7 @@ class Flow(unittest.TestCase):
             self.assertFalse(app.action('track',dict(id=item['id']))['shared'])
 
     def test_invitation_rotation(self):
-        initial=self.post('public')['partners']
+        initial=self.post('inventory',{},True)
         c={'id':self.post('new',dict(kind='Warm clothing',area='Patna Junction',consent=True))['id']}
         self.post('invite',c,True)
         a=self.post('track',c)
@@ -171,9 +171,78 @@ class Flow(unittest.TestCase):
         self.assertEqual(b['target'],'Dawn Collective')
         self.post('take',c|dict(target=b['target']),True)
         self.assertEqual(self.post('track',c)['status'],'Acknowledged')
-        self.assertEqual(initial,self.post('public')['partners'])
+        self.assertEqual(initial,self.post('inventory',{},True))
 
-    def test_fog_corroboration(self):
+    def test_one_invitation_at_a_time(self):
+        self.assertNotIn('partners',self.post('public'))
+        with self.assertRaises(HTTPError):self.post('inventory')
+        place='Delhi'
+        names=[p[0] for p in self.post('public',dict(city=place))['directory']]
+        self.assertEqual(len(names),2)
+        c={'id':self.post('new',dict(kind='Blankets',area=place,qty=None))['id']}
+        self.post('invite',c,True)
+        with self.assertRaises(HTTPError):self.post('invite',c,True)
+        for name in names:
+            item=self.post('track',c)
+            self.assertEqual(item['target'],name)
+            self.post('pass',dict(**c,target=name),True)
+            with self.assertRaises(HTTPError):self.post('take',dict(**c,target=name),True)
+        last=self.post('track',c)
+        self.assertEqual(last['status'],'Needs coordinator')
+        self.assertEqual(last['declined'],names)
+        self.assertIsNone(last['target'])
+        local=self.new(qty=30)
+        self.post('invite',local,True)
+        self.assertEqual(self.post('track',local)['target'],'Aangan Circle')
+
+    def test_city_supply_demand(self):
+        c={'id':self.post('new',dict(area='Delhi',kind='Meals'))['id']}
+        self.post('invite',c,True)
+        team=self.post('track',c)['target']
+        flag=dict(**c,target=team,kind='Meals')
+        with self.assertRaises(HTTPError):self.post('requestSupplies',flag,True)
+        self.post('take',flag,True)
+        self.post('requestSupplies',flag,True)
+        offer=self.post('offer',dict(kind='Meals',qty=4,pickup='Delhi'))
+        other=self.post('offer',dict(kind='Meals',qty=4,pickup='Mumbai'))
+        pending={x['id']:x for x in self.post('desk',{},True)}
+        self.assertNotIn('requestedBy',pending[other['id']])
+        self.assertEqual(pending[offer['id']]['requestedBy'],team)
+        with self.assertRaises(HTTPError):self.post('credit',offer,True)
+        self.post('credit',dict(**offer,requestedBy=team),True)
+        self.assertEqual(self.post('track',offer)['recipient'],team)
+        self.assertNotIn(c['id'],str(self.post('track',offer)))
+        self.assertEqual(self.post('track',c)['status'],'Acknowledged')
+
+    def test_offer_routing(self):
+        self.post('new',dict(area='Gandhi Maidan',kind='Blankets',qty=20))
+        item=self.post('offer',dict(kind='Blankets',qty=3,note='Fictional wool'))
+        row=self.post('desk',{},True)[0]
+        self.assertEqual((row['partner'],row['reason']),(2,'Stock shortage'))
+        for op in ('public','track'):
+            self.assertNotIn('Fictional wool',str(self.post(op,item)))
+        with self.assertRaises(HTTPError):self.post('offer',dict(kind='Blankets',qty=3,partner=1))
+        with self.assertRaises(HTTPError):self.post('offer',dict(kind='Other supplies',qty=1))
+        old=self.post('inventory',{},True)
+        for kind in ['Warm clothing','Other supplies']:
+            offer=self.post('offer',dict(kind=kind,qty=2,note='Scarves'))
+            self.post('credit',offer,True)
+        self.assertEqual(old,self.post('inventory',{},True))
+
+    def test_fresh_fog(self):
+        from datetime import datetime,timezone,timedelta
+        now=datetime.now(timezone(timedelta(hours=5,minutes=30))).replace(tzinfo=None)
+        c=self.new('Dense fog')
+        for code,age in [(0,0),(95,0),(45,35)]:
+            with patch.object(app,'city_weather',return_value=dict(code=code,at=(now-timedelta(minutes=age)).isoformat())):
+                with self.assertRaises(HTTPError):self.post('publish',c,True)
+        with patch.object(app,'city_weather',return_value=dict(code=45,at=now.isoformat())):
+            self.assertFalse(self.post('public')['alerts'])
+            self.post('publish',c,True)
+            self.assertTrue(self.post('public')['alerts'])
+
+    @patch.object(app,'city_weather',return_value={'unavailable':True})
+    def test_fog_corroboration(self,_):
         c=self.new('Dense fog')
         self.new('Dense fog')
         with self.assertRaises(HTTPError):self.post('publish',c,True)
@@ -212,7 +281,7 @@ class Flow(unittest.TestCase):
             except HTTPError:return 0
         with ThreadPoolExecutor(2) as pool:
             self.assertEqual(sum(pool.map(reserve,range(2))),1)
-        self.assertEqual(self.post('public')['partners'][1]['stock'],9)
+        self.assertEqual(self.post('inventory',{},True)[1]['stock'],9)
     def test_shortage(self):
         c=self.new(qty=13)
         with self.assertRaises(HTTPError):self.post('accept',c,True)
@@ -231,9 +300,9 @@ class Flow(unittest.TestCase):
 
     def test_offer(self):
         for partner,stock in [(1,1),(5,40)]:
-            item={'id':self.post('offer',dict(partner=partner,qty=5))['id']}
+            item={'id':self.post('offer',dict(kind='Blankets' if partner==1 else 'Meals',qty=5))['id']}
             def inventory():
-                return self.post('public')['partners'][partner-1]['stock']
+                return self.post('inventory',{},True)[partner-1]['stock']
             self.assertEqual(inventory(),stock)
             self.assertNotIn(item['id'],json.dumps(self.post('public')))
             with self.assertRaises(HTTPError):self.post('credit',item)
@@ -250,10 +319,10 @@ class Flow(unittest.TestCase):
             self.assertEqual(self.post('track',item)['status'],'Accepted')
 
     def test_decline(self):
-        item=self.post('offer',dict(partner=5,qty=10))
+        item=self.post('offer',dict(kind='Meals',qty=10))
         self.post('decline',item,True)
         with self.assertRaises(HTTPError):self.post('credit',item,True)
-        self.assertEqual(self.post('public')['partners'][4]['stock'],40)
+        self.assertEqual(self.post('inventory',{},True)[4]['stock'],40)
 
     def test_invalid_offer(self):
         for p,q in [(3,2),(99,1),(1,0),(5,-1),(1,True),(1,101)]:
@@ -283,7 +352,7 @@ class Flow(unittest.TestCase):
         with patch.object(app,'SAM',True),patch('app.subprocess.run',side_effect=OSError):
             with self.assertRaises(HTTPError):self.post('accept',c,True)
         self.assertEqual(self.post('track',c)['status'],'Review')
-        self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+        self.assertEqual(self.post('inventory',{},True)[1]['stock'],12)
 
     def test_pending_match_does_not_block(self):
         case=self.new()
@@ -298,14 +367,14 @@ class Flow(unittest.TestCase):
             try:
                 self.assertTrue(started.wait(3))
                 self.assertEqual(pool.submit(self.post,'track',case).result(2)['status'],'Review')
-                self.assertEqual(pool.submit(self.post,'public').result(2)['partners'][1]['stock'],12)
+                self.assertEqual(pool.submit(self.post,'inventory',{},True).result(2)[1]['stock'],12)
                 pool.submit(self.post,'dismiss',case,True).result(2)
             finally:
                 release.set()
             with self.assertRaises(HTTPError):
                 reserve.result()
         self.assertEqual(self.post('track',case)['status'],'Dismissed')
-        self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+        self.assertEqual(self.post('inventory',{},True)[1]['stock'],12)
 
     def test_competing_cases(self):
         cases=[self.new(qty=8) for _ in range(2)]
@@ -322,18 +391,18 @@ class Flow(unittest.TestCase):
         with patch.object(app,'match',side_effect=concurrent), ThreadPoolExecutor(2) as pool:
             self.assertEqual(sorted(pool.map(reserve,cases)),[200,400])
         self.assertEqual(sorted(self.post('track',c)['status'] for c in cases),['Reserved','Review'])
-        self.assertEqual(self.post('public')['partners'][1]['stock'],4)
+        self.assertEqual(self.post('inventory',{},True)[1]['stock'],4)
 
     def test_new_nearer_stock(self):
         case=self.new()
         def donate(event):
-            offer=app.action('offer',dict(partner=1,qty=2))
+            offer=app.action('offer',dict(kind='Blankets',qty=2))
             app.action('credit',offer,app.KEY)
             return app.handler(event,None)
         with patch.object(app,'match',side_effect=donate):
             with self.assertRaises(HTTPError):self.post('accept',case,True)
         self.assertEqual(self.post('track',case)['status'],'Review')
-        self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+        self.assertEqual(self.post('inventory',{},True)[1]['stock'],12)
         self.post('accept',case,True)
         self.assertEqual(self.post('desk',{},True)[0]['partner'],1)
 
@@ -353,10 +422,10 @@ class Flow(unittest.TestCase):
                 with self.assertRaises(HTTPError) as err:self.post('accept',case,True)
                 self.assertEqual(err.exception.code,400)
                 self.assertEqual(self.post('track',case)['status'],'Review')
-                self.assertEqual(self.post('public')['partners'][1]['stock'],12)
+                self.assertEqual(self.post('inventory',{},True)[1]['stock'],12)
 
     def test_offer_fields(self):
-        offer=self.post('offer',dict(partner=1,qty=2))
+        offer=self.post('offer',dict(kind='Blankets',qty=2))
         for record in (offer,self.post('track',offer)):
             self.assertEqual(set(record),{'offer','id','area','kind','qty','status'})
 

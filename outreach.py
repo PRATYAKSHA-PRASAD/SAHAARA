@@ -1,5 +1,5 @@
 """Simulated inbox routing. All names and .invalid contacts are fictional."""
-from service.router import distance, LOCAL
+from service.router import distance, LOCAL, INDIA
 import time
 DIRECTORY=[
  ('Aangan Circle','Patna Junction','Winter outreach','aangan@example.invalid'),
@@ -15,9 +15,18 @@ CREATE TABLE IF NOT EXISTS outreach(id TEXT PRIMARY KEY, target TEXT, team TEXT,
 CREATE TABLE IF NOT EXISTS sightings(id TEXT PRIMARY KEY, source TEXT);
 """
 
+def directory(area):
+    city='Patna' if area in LOCAL else area
+    if city not in INDIA and city!='Patna':return []
+    local=[entry for entry in DIRECTORY if (entry[1] in LOCAL if city=='Patna' else entry[1]==city)]
+    # Synthetic second inbox for a decline demonstration, never a real directory.
+    if not local:local.append((city+' Neighbours',city,'Any',''))
+    if len(local)==1:local.append((city+' Winter Circle',city,'Any',''))
+    return local
+
 def candidates(area,team,skip=()):
     found=[]
-    for name,base,scope,address in DIRECTORY:
+    for name,base,scope,address in directory(area):
         km=distance(area,base)
         if scope in ('Any',team) and km<=45 and name not in skip:
             found.append(dict(name=name,base=base,km=round(km,2),address=address))
@@ -44,7 +53,9 @@ def respond(db,c,d,accept):
 def details(db,ident):
     r=db.execute('SELECT target,rejected FROM outreach WHERE id=?',(ident,)).fetchone()
     if not r:return {}
-    return dict(target=r['target'],declined=[n for n in r['rejected'].split('|') if n])
+    area=db.execute('SELECT area FROM cases WHERE id=?',(ident,)).fetchone()[0]
+    base=next((p[1] for p in directory(area) if p[0]==r['target']),None)
+    return dict(target=r['target'],base=base,declined=[n for n in r['rejected'].split('|') if n])
 
 def confirmations(db,area,kind):
     return db.execute("""SELECT COUNT(DISTINCT s.source) FROM cases c JOIN sightings s ON c.id=s.id
