@@ -6,7 +6,9 @@ A privacy-first winter-help web app for India. A bystander can ask for help priv
 
 Built solo for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center, Bharat Builds Tour) by Pratyaksha Prasad, second-year AI & DS student at IIT Patna. Work started on 18 December 2026; the commit history shows the build from that date.
 
-**[Open the installable AWS Amplify demo](https://demo.d1ifvidvxuo79w.amplifyapp.com/)**
+**[Open the latest demo](https://sahara-ai-help.netlify.app/)** · [User guide](docs/Sahaara-User-Guide.pdf) · [Earlier AWS Amplify PWA](https://demo.d1ifvidvxuo79w.amplifyapp.com/)
+
+Use fictional examples only. On Netlify, optional AI features can send text to Groq via a server function. Keep names, contact details and exact locations out of prompts.
 
 Try Report → Show all steps → Hinglish → Read sample message → Confirm private request. In the **same tab**, choose Response desk → Load cases. To reproduce the Match decision, expand the optional local stock simulation and choose Match & reserve.
 
@@ -14,11 +16,11 @@ This demo runs Python and SQLite inside the browser using [Pyodide](https://pyod
 
 **Media on the web** — Choose Voice note, record yourself or select audio, choose English or Hindi and tap Transcribe. Correct the draft before confirming. Under Public hazard, capture or select a people-free scene, confirm that it contains no identifying details, then tap Suggest hazard. Use clips up to 20 seconds and files up to 20 MB. The installed app needs camera or microphone permission for capture. Recording video uses no sound.
 
-AWS Amplify delivers optional [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) and [CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) downloads on demand (roughly 55 MB for voice, 100 MB for vision). Inference uses Transformers.js and ONNX Runtime Web in a browser worker. Media stays on the device. Slower phones may need extra time or manual entry. Verify suggestions, especially mixed-language speech. Ask Sahaara is a local navigation classifier, not a generative chatbot. No Bedrock endpoint or cloud transcription is used.
+The PWA supports optional [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) and [CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) downloads on demand (roughly 55 MB for voice, 100 MB for vision). Inference uses Transformers.js and ONNX Runtime Web in a browser worker. Media stays on the device. Slower phones may need extra time or manual entry. Verify suggestions, especially mixed-language speech. The offline guide uses local rules. The Netlify build also supports optional Groq replies. No Bedrock endpoint or cloud transcription is used.
 
 On supported browsers, use Install Sahaara or the browser install menu. After an online visit the service worker can show emergency information offline. It never caches reports or queues a request. The full demo requires internet access. City weather and street maps depend on external providers.
 
-**Demo video:** [ADD YOUTUBE LINK]
+[Timed demo walkthrough](DEMO.md)
 
 **Simulation only.** All data, NGOs and stock are invented. No real NGO participates. No alerts, messages or supplies leave the demo for a partner. Emergency guidance stays visible without signing in.
 
@@ -32,7 +34,7 @@ On supported browsers, use Install Sahaara or the browser install menu. After an
 
 ## How AWS is used
 
-AWS Amplify Hosting serves the PWA over HTTPS. The web demo runs the matching logic inside the browser. The separate AWS Lambda console test demonstrates the same Match handler in Mumbai. No public Lambda endpoint is needed.
+AWS Amplify Hosting serves the earlier PWA over HTTPS. The web demo runs the matching logic inside the browser. The separate AWS Lambda console test demonstrates the same Match handler in Mumbai. No public Lambda endpoint is needed.
 
 Python serves the UI and stores changes in SQLite. Three **AWS Lambda** handlers (Python 3.12) are defined in `template.yaml` with **AWS SAM**:
 

@@ -21,8 +21,10 @@ def exercise(browser, width, height, port):
         if name=='Response desk':
             # The key stays in memory for this tab until "Clear & lock".
             expect(page.locator('#key')).to_have_value(re.compile(r'^$|^'+re.escape(app.KEY)+'$'))
-            page.fill('#key',app.KEY)
-            click('Load cases')
+            # Returning to an unlocked desk already loads cases automatically.
+            if not page.input_value('#key'):
+                page.fill('#key',app.KEY)
+                click('Load cases')
         if name=='Track':
             expect(page.locator('#code')).to_have_value('')
             page.fill('#code',ticket)
