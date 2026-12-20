@@ -18,6 +18,8 @@ CLOUD=os.getenv('SAHAARA_CLOUD')=='fictional-only'
 if CLOUD and SAM:raise SystemExit('Select one routing mode at a time.')
 WSL=os.getenv('SAHAARA_SAM')=='wsl'
 HAZARDS=list(DESKS)
+BULK_THRESHOLD=100
+MAX_SAFE_INTEGER=2**53-1  # Exact integer range in the browser.
 SEED=[('Sunrise Desk','Patna Junction','Blankets',1),('River Hub','Gandhi Maidan','Blankets',12),
       ('East House','Kankarbagh','Shelter beds',6),('West House','Danapur','Shelter beds',10),
       ('Community Kitchen','Patna Junction','Meals',40),
@@ -294,7 +296,7 @@ def reserve(db,ident):
     return dict(status='Reserved',engine=receipt(db,ident,desk))
 
 def action(op,d,key=''):
-    if op in ('requestSupplies','inventory','invite','take','pass','pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
+    if op in ('requestSupplies','inventory','invite','take','pass','pin','question','verify','refer','ask','hold','resume','desk','accept','resolve','publish','dismiss','credit','verifyOffer','decline','history','ack','close') and not (isinstance(key,str) and key.isascii() and secrets.compare_digest(key,KEY)):
         raise ValueError('Enter the desk key printed in your terminal.')
     if op=='weather':
         city=d.get('city','Patna')
@@ -318,7 +320,7 @@ def action(op,d,key=''):
         partners=rows('SELECT * FROM partners')
         if op=='inventory':return partners
         if op=='public':
-            return dict(directory=outreach.directory(d.get('city') if isinstance(d.get('city'),str) and d.get('city') else 'Patna'),areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),desks=DESKS,
+            return dict(bulkThreshold=BULK_THRESHOLD,directory=outreach.directory(d.get('city') if isinstance(d.get('city'),str) and d.get('city') else 'Patna'),areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),desks=DESKS,
                         alerts=rows("SELECT DISTINCT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
                                     "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>? AND (kind NOT IN ('Dense fog','Thunderstorm','Felt shaking') OR created>?)",(*HAZARDS,time.time()-7200,time.time()-1800)),
                         engine='AWS Lambda (configured)' if CLOUD else 'AWS SAM local (configured)' if SAM else 'Local Python')
@@ -327,13 +329,20 @@ def action(op,d,key=''):
             kind,qty,pickup,note=(d.get('kind'),d.get('qty'),d.get('pickup',''),d.get('note',''))
             if 'partner' in d or kind not in ('Blankets','Meals','Warm clothing','Other supplies'):
                 raise ValueError('Choose a supply type. Sahaara selects the desk.')
-            if type(qty)!=int or not 1<=qty<=100 or not isinstance(pickup,str) or (pickup and pickup not in AREAS):
-                raise ValueError('Check the quantity and collection area.')
+            if type(qty)!=int or qty<1:
+                raise ValueError('Enter a whole number of at least 1 for the donation.')
+            if qty>MAX_SAFE_INTEGER:
+                raise ValueError('This quantity is too large to record accurately. Split it into smaller offers.')
+            if not isinstance(pickup,str) or (pickup and pickup not in AREAS):
+                raise ValueError('Choose a pickup area from the map or select drop-off.')
+            if kind=='Other supplies' and isinstance(note,str) and not note.strip():
+                raise ValueError('Describe the other supplies you want to donate.')
             if not isinstance(note,str) or len(note)>200 or (kind=='Other supplies' and not note.strip()) or re.search(r'@|https?://|(?:\d[ .+-]*){7}',note):
                 raise ValueError('Describe the items only. Leave out contact details and addresses.')
             partner,reason=donation_match(db,partners,kind,pickup)
             ident='offer-'+secrets.token_urlsafe(16)
-            db.execute("INSERT INTO offers VALUES(?,?,?,?,'Review')",(ident,partner,qty,time.time()))
+            state='Verify quantity' if qty>BULK_THRESHOLD else 'Review'
+            db.execute("INSERT INTO offers VALUES(?,?,?,?,?)",(ident,partner,qty,time.time(),state))
             db.execute('INSERT INTO offer_details VALUES(?,?,?,?)',(ident,kind,note.strip(),reason))
             if pickup:db.execute('INSERT INTO pickups VALUES(?,?)',(ident,pickup))
         offers_sql="""SELECT o.*,COALESCE(d.kind,p.kind) AS kind,COALESCE(p.area,x.area,'Coordinator') AS area,
@@ -343,7 +352,7 @@ def action(op,d,key=''):
         if op=='history':
             return rows('SELECT c.status,c.kind,c.area,c.qty,d.desk,d.engine,c.km,d.changed FROM decisions d JOIN cases c ON c.id=d.id ORDER BY d.changed DESC LIMIT 20')
         if op=='desk':
-            pending=rows(offers_sql+" WHERE o.status='Review' ORDER BY o.created DESC")
+            pending=rows(offers_sql+" WHERE o.status IN ('Review','Verify quantity') ORDER BY o.created DESC")
             entries=rows("SELECT c.*,o.band,o.consent,o.question,o.outcome,d.engine,d.desk FROM cases c LEFT JOIN observations o ON o.id=c.id LEFT JOIN decisions d ON d.id=c.id WHERE status IN ('Review','Checking','Invited','Needs coordinator','Reserved','Referred','Published','Acknowledged') ORDER BY created DESC")
             for offer in pending:
                 team=requested_team(db,offer)
@@ -356,7 +365,7 @@ def action(op,d,key=''):
                     item['weatherCity']=weather_city(item['area'])
                     item['sightings']=outreach.confirmations(db,item['area'],item['kind'])
             return pending+entries
-        if op in ('track','offer','credit','decline') and str(ident).startswith('offer-'):
+        if op in ('track','offer','credit','verifyOffer','decline') and str(ident).startswith('offer-'):
             found=rows(offers_sql+' WHERE o.id=?',(ident,))
             if not found:
                 raise ValueError('Check your tracking code.')
@@ -364,7 +373,13 @@ def action(op,d,key=''):
             if op in ('track','offer'):
                 allocated=db.execute('SELECT team FROM allocated_offers WHERE id=?',(ident,)).fetchone()
                 return (dict(recipient=allocated[0]) if allocated else {}) | (dict(pickup=offer['pickup']) if offer['pickup'] else {}) | {k:offer[k] for k in ('id','area','kind','qty','status','offer')}
-            if offer['status']!='Review':
+            if offer['status']=='Verify quantity':
+                if op=='verifyOffer':
+                    db.execute("UPDATE offers SET status='Review' WHERE id=?",(ident,))
+                    return dict(status='Review')
+                if op!='decline':
+                    raise ValueError('Verify the bulk quantity before accepting this offer.')
+            elif op=='verifyOffer' or offer['status']!='Review':
                 raise ValueError('Offer already reviewed.')
             status='Accepted' if op=='credit' else 'Declined'
             if op=='credit':
@@ -375,7 +390,9 @@ def action(op,d,key=''):
                     db.execute('INSERT INTO allocated_offers VALUES(?,?)',(ident,team['target']))
                     db.execute('DELETE FROM requested_supplies WHERE id=? AND kind=?',(team['id'],offer['kind']))
             if op=='credit' and offer['partner'] is not None:
-                db.execute('UPDATE partners SET stock=stock+? WHERE id=?',(offer['qty'],offer['partner']))
+                updated=db.execute('UPDATE partners SET stock=stock+? WHERE id=? AND stock<=?',
+                    (offer['qty'],offer['partner'],MAX_SAFE_INTEGER-offer['qty']))
+                if not updated.rowcount:raise ValueError('This offer would exceed the exact stock range. Split the quantity.')
             db.execute('UPDATE offers SET status=? WHERE id=?',(status,ident))
             return dict(status=status)
         if op=='new':

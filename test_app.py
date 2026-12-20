@@ -324,6 +324,40 @@ class Flow(unittest.TestCase):
         with self.assertRaises(HTTPError):self.post('credit',item,True)
         self.assertEqual(self.post('inventory',{},True)[4]['stock'],40)
 
+    def test_bulk_offer(self):
+        body=dict(kind='Meals',pickup='Patliputra Kurji Road',qty=30000)
+        def stock():return self.post('inventory',{},True)[4]['stock']
+        initial=stock()
+        self.assertEqual(self.post('offer',body|dict(qty=100))['status'],'Review')
+        item=self.post('offer',body)
+        self.assertEqual(item['status'],'Verify quantity')
+        self.assertNotIn(item['id'],str(self.post('public')))
+        for op in ['credit','verifyOffer']:
+            with self.assertRaises(HTTPError):self.post(op,item)
+        with self.assertRaises(HTTPError):self.post('credit',item,True)
+        self.assertEqual(stock(),initial)
+        self.post('verifyOffer',item,True)
+        self.assertEqual(self.post('track',item)['status'],'Review')
+        with self.assertRaises(HTTPError):self.post('verifyOffer',item,True)
+        self.assertEqual(stock(),initial)
+        self.post('credit',item,True)
+        with self.assertRaises(HTTPError):self.post('credit',item,True)
+        self.assertEqual(stock(),initial+30000)
+        big=self.post('offer',body|dict(qty=101))
+        self.assertEqual(big['status'],'Verify quantity')
+        self.post('decline',big,True)
+        with self.assertRaises(HTTPError):self.post('verifyOffer',big,True)
+        self.assertEqual(stock(),initial+30000)
+
+    def test_offer_errors(self):
+        for q in (None,0,-1,2.5,True):
+            with self.assertRaisesRegex(ValueError,'whole number'):
+                app.action('offer',dict(kind='Meals',qty=q))
+        with self.assertRaisesRegex(ValueError,'pickup area'):
+            app.action('offer',dict(kind='Meals',qty=30000,pickup='unknown city'))
+        with self.assertRaisesRegex(ValueError,'too large'):
+            app.action('offer',dict(kind='Meals',qty=2**53))
+
     def test_invalid_offer(self):
         for p,q in [(3,2),(99,1),(1,0),(5,-1),(1,True),(1,101)]:
             with self.assertRaises(HTTPError):self.post('offer',dict(partner=p,qty=q))

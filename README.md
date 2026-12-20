@@ -9,10 +9,10 @@ A bystander can ask for help privately, flag a public hazard for review or offer
 Extract the whole folder and open a terminal there. Use Python 3.11+ for the core app. It needs only the standard library.
 
 ```sh
-python -B app.py --fresh --port 8792
+python -B app.py --fresh --port 8793
 ```
 
-Open [Sahaara on this computer](http://127.0.0.1:8792/). Leave the terminal open. Use the printed desk key privately in a second browser window. This command creates a temporary database for the session. Closing the server ends the rehearsal. Use the server address, not an HTML file.
+Open [Sahaara on this computer](http://127.0.0.1:8793/). Leave the terminal open. Use the printed desk key privately in a second browser window. This command creates a temporary database for the session. Closing the server ends the rehearsal. Use the server address, not an HTML file.
 
 Choose **How to use** for narrated English and Hindi walkthroughs. The language switch changes the video too. Choose a chapter to jump ahead. The in-app guides are separate from the competition video.
 
@@ -20,7 +20,7 @@ Choose **How to use** for narrated English and Hindi walkthroughs. The language 
 
 1. Choose **Someone needs help**, tick warm clothing and meals, then pick a broad area or use the map. Review before confirming. Save the private code for Track. Exact meeting points are optional, only for invented examples.
 2. In **Response desk**, load cases with the key. Choose **Request nearest NGO**. Decline once, check the invitation history in Track and let the next team accept. A team can flag a need for supplies. A pending question needs an answer or a simulated independent check before closure.
-3. In **Donate**, describe the offer, count garments or estimate people fed, and choose pickup or drop-off. The desk checks local demand again on acceptance. An offer never automatically resolves a case. Only the separate fictional Patna stock pilot keeps quantities.
+3. In **Donate**, offers above 100 require a simulated NGO quantity check in Response desk before acceptance. Verification alone never changes inventory. Describe the offer, count garments or estimate people fed, and choose pickup or drop-off. The desk checks local demand again on acceptance. An offer never automatically resolves a case. Only the separate fictional Patna stock pilot keeps quantities.
 4. Ask Sahaara “A tree has fallen”. Open the suggested hazard form, check the category and choose an area. Only reviewed, published hazards appear on the public map. Private reports stay off it.
 
 ## Where AWS fits

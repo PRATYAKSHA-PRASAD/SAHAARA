@@ -19,7 +19,7 @@ const names={
  'Dense fog':'घना कोहरा','Road damage':'क्षतिग्रस्त सड़क','Street waste':'सड़क पर कचरा','Blocked road':'बंद सड़क','Closed facility':'बंद सुविधा केंद्र',
  'Sunrise Desk':'सनराइज़ डेस्क','River Hub':'रिवर हब','East House':'ईस्ट हाउस','West House':'वेस्ट हाउस','Community Kitchen':'सामुदायिक रसोई','Night Outreach':'रात्रि सहायता',
  'Travel advisory desk':'यात्रा सूचना केंद्र','Sanitation desk':'सफाई विभाग','Road access desk':'यातायात सहायता','Service directory desk':'सेवा सूचना केंद्र','Road maintenance desk':'सड़क रखरखाव विभाग',
- 'Checking':'जाँच जारी','Review':'समीक्षा में','Reserved':'आरक्षित','Resolved':'पूर्ण','Acknowledged':'स्वीकृति मिली','Published':'प्रकाशित','Dismissed':'खारिज','Declined':'अस्वीकृत','Accepted':'स्वीकृत'
+ 'Verify quantity':'मात्रा की पुष्टि बाकी','Checking':'जाँच जारी','Review':'समीक्षा में','Reserved':'आरक्षित','Resolved':'पूर्ण','Acknowledged':'स्वीकृति मिली','Published':'प्रकाशित','Dismissed':'खारिज','Declined':'अस्वीकृत','Accepted':'स्वीकृत'
 };
 const tr=v=>hi&&names[v]||v;
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -37,7 +37,7 @@ const paths={
  cloud:'M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 1 1 0 9z',check:'M4 12l5 5L20 6'};
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const pill=(txt,amber=false)=>`<span class="pill ${amber?'amber':''}">${txt}</span>`;
-const guarded=new Set(['requestSupplies','inventory','invite','take','pass','pin','question','verify','ask','refer','hold','resume','desk','history','credit','decline','accept','publish','dismiss','resolve','ack','close']);
+const guarded=new Set(['requestSupplies','inventory','invite','take','pass','pin','question','verify','ask','refer','hold','resume','desk','history','credit','verifyOffer','decline','accept','publish','dismiss','resolve','ack','close']);
 function message(text='',ok=false){
  $('msg').textContent=text;$('msg').className=ok?'ok':'';
 }
@@ -50,7 +50,17 @@ async function api(op,payload={},lang='auto'){
  const value=await r.json();
  if(!r.ok){
   let reason=value.error||'Please retry.';
-  if(hi)reason=reason.includes('second session')?'पुष्टि के लिए 30 मिनट में उसी क्षेत्र की एक और रिपोर्ट चाहिए।':reason.includes('capacity')?'एक केंद्र पर पर्याप्त स्टॉक नहीं है। अनुरोध समीक्षा में रहेगा।':reason.includes('SAM')?'SAM जाँच विफल। Docker जाँचें।':reason.includes('desk key')?'टर्मिनल की सही डेस्क कुंजी डालें।':reason.includes('tracking')?'ट्रैकिंग कोड जाँचें।':'जानकारी जाँचें और दोबारा प्रयास करें।';
+  const donationErrors={
+   'Enter a whole number of at least 1 for the donation.':'दान की मात्रा कम से कम 1 और पूरी संख्या होनी चाहिए।',
+   'Choose a pickup area from the map or select drop-off.':'नक्शे से संग्रह क्षेत्र चुनें या खुद पहुँचाने का विकल्प चुनें।',
+   'Describe the other supplies you want to donate.':'जिस अन्य सामान का दान करना है उसका विवरण लिखें।',
+   'Describe the items only. Leave out contact details and addresses.':'सिर्फ सामान का विवरण दें। संपर्क जानकारी या पता न लिखें।',
+   'Verify the bulk quantity before accepting this offer.':'दान स्वीकार करने से पहले मात्रा की पुष्टि करें।',
+   'This quantity is too large to record accurately. Split it into smaller offers.':'इतनी बड़ी संख्या सही दर्ज नहीं हो सकती। दान छोटे भागों में बाँटें।',
+   'This offer would exceed the exact stock range. Split the quantity.':'स्टॉक की सीमा पार हो जाएगी। मात्रा छोटे भागों में बाँटें।'
+  };
+  if(hi&&Object.hasOwn(donationErrors,reason))reason=donationErrors[reason];
+  else if(hi)reason=reason.includes('second session')?'पुष्टि के लिए 30 मिनट में उसी क्षेत्र की एक और रिपोर्ट चाहिए।':reason.includes('capacity')?'एक केंद्र पर पर्याप्त स्टॉक नहीं है। अनुरोध समीक्षा में रहेगा।':reason.includes('SAM')?'SAM जाँच विफल। Docker जाँचें।':reason.includes('desk key')?'टर्मिनल की सही डेस्क कुंजी डालें।':reason.includes('tracking')?'ट्रैकिंग कोड जाँचें।':'जानकारी जाँचें और दोबारा प्रयास करें।';
   throw Error(reason)
  }
  return value
@@ -73,8 +83,9 @@ function header(){
  $('urgent').innerHTML=`<span>${icon('phone')} ${t('Immediate danger or accident? Call','खतरा या दुर्घटना? सीधे कॉल करें')} <b>112</b></span>
  <span>${t('Child helpline','बाल हेल्पलाइन')} <b>1098</b></span><span>${t('Demo','अभ्यास')}</span>`;
  const links=[t('Report','रिपोर्ट'),t('Track','स्थिति'),t('Find help','नक्शा'),t('Response desk','डेस्क'),t('Donate','दान')];
- $('nav').innerHTML=links.map((l,i)=>`<button class="${i===page?'on':''}" ${i===page?'aria-current="page"':''}>${icon(['edit','search','map','desk','heart'][i])}${l}</button>`).join('');
- [...$('nav').children].forEach((btn,i)=>btn.onclick=()=>{if(i===0&&page===0){allSteps=false;goStep(1);return}show(i)});
+ const order=[0,4,1,2,3];
+ $('nav').innerHTML=order.map(i=>`<button data-page="${i}" class="${i===page?'on':''}" ${i===page?'aria-current="page"':''}>${icon(['edit','search','map','desk','heart'][i])}${links[i]}</button>`).join('');
+ [...$('nav').children].forEach(btn=>btn.onclick=()=>{const i=Number(btn.dataset.page);if(i===0&&page===0){allSteps=false;goStep(1);return}show(i)});
  seasonHead();
  $('urgent').insertAdjacentHTML('beforeend',`<button id="learn" class="outline">${t('How to use','कैसे उपयोग करें')}</button>`);
  $('learn').onclick=tutorial;
@@ -482,12 +493,12 @@ async function track(){
  const c=await api('track',{id:code});
  if(!box.isConnected||$('code').value.trim()!==code)return;
  const civic=data.hazards.includes(c.kind);
- const path=c.offer?['Review','Accepted']:['Review',civic?'Published':Object.hasOwn(c,'target')?'Invited':c.qty==null?'Referred':'Reserved','Acknowledged','Resolved'];
+ const path=c.offer?[...(c.qty>data.bulkThreshold?['Verify quantity']:[]),'Review',c.status==='Declined'?'Declined':'Accepted']:['Review',civic?'Published':Object.hasOwn(c,'target')?'Invited':c.qty==null?'Referred':'Reserved','Acknowledged','Resolved'];
  const position=path.indexOf(c.status);
  box.innerHTML=`<section style="margin-top:18px"><div class="line"><h3>${c.offer?t('Offer · ','दान · '):''}${civic||c.qty==null?'':esc(c.qty)+' × '}${label(c.kind)} · ${label(c.area)}</h3>${c.offer?`<p>${c.pickup?t('Pickup area · ','संग्रह क्षेत्र · ')+label(c.pickup):t('Arrange drop-off after review','केंद्र पर दें')}</p>`:''}${pill(label(c.status))}</div>
  ${c.recipient?'<p>'+t('Accepted for demo team · ','काल्पनिक संस्था · ')+esc(c.recipient)+'</p>':''}${ngoStatus(c)}${extraSummary(c)}<div class="steps">${path.map((a,j)=>`<span class="${j<=position?'done':''}">${label(a)}</span>`).join('')}</div>
  ${c.desk?`<p>${t('Simulated destination','काल्पनिक संस्था')} · ${label(c.desk)}</p>`:''}
- <p>${c.status==='Review'?t('Waiting for a coordinator to review.','समन्वयक की समीक्षा का इंतज़ार है।'):t('Simulation only. No real assistance was sent.','केवल अभ्यास। वास्तविक सहायता नहीं भेजी गई।')}</p></section>`
+ <p>${c.status==='Verify quantity'?t('Bulk offer received. A demo NGO must check the quantity before acceptance.','बड़ा दान मिला। स्वीकृति से पहले काल्पनिक संस्था मात्रा जाँचेगी।'):c.status==='Review'?t('Waiting for a coordinator to review.','समन्वयक की समीक्षा का इंतज़ार है।'):t('Simulation only. No real assistance was sent.','केवल अभ्यास। वास्तविक सहायता नहीं भेजी गई।')}</p></section>`
  if(c.consent&&c.question&&c.status!=='Checking'){
   box.insertAdjacentHTML('beforeend',`<section>${t('The simulated desk asks how many people or animals you saw. An estimate is enough.','कितने लोग या पशु दिखे? अनुमान पर्याप्त है।')}${bandInput('answerBand',c.band)}<button id="answer">${t('Reply privately','निजी उत्तर दें')}</button></section>`);
   $('answer').onclick=()=>task($('answer'),async()=>{await api('answer',{id:code,band:$('answerBand').value});if(box.isConnected)await track()})
@@ -507,21 +518,30 @@ function donate(){
  <p>${t('Sahaara checks requests from local demo teams. A coordinator reviews every offer. Food handoffs are simulated.','सहारा स्थानीय काल्पनिक संस्थाओं की माँग देखता है। समन्वयक हर प्रस्ताव जाँचता है। भोजन का वितरण केवल अभ्यास है।')}</p>
  <label>${t('Supplies','सामग्री')}<select id="supply"><option value="Blankets">${label('Blankets')}</option><option value="Meals">${t('Surplus meals','बचा भोजन')}</option><option value="Warm clothing">${t('Warm clothing','गर्म कपड़े')}</option><option value="Other supplies">${t('Other supplies','अन्य सामग्री')}</option></select></label>
  <label>${t('Describe the items','सामग्री का विवरण')}<textarea id="offerNote" maxlength="200" rows="2" placeholder="${t('Items only. No names, addresses or contact details.','केवल सामान लिखें। नाम, पता या फ़ोन नहीं।')}"></textarea></label>
- <label><span id="unit"></span><input type="number" min="1" max="100" id="amount" value="1"></label>
+ <label><span id="unit"></span><input type="number" min="1" step="1" id="amount" aria-describedby="bulkHint amountError" value="1"></label>
  <p class="note" id="offerHint"></p>
+ <p class="note" id="bulkHint">${t('Above '+data.bulkThreshold+', a demo NGO must verify the quantity before accepting.','अगर मात्रा '+data.bulkThreshold+' से अधिक हो तो स्वीकृति से पहले काल्पनिक संस्था इसकी पुष्टि करेगी।')}</p>
+ <span role="alert" id="amountError"></span>
  <label>${t('Handoff','हस्तांतरण')}<select id="pickup"><option value="">${t('Arrange drop-off after review','समीक्षा के बाद केंद्र तय करें')}</option>${data.areas.map(a=>`<option value="${esc(a)}">${t('Pickup area','संग्रह क्षेत्र')} · ${label(a)}</option>`).join('')}</select></label>
  <button id="offer">${t('Offer for review','समीक्षा के लिए दान भेजें')}</button></article>`;
  const units={'Blankets':t('How many blankets?','कितने कंबल?'),'Meals':t('How many people can this feed?','कितने लोगों का भोजन है?'),'Warm clothing':t('How many garments?','कितने कपड़े?'),'Other supplies':t('How many items or packs?','कितने सामान या पैकेट?')};
  function unit(){
   const k=$('supply').value;
   $('unit').textContent=units[k];
-  $('offerHint').textContent=k==='Other supplies'||k==='Warm clothing'?t('Describe the items for manual review. These do not change food or blanket stock.','समीक्षा के लिए विवरण लिखें। इससे कंबल या भोजन का स्टॉक नहीं बदलता।'):t('Enter an estimate from 1 to 100.','1 से 100 तक अनुमान लिखें।')
+  $('offerHint').textContent=k==='Other supplies'||k==='Warm clothing'?t('Describe the items for manual review. These do not change food or blanket stock.','समीक्षा के लिए विवरण लिखें। इससे कंबल या भोजन का स्टॉक नहीं बदलता।'):t('Enter a whole number, at least 1.','कम से कम 1 की पूरी संख्या लिखें।')
  }
- $('supply').onchange=()=>{unit();$('amount').value=''};unit();
+ const amount=$('amount');
+ amount.oninput=()=>{$('amountError').textContent='';amount.removeAttribute('aria-invalid')};
+ $('supply').onchange=()=>{unit();amount.value='';amount.oninput()};unit();
  attachPicker('pickup');
  $('offer').onclick=()=>task($('offer'),async()=>{
   const stamp=currentView;
-  const d=await api('offer',{kind:$('supply').value,note:$('offerNote').value.trim(),qty:+$('amount').value,pickup:$('pickup').value});
+  const qty=amount.valueAsNumber;
+  if(!Number.isSafeInteger(qty)||qty<1){
+   $('amountError').textContent=qty>Number.MAX_SAFE_INTEGER?t('Quantity too large. Split it into smaller offers.','मात्रा बहुत बड़ी है। इसे छोटे भागों में बाँटें।'):t('Enter a whole number of at least 1.','कम से कम 1 की पूरी संख्या लिखें।');
+   amount.setAttribute('aria-invalid','true');amount.focus();amount.scrollIntoView({block:'center'});return
+  }
+  const d=await api('offer',{kind:$('supply').value,note:$('offerNote').value.trim(),qty,pickup:$('pickup').value});
   if(currentView===stamp)await show(1,d.id)
  })
 }
@@ -600,7 +620,7 @@ async function desk(){
      tr(p.name)+(p.stock<c.qty?t(' short by ',' कमी ')+(c.qty-p.stock):t(' can cover',' पर्याप्त'))).join(' · ');
    s.querySelector('.actions').before(explain);explain.hidden=true
   }
-  const actions=c.offer?[['credit',t('Accept offer','दान स्वीकारें')],['decline',t('Decline','अस्वीकार')]]:
+  const actions=c.offer?[c.status==='Verify quantity'?['verifyOffer',t('Simulate NGO quantity check','संस्था द्वारा मात्रा की जाँच का अभ्यास')]:['credit',t('Accept offer','दान स्वीकारें')],['decline',t('Decline','अस्वीकार')]]:
    c.status==='Invited'?[['take',t('NGO accepts','संस्था ने स्वीकारा')],['pass',t('Decline & try next','अगली संस्था चुनें')]]:
    c.status==='Needs coordinator'?[]:
    c.status==='Checking'?[['resume',t('Return to review','समीक्षा में लौटाएँ')],['dismiss',t('Dismiss','खारिज करें')]]:
@@ -614,6 +634,7 @@ async function desk(){
    const b=document.createElement('button');b.textContent=title;b.dataset.caseAction=op;if(op==='verify')b.hidden=true;
    if(idx)b.className='outline';
    b.onclick=()=>task(b,async()=>{
+    if(op==='verifyOffer'&&!confirm(t('Simulate the NGO confirming this amount? ','इस मात्रा की पुष्टि का अभ्यास करें? ')+c.qty+' × '+tr(c.kind)))return;
     const result=await api(op,{id:c.id,target:c.target,requestedBy:c.requestedBy});
     if(stamp!==currentView)return;
     await show(3,'',true);

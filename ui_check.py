@@ -143,6 +143,30 @@ def exercise(browser, width, height, port):
     page.locator('#read').click()
     expect(page.locator('#qty')).to_have_value('5')
     fits()
+    page.click('#language')
+    expect(page.locator('#nav button')).to_have_text(['Report','Donate','Track','Find help','Response desk'])
+    page.locator('#nav button').nth(1).click()
+    page.select_option('#supply','Meals')
+    page.fill('#amount','0')
+    page.click('#offer')
+    expect(page.locator('#amountError')).to_contain_text('whole number')
+    page.fill('#amount','30000')
+    page.select_option('#pickup','Patliputra Kurji Road')
+    page.click('#offer')
+    expect(page.locator('#progress')).to_contain_text('Bulk offer received')
+    ticket=page.input_value('#code')
+    click('Response desk')
+    expect(page.locator('[data-case-action=credit]')).to_have_count(0)
+    page.once('dialog',lambda d:d.accept())
+    page.click('[data-case-action=verifyOffer]')
+    expect(page.locator('[data-case-action=credit]')).to_be_visible()
+    assert app.action('inventory',{},app.KEY)[4]['stock']==40
+    page.click('[data-case-action=credit]')
+    expect(page.locator('[data-case-action=credit]')).to_have_count(0)
+    assert app.action('inventory',{},app.KEY)[4]['stock']==30040
+    click('Track')
+    assert app.action('track',dict(id=ticket))['status']=='Accepted'
+    print(width,'bulk verification, acceptance and tracking passed',flush=True)
     page.close()
 
 if __name__ == '__main__':

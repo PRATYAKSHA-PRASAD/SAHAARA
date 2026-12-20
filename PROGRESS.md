@@ -1,3 +1,7 @@
+## 20 December · revised pre-cloud upload candidate
+
+Sahaara-PreAWS-Bulk.zip, SHA256 e8da7d5cd318e0801d381043dec57c6ed055d94b9506206c4c3bf342d28ced21. Replaces the earlier candidate for review. Local preview on 8793. 69 files checked against the extracted directory. Donation limit lifted. Above 100 the simulated team must verify quantity before acceptance. Inventory changes once, on acceptance. Report then Donate in both languages. 48 tests passed in the pre-cloud folder, desktop and mobile 30,000 meal offer passed, and the two-browser India walkthrough passed. Earlier narrated clips show the previous navigation order. Next steps are user review, recording and permission before publication. No deployment.
+
 # Sahaara · 20 December 2026 · local release
 Check-in confirmed by Pratyaksha. Target 21:00 IST. No publication, deployment or submission. Approved direction is winter only, Kinara, fixed Hindi headline, Berkshire Swash and Gotu, three-person heart logo and dialogue S.
 - Sahaara-PreAWS-Final.zip has 69 source and asset files. SHA256 6a2947dd9aa37ddf1b76ed6f8bf3d55f82dbf014a02eb9cb65d0f5ef8bbf068d. Extraction verified byte for byte. Extracted tests passed 46 unit tests, campaign checks and desktop/mobile ui_check. Draft benchmark 10/10 clear and 16/16 deferred on development fixtures. Synthetic matching 724 fillable out of 1500.
