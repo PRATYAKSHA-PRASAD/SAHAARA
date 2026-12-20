@@ -5,6 +5,10 @@ Check-in confirmed by Pratyaksha. Target 21:00 IST. No publication, deployment o
 - Map check and photo and video tests passed with local models. Assistant got 37/37 scripted prompts including fallen trees. Narrated English and Hindi tutorials decoded and chapter playback tested. Cursor timing follows narration segments. Human review of speech and timing remains. Speech quality on personal recordings and live tile availability can vary.
 - Next actions are review recording kit, record actual SAM proof, inspect licences and privacy, and publish only with permission. Keep the pre-cloud build separate. After event evaluate service coverage, weather corroboration and abuse resistance, voluntary NGO onboarding, volunteer roles and actual outcomes. No real data before production privacy and security review.
 
+## AWS experiment · local only
+
+Pre-cloud main 180d651 is the upload candidate. The separate experiment/iam-lambda-urls branch is not merged. Default local execution is preserved. Basic SAM template validation and 51 tests with optional SDK passed. Browser guide checks passed at 1366 and 390 pixels. Local SAM Docker ran all three URL event fixtures returning 200 for Refer (Food support desk), Route (Road access desk) and Match (2, 2.05 km). The signing test used a fake session and intercepted HTTPS, not an AWS service. No AWS sign-in, deployment, billing change or GitHub push. Only website sign-in reported. User specifically limited this work to local preparation. Future work requires separate authorization and plan verification.
+
 ## Earlier checkpoints
 
 # Sahaara · December 18, 2026 IST

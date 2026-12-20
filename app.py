@@ -14,6 +14,8 @@ ROOT=Path(__file__).resolve().parent
 DB=ROOT/'local.sqlite'
 KEY=secrets.token_urlsafe(12)
 SAM=os.getenv('SAHAARA_SAM') in ('1','wsl')
+CLOUD=os.getenv('SAHAARA_CLOUD')=='fictional-only'
+if CLOUD and SAM:raise SystemExit('Select one routing mode at a time.')
 WSL=os.getenv('SAHAARA_SAM')=='wsl'
 HAZARDS=list(DESKS)
 SEED=[('Sunrise Desk','Patna Junction','Blankets',1),('River Hub','Gandhi Maidan','Blankets',12),
@@ -138,6 +140,9 @@ def match(event):
     return invoke('Match',handler,event)
 
 def invoke(function,policy,event):
+    if CLOUD:
+        import cloud_client
+        return cloud_client.invoke(function,event,policy(event,None))
     if not SAM:
         return policy(event,None)
     # A Windows SAM process cannot see the Linux daemon's Unix socket.
@@ -163,7 +168,7 @@ def invoke(function,policy,event):
     return result
 
 def receipt(db,ident,desk):
-    engine='SAM local verified' if SAM else 'Local Python'
+    engine='AWS Lambda verified' if CLOUD else 'SAM local verified' if SAM else 'Local Python'
     db.execute('INSERT INTO decisions VALUES(?,?,?,?)',(ident,desk,engine,time.time()))
     return engine
 
@@ -316,7 +321,7 @@ def action(op,d,key=''):
             return dict(directory=outreach.directory(d.get('city') if isinstance(d.get('city'),str) and d.get('city') else 'Patna'),areas=LOCAL,points={a:AREAS[a] for a in LOCAL},groups=referral.GROUPS,bands=referral.BANDS,kinds=KINDS,hazards=HAZARDS,models=capabilities(),desks=DESKS,
                         alerts=rows("SELECT DISTINCT area,kind FROM cases WHERE status IN ('Published','Acknowledged') "
                                     "AND kind IN ("+','.join('?' for _ in HAZARDS)+") AND created>? AND (kind NOT IN ('Dense fog','Thunderstorm','Felt shaking') OR created>?)",(*HAZARDS,time.time()-7200,time.time()-1800)),
-                        engine='AWS SAM local (configured)' if SAM else 'Local Python')
+                        engine='AWS Lambda (configured)' if CLOUD else 'AWS SAM local (configured)' if SAM else 'Local Python')
         ident=d.get('id','')
         if op=='offer':
             kind,qty,pickup,note=(d.get('kind'),d.get('qty'),d.get('pickup',''),d.get('note',''))
